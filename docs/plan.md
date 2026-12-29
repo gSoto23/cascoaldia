@@ -507,3 +507,16 @@ Sin dependencias nuevas.
 | Empresa apagada | Sus encargados no entran y no se borra nada. La portería sigue | Un problema de cobro no debe dejar una planta sin control de ingreso |
 | Plan | Es un texto que escribe el administrador, sin efecto | Los planes y sus precios no están definidos |
 | Aprobar módulos por empresa | La cámara llega con la fase 7 y el módulo médico con la fase 8 | Todavía no existe nada que aprobar |
+
+### Stage
+
+Pasos y recursos: [stage.md](stage.md).
+
+| Tema | Decisión | Por qué |
+| --- | --- | --- |
+| Ambiente | Primero solo stage, con datos inventados. Producción se crea después | Alcanza para probar teléfonos reales con HTTPS |
+| Base | Lightsail de 1 GB, $15 | Se pasa a la de $30 antes de los datos reales |
+| Publicar | A mano desde GitHub, sin claves guardadas. El puerto 22 se abre solo para esa máquina y unos minutos | Un cambio aprobado no sale sin querer |
+| Volver atrás | Cada versión tiene su carpeta. Si la nueva no responde, sigue la anterior | La base no vuelve, así que cada migración sirve con las dos versiones |
+| Copia externa | Cifrada con una llave que no está en AWS. Se enciende antes del primer dato real | Quien entre al servidor puede cifrar, pero no abrir copias viejas |
+| Ensayo | La publicación completa corre en GitHub en cada cambio | Encontró que el servidor se caía si la base cortaba una conexión |
