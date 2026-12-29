@@ -1,4 +1,5 @@
-import type { Requirement, RequirementState, WorkerProblem } from '@casco/schema';
+import { stateOn } from '@casco/rules';
+import type { Requirement, RequirementState } from '@casco/schema';
 
 interface Document {
   id: string;
@@ -17,7 +18,6 @@ export function currentDocument<T extends Document>(documents: T[], kind: Requir
     );
 }
 
-/** A document still works on the day it expires. */
 export function requirementStates(
   requirements: Requirement[],
   documents: Document[],
@@ -25,31 +25,6 @@ export function requirementStates(
 ): RequirementState[] {
   return requirements.map((kind) => {
     const expiresOn = currentDocument(documents, kind)?.expiresOn ?? null;
-    const state = expiresOn === null ? 'missing' : expiresOn < today ? 'expired' : 'valid';
-    return { kind, state, expiresOn };
+    return { kind, state: stateOn(expiresOn, today), expiresOn };
   });
-}
-
-interface Permit {
-  personId: string;
-  startsOn: string;
-  endsOn: string;
-}
-
-/** What stops one person: a paper of their company, the payroll or the dates. */
-export function workerProblems(
-  permit: Permit,
-  states: RequirementState[],
-  onPayroll: ReadonlySet<string>,
-  today: string,
-): WorkerProblem[] {
-  const problems: WorkerProblem[] = states
-    .filter(({ state }) => state !== 'valid')
-    .map(({ kind }) => kind);
-  const payroll = states.find(({ kind }) => kind === 'payroll');
-  if (payroll?.state === 'valid' && !onPayroll.has(permit.personId))
-    problems.push('not_on_payroll');
-  if (today < permit.startsOn) problems.push('not_started');
-  if (today > permit.endsOn) problems.push('ended');
-  return problems;
 }

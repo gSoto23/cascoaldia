@@ -5,7 +5,7 @@
 :8080 {
 	encode
 	header {
-		Content-Security-Policy "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+		Content-Security-Policy "default-src 'self'; img-src 'self' data: blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
 		X-Content-Type-Options nosniff
 		Referrer-Policy same-origin
 		-Server

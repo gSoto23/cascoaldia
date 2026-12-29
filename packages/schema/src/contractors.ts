@@ -1,10 +1,11 @@
+import { PAPERS, PERMIT_PROBLEMS } from '@casco/rules';
 import { z } from 'zod';
 import { daySchema } from './equipment.js';
 
 const text = (max: number) => z.string().trim().max(max);
 
 /** What a company can be asked for. Each one starts turned off. */
-export const REQUIREMENTS = ['work_risk', 'liability', 'ccss', 'payroll'] as const;
+export const REQUIREMENTS = PAPERS;
 export const requirementSchema = z.enum(REQUIREMENTS);
 export type Requirement = z.infer<typeof requirementSchema>;
 
@@ -27,12 +28,7 @@ export const requirementStateSchema = z.object({
 export type RequirementState = z.infer<typeof requirementStateSchema>;
 
 /** Why someone does not pass because of their company or their permit. */
-export const workerProblemSchema = z.enum([
-  ...REQUIREMENTS,
-  'not_on_payroll',
-  'not_started',
-  'ended',
-]);
+export const workerProblemSchema = z.enum(PERMIT_PROBLEMS);
 export type WorkerProblem = z.infer<typeof workerProblemSchema>;
 
 export const contractorsSchema = z.object({
@@ -84,13 +80,20 @@ export const contractorDetailSchema = z.object({
 });
 export type ContractorDetail = z.infer<typeof contractorDetailSchema>;
 
+/** What the rule needs to know about a permit. */
+export const permitSchema = z.object({
+  startsOn: daySchema,
+  endsOn: daySchema,
+  papers: z.array(z.object({ kind: requirementSchema, expiresOn: daySchema.nullable() })),
+  onPayroll: z.boolean(),
+});
+
 /** Every current permit, to know who passes. */
 export const permitsSchema = z.object({
   permits: z.array(
-    z.object({
+    permitSchema.extend({
       personId: z.uuid(),
       contractor: z.object({ id: z.uuid(), name: z.string() }),
-      endsOn: daySchema,
       areas: z.string(),
       problems: z.array(workerProblemSchema),
     }),

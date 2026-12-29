@@ -7,7 +7,7 @@ import type {
   PersonDetail,
   PersonInput,
 } from '@casco/schema';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import { randomBytes, randomUUID } from 'node:crypto';
 import type { Manager } from '../access/access.service.js';
 import { Database, type Transaction } from '../db/database.js';
@@ -109,6 +109,24 @@ export class PeopleService {
     if (!person) return undefined;
     const position = (await this.equipment.positions(tx)).find((p) => p.id === person.positionId);
     return { id, kind: person.kind, name: person.name, position: position?.name ?? '' };
+  }
+
+  /** By id, also of those who left. The ids of another company are not there. */
+  async names(tx: Transaction, ids: string[]): Promise<Map<string, string>> {
+    const found = await tx
+      .select({ id: people.id, name: people.name })
+      .from(people)
+      .where(inArray(people.id, ids));
+    return new Map(found.map((person) => [person.id, person.name]));
+  }
+
+  /** The small one, by its own id: a phone asks only for those it does not have. */
+  async photoById(companyId: string, photoId: string): Promise<Buffer> {
+    const found = await this.database.withCompany(companyId, (tx) =>
+      tx.$count(people, and(eq(people.photoId, photoId), eq(people.active, true))),
+    );
+    if (found === 0) throw new NotFoundException();
+    return this.files.read(photoKeys(companyId, photoId).small);
   }
 
   /** Contractor people still coming to the plant, by id. */

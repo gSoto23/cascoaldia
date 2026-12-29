@@ -124,6 +124,29 @@ const rows: Record<string, (company: string) => Record<string, unknown>> = {
     token_hash: company,
     expires_at: '2099-01-01',
   }),
+  gate_phones: (company) => ({
+    company_id: company,
+    id: sameId(company),
+    name: 'Portería inventada',
+    token_hash: company,
+    expires_at: '2099-01-01',
+    created_by: 'Persona Inventada',
+  }),
+  gate_entries: (company) => ({
+    company_id: company,
+    id: sameId(company),
+    phone_id: sameId(company),
+    person_id: sameId(company),
+    passed: true,
+    reasons: '[]',
+    scanned_at: '2026-01-01',
+    list_made_at: '2026-01-01',
+  }),
+  gate_notices: (company) => ({
+    company_id: company,
+    day: '2026-01-01',
+    subject_id: sameId(company),
+  }),
 };
 
 const tables = Object.keys(rows);
@@ -244,6 +267,8 @@ test('a row cannot point to something of another company', async () => {
     ['payroll_people', 'person_id'],
     ['induction_attempts', 'person_id'],
     ['induction_attempts', 'version_id'],
+    ['gate_entries', 'phone_id'],
+    ['gate_entries', 'person_id'],
   ] as const) {
     const fresh = randomUUID();
     const row = { ...rows[table]?.(A), [column]: B };
@@ -271,7 +296,7 @@ test('a link or a correction cannot point to something of another company', asyn
   }
 });
 
-test('what was signed, taught or answered cannot be changed or deleted', async () => {
+test('what was signed, taught, answered or scanned cannot be changed or deleted', async () => {
   for (const table of [
     'deliveries',
     'delivery_items',
@@ -279,6 +304,8 @@ test('what was signed, taught or answered cannot be changed or deleted', async (
     'course_versions',
     'induction_attempts',
     'induction_corrections',
+    'gate_entries',
+    'gate_notices',
   ]) {
     for (const statement of [
       `update ${table} set company_id = company_id`,
@@ -289,11 +316,11 @@ test('what was signed, taught or answered cannot be changed or deleted', async (
   }
 });
 
-test('what was reviewed or authorized for a contractor cannot be deleted', async () => {
+test('what was reviewed, authorized or connected cannot be deleted', async () => {
   for (const table of ['contractor_documents', 'contractor_workers']) {
     expect((await asCompanyA(() => app.query(`delete from ${table}`))).rowCount).toBe(0);
   }
-  for (const table of ['contractors', 'payroll_people']) {
+  for (const table of ['contractors', 'payroll_people', 'gate_phones']) {
     await expect(asCompanyA(() => app.query(`delete from ${table}`))).rejects.toMatchObject({
       code: '42501',
     });

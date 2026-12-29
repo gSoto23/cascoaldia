@@ -1,0 +1,140 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { type Entries, type EntryInput, type GateList, LIST_HOURS } from '@casco/schema';
+import { and, desc, eq, sql } from 'drizzle-orm';
+import { createHash } from 'node:crypto';
+import { ContractorsService } from '../contractors/contractors.service.js';
+import { Database } from '../db/database.js';
+import { EquipmentService } from '../equipment/equipment.service.js';
+import { PeopleService } from '../people/people.service.js';
+import { today } from '../today.js';
+import { NoticesService } from './notices.service.js';
+import type { Phone } from './phones.service.js';
+import { gateEntries, gatePhones } from './schema.js';
+
+const fingerprint = (code: string) => createHash('sha256').update(code).digest('hex');
+
+@Injectable()
+export class GateService {
+  constructor(
+    @Inject(Database) private readonly database: Database,
+    @Inject(PeopleService) private readonly people: PeopleService,
+    @Inject(EquipmentService) private readonly equipment: EquipmentService,
+    @Inject(ContractorsService) private readonly contractors: ContractorsService,
+    @Inject(NoticesService) private readonly notices: NoticesService,
+  ) {}
+
+  /** Written field by field: a phone can get lost. */
+  async list(companyId: string): Promise<GateList> {
+    // Before reading, so the list never looks newer than it is.
+    const madeAt = new Date().toISOString();
+    const [{ people }, { equipment }, { permits }] = await Promise.all([
+      this.people.list(companyId),
+      this.equipment.catalog(companyId),
+      this.contractors.permits(companyId),
+    ]);
+    const names = new Map(equipment.map((item) => [item.id, item.name]));
+    const permitsOf = Map.groupBy(permits, (permit) => permit.personId);
+    return {
+      madeAt,
+      people: people.map((person) => {
+        const own = permitsOf.get(person.id) ?? [];
+        const contractor = person.kind === 'contractor';
+        return {
+          id: person.id,
+          badge: fingerprint(person.badgeCode),
+          name: person.name,
+          detail:
+            contractor && own.length > 0
+              ? own.map((permit) => permit.contractor.name).join(', ')
+              : person.position.name,
+          photoId: person.photoId,
+          inductionExpiresOn: person.inductionExpiresOn,
+          equipment: person.equipment.map(({ id, expiresOn }) => ({
+            name: names.get(id) ?? '',
+            expiresOn,
+          })),
+          permits: contractor
+            ? own.map(({ startsOn, endsOn, papers, onPayroll }) => ({
+                startsOn,
+                endsOn,
+                papers,
+                onPayroll,
+              }))
+            : null,
+        };
+      }),
+    };
+  }
+
+  photo(companyId: string, photoId: string): Promise<Buffer> {
+    return this.people.photoById(companyId, photoId);
+  }
+
+  /** What was already saved stays as it was. Nothing here may block the queue of a phone. */
+  async record({ companyId, phoneId }: Phone, entries: EntryInput[]): Promise<void> {
+    const saved = await this.database.withCompany(companyId, async (tx) => {
+      const ids = entries.flatMap(({ personId }) => personId ?? []);
+      const known = await this.people.names(tx, ids);
+      const now = new Date();
+      return tx
+        .insert(gateEntries)
+        .values(
+          entries.map(({ personId, scannedAt, listMadeAt, ...entry }) => {
+            const at = new Date(scannedAt);
+            return {
+              ...entry,
+              phoneId,
+              personId: personId && known.has(personId) ? personId : null,
+              // A phone with a wrong clock does not write in the future.
+              scannedAt: at > now ? now : at,
+              listMadeAt: new Date(listMadeAt),
+            };
+          }),
+        )
+        .onConflictDoNothing()
+        .returning();
+    });
+    this.notices.stopped(
+      companyId,
+      saved.filter((entry) => !entry.passed),
+    );
+  }
+
+  entries(companyId: string, day = today()): Promise<Entries> {
+    return this.database.withCompany(companyId, async (tx) => {
+      const start = sql`(${day}::timestamp at time zone 'America/Costa_Rica')`;
+      const found = await tx
+        .select({
+          id: gateEntries.id,
+          scannedAt: gateEntries.scannedAt,
+          listMadeAt: gateEntries.listMadeAt,
+          passed: gateEntries.passed,
+          reasons: gateEntries.reasons,
+          personId: gateEntries.personId,
+          phone: gatePhones.name,
+        })
+        .from(gateEntries)
+        .innerJoin(gatePhones, eq(gatePhones.id, gateEntries.phoneId))
+        .where(
+          and(
+            sql`${gateEntries.scannedAt} >= ${start}`,
+            sql`${gateEntries.scannedAt} < ${start} + interval '1 day'`,
+          ),
+        )
+        .orderBy(desc(gateEntries.scannedAt));
+      const names = await this.people.names(tx, [
+        ...new Set(found.flatMap(({ personId }) => personId ?? [])),
+      ]);
+      return {
+        today: today(),
+        day,
+        entries: found.map(({ scannedAt, listMadeAt, personId, ...entry }) => ({
+          ...entry,
+          scannedAt: scannedAt.toISOString(),
+          person: personId ? { id: personId, name: names.get(personId) ?? '' } : null,
+          oldList: scannedAt.getTime() - listMadeAt.getTime() > LIST_HOURS * 3_600_000,
+        })),
+      };
+    });
+  }
+}

@@ -71,6 +71,20 @@
       "when": 1798521772056,
       "tag": "0009_induction_security",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798529529631,
+      "tag": "0010_gate",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798529530144,
+      "tag": "0011_gate_security",
+      "breakpoints": true
     }
   ]
 }

@@ -15,7 +15,7 @@ import { Database, type Transaction } from '../db/database.js';
 import { ENV, type Env } from '../env.js';
 import { MailService } from '../mail.service.js';
 import { type Auth, createAuth } from './auth.js';
-import { companies, managers } from './schema.js';
+import { companies, managers, user } from './schema.js';
 
 export interface Manager {
   name: string;
@@ -77,6 +77,16 @@ export class AccessService implements OnApplicationShutdown {
   async company(tx: Transaction): Promise<Me['company'] | undefined> {
     const [company] = await tx.select({ name: companies.name }).from(companies);
     return company;
+  }
+
+  /** Where the notices of a company go. */
+  async managerEmails(companyId: string): Promise<string[]> {
+    const found = await this.db
+      .select({ email: user.email })
+      .from(managers)
+      .innerJoin(user, eq(user.id, managers.userId))
+      .where(eq(managers.companyId, companyId));
+    return found.map(({ email }) => email);
   }
 
   async onApplicationShutdown(): Promise<void> {

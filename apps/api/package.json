@@ -7,6 +7,7 @@
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1197.0",
+    "@casco/rules": "*",
     "@casco/schema": "*",
     "@nestjs/common": "12.7.6",
     "@nestjs/core": "12.7.6",

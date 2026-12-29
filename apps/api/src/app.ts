@@ -15,6 +15,12 @@ import { ENV, type Env } from './env.js';
 import { EquipmentController } from './equipment/equipment.controller.js';
 import { EquipmentService } from './equipment/equipment.service.js';
 import { FilesService } from './files/files.service.js';
+import { EntriesController, GatePhonesController } from './gate/gate.controller.js';
+import { GateAccessController, GateConnectController } from './gate/gate-access.controller.js';
+import { GateGuard } from './gate/gate.guard.js';
+import { GateService } from './gate/gate.service.js';
+import { NoticesService } from './gate/notices.service.js';
+import { PhonesService } from './gate/phones.service.js';
 import { HealthController } from './health.controller.js';
 import { InductionController } from './induction/induction.controller.js';
 import { InductionService } from './induction/induction.service.js';
@@ -39,6 +45,10 @@ class AppModule {
         ContractorAccessController,
         InductionController,
         WorkerAccessController,
+        GatePhonesController,
+        EntriesController,
+        GateConnectController,
+        GateAccessController,
       ],
       providers: [
         { provide: ENV, useValue: env },
@@ -53,6 +63,10 @@ class AppModule {
         LinkGuard,
         WorkerService,
         WorkerGuard,
+        PhonesService,
+        NoticesService,
+        GateService,
+        GateGuard,
         { provide: APP_GUARD, useClass: AccessGuard },
       ],
     };

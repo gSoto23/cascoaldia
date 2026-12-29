@@ -1,7 +1,6 @@
-/** The calendar day in Costa Rica, wherever the server is. */
-export function dayOf(moment: Date): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Costa_Rica' }).format(moment);
-}
+import { dayOf } from '@casco/rules';
+
+export { dayOf };
 
 export const today = () => dayOf(new Date());
 
