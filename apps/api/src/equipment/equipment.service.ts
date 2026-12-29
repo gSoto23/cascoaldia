@@ -38,9 +38,13 @@ export class EquipmentService {
 
   catalog(companyId: string): Promise<Catalog> {
     return this.database.withCompany(companyId, async (tx) => ({
-      equipment: await tx.select(fields).from(equipment).orderBy(equipment.name),
+      equipment: await this.items(tx),
       positions: await this.positions(tx),
     }));
+  }
+
+  items(tx: Transaction): Promise<Catalog['equipment']> {
+    return tx.select(fields).from(equipment).orderBy(equipment.name);
   }
 
   async positions(tx: Transaction): Promise<Catalog['positions']> {

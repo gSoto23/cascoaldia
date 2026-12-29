@@ -183,6 +183,13 @@ const rows: Record<string, (company: string) => Record<string, unknown>> = {
     equipment_id: sameId(company),
     person_id: sameId(company),
   }),
+  replacements: (company) => ({
+    company_id: company,
+    id: sameId(company),
+    person_id: sameId(company),
+    equipment_id: sameId(company),
+    reason: 'broken',
+  }),
 };
 
 const tables = Object.keys(rows);
@@ -310,6 +317,8 @@ test('a row cannot point to something of another company', async () => {
     ['order_people', 'order_id'],
     ['order_people', 'equipment_id'],
     ['order_people', 'person_id'],
+    ['replacements', 'equipment_id'],
+    ['replacements', 'person_id'],
   ] as const) {
     const fresh = randomUUID();
     const row = { ...rows[table]?.(A), [column]: B };
@@ -384,6 +393,18 @@ test('an order can only be cancelled', async () => {
   }
   const cancelled = await asCompanyA(() => app.query('update orders set cancelled_at = now()'));
   expect(cancelled.rowCount).toBe(1);
+});
+
+test('what a worker asked to replace can only be refused', async () => {
+  for (const statement of [
+    `update replacements set reason = 'lost'`,
+    `update replacements set created_at = now()`,
+    'delete from replacements',
+  ]) {
+    await expect(asCompanyA(() => app.query(statement))).rejects.toMatchObject({ code: '42501' });
+  }
+  const refused = await asCompanyA(() => app.query('update replacements set refused_at = now()'));
+  expect(refused.rowCount).toBe(1);
 });
 
 test('someone of the plant always has a number, and a delivery always a signature', async () => {

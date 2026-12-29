@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { workerAccessSchema } from './induction.js';
+import { ownEquipmentSchema } from './orders.js';
 import { emergencySchema, idNumberSchema } from './people.js';
 
 /** Changes with the text. Everyone is asked again. */
@@ -32,6 +33,8 @@ export const profileSchema = invitedSchema.extend({
       kind: z.enum(['plant', 'contractor']),
       badgeCode: z.string(),
       emergency: emergencySchema.nullable(),
+      /** Empty for contractors, who bring their own. */
+      equipment: z.array(ownEquipmentSchema),
       photoId: z.uuid().nullable(),
       photo: z.enum(['none', 'waiting', 'refused', 'approved']),
     })

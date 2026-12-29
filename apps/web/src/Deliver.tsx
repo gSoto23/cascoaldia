@@ -7,7 +7,7 @@ import {
   personDetailSchema,
 } from '@radarepp/schema';
 import { useCallback, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import { explainError, send, useData } from './api.js';
 import { ExpirationText, isMissing, withNames } from './expiration.js';
 import { Photo } from './Photo.js';
@@ -97,10 +97,17 @@ export function Deliver() {
 /** Choose, explain each thing, and sign on the last one. */
 function Steps({ detail: { person, today }, catalog }: { detail: PersonDetail; catalog: Catalog }) {
   const needed = withNames(person, catalog);
+  // What the person asked to replace, when the manager comes from there.
+  const [params] = useSearchParams();
   // The same id every time it is sent, so a lost answer never saves it twice.
   const [deliveryId, setDeliveryId] = useState(() => crypto.randomUUID());
   const [chosen, setChosen] = useState(
-    () => new Set(needed.filter((item) => isMissing(item, today)).map((item) => item.id)),
+    () =>
+      new Set(
+        needed
+          .filter((item) => isMissing(item, today) || item.id === params.get('equipo'))
+          .map((item) => item.id),
+      ),
   );
   const [step, setStep] = useState<number | 'choose' | 'done'>('choose');
   const [signature, setSignature] = useState<string>();

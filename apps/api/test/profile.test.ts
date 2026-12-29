@@ -1,6 +1,7 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import {
   linkSchema,
+  ordersSchema,
   LINK_HEADER,
   peopleSchema,
   personDetailSchema,
@@ -258,4 +259,53 @@ test('nothing crosses to another plant, and the database holds no secret', async
   );
   expect(JSON.stringify(rows)).not.toContain(secret);
   expect(JSON.stringify(rows)).not.toContain(`"${PIN}"`);
+});
+
+test('asks to replace only what they have, once, and sees the answer', async () => {
+  const plant = await start();
+  const { ana, helmet, gloves, browser } = plant;
+  const own = await plant.enter();
+  const ask = async (equipmentId: string, reason = 'broken', from = own) =>
+    (await from.send('/api/profile/replacements', { equipmentId, reason })).status;
+  const states = async () =>
+    (await read(own)).own?.equipment.map((one) => `${one.name}: ${one.replacement}`);
+  const asked = async () =>
+    ordersSchema.parse(await (await browser.send('/api/orders?days=30')).json()).replacements;
+
+  // It was never handed out, so there is nothing to replace.
+  expect(await ask(helmet)).toBe(400);
+  await plant.deliver(ana, [helmet]);
+  expect(await ask(gloves)).toBe(400);
+  expect(await ask(randomUUID())).toBe(400);
+  expect(await ask(helmet, 'otra')).toBe(400);
+  expect(await ask(helmet, 'broken', await phone())).toBe(401);
+  expect(await states()).toEqual(['Casco: none', 'Guantes: none']);
+
+  expect(await ask(helmet)).toBe(204);
+  expect(await ask(helmet, 'lost')).toBe(204);
+  expect(await states()).toEqual(['Casco: asked', 'Guantes: none']);
+  const [first, ...others] = await asked();
+  expect(others).toEqual([]);
+  expect(first?.reason).toBe('broken');
+
+  const refuse = `/api/orders/replacements/${first?.id ?? ''}/refuse`;
+  const other = await start();
+  expect((await other.browser.send(refuse, {})).status).toBe(404);
+  expect((await browser.send(refuse, {})).status).toBe(204);
+  expect(await states()).toEqual(['Casco: refused', 'Guantes: none']);
+  expect(await asked()).toEqual([]);
+
+  // They can ask again, and receiving it closes it.
+  expect(await ask(helmet, 'worn')).toBe(204);
+  expect(await asked()).toMatchObject([{ reason: 'worn', ordered: false }]);
+  await plant.deliver(ana, [helmet]);
+  expect(await states()).toEqual(['Casco: none', 'Guantes: none']);
+});
+
+test('nobody asks for a replacement before accepting the terms', async () => {
+  const plant = await start();
+  await plant.deliver(plant.ana, [plant.helmet]);
+  const own = await plant.enter({ terms: false });
+  const input = { equipmentId: plant.helmet, reason: 'broken' };
+  expect((await own.send('/api/profile/replacements', input)).status).toBe(403);
 });

@@ -5,6 +5,7 @@ import {
   type OrderInput,
   orderSchema,
   type Orders as Data,
+  type ReplacementReason,
   ordersSchema,
 } from '@radarepp/schema';
 import { useState } from 'react';
@@ -13,6 +14,7 @@ import { explainError, send, useData } from './api.js';
 import { Confirm } from './Confirm.js';
 import { written } from './dates.js';
 import { Form } from './Form.js';
+import { Photo } from './Photo.js';
 import { Back, FormPage, Shell, Waiting } from './Shell.js';
 import { Icon, Sign } from './signs.js';
 
@@ -36,6 +38,7 @@ export function Orders() {
       {data ? (
         <div className="with-aside">
           <section>
+            <Replacements asked={data.replacements} onChange={reload} />
             <h2>Qué hace falta</h2>
             <p className="muted">
               Lo que no tiene tu gente, y lo que se le vence. Cambiá las cantidades si querés.
@@ -84,6 +87,86 @@ export function Orders() {
         <Waiting error={error} onRetry={reload} />
       )}
     </Shell>
+  );
+}
+
+const reasons: Record<ReplacementReason, string> = {
+  worn: 'Se gastó',
+  broken: 'Se dañó',
+  lost: 'Se perdió',
+  size: 'No le queda bien',
+};
+
+interface ReplacementsProps {
+  asked: Data['replacements'];
+  onChange: () => Promise<void>;
+}
+
+/** What workers asked for from their phone. Handing it out closes it. */
+function Replacements({ asked, onChange }: ReplacementsProps) {
+  const [refusing, setRefusing] = useState('');
+  const [message, setMessage] = useState('');
+  if (asked.length === 0) return null;
+
+  return (
+    <div className="asked">
+      <h2>Piden reemplazo</h2>
+      <p className="muted">Si lo tenés, entregalo. Si no, ya está sumado en lo que hace falta.</p>
+      <ul className="list">
+        {asked.map(({ id, person, equipment, reason, askedOn, ordered }) => (
+          <li key={id}>
+            <div className="line need">
+              <Photo person={person} size={46} />
+              <span className="grow">
+                <b>{person.name}</b>
+                <small>
+                  {equipment.name}. {reasons[reason]}. {written(askedOn)}
+                </small>
+                {ordered && <small>Ya está pedido</small>}
+              </span>
+              <span className="answers-row">
+                <Link
+                  className="pill main small"
+                  to={`/entregar/${person.id}?equipo=${equipment.id}`}
+                  aria-label={`Entregar ${equipment.name} a ${person.name}`}
+                >
+                  Entregar
+                </Link>
+                <button
+                  className="pill gray small"
+                  aria-label={`No aprobar: ${equipment.name} de ${person.name}`}
+                  onClick={() => {
+                    setRefusing(id);
+                  }}
+                >
+                  No aprobar
+                </button>
+              </span>
+            </div>
+            {refusing === id && (
+              <Confirm
+                question={`${person.name} va a ver en su perfil que no se aprobó. Puede pedirlo otra vez.`}
+                action="No aprobar el cambio"
+                onCancel={() => {
+                  setRefusing('');
+                }}
+                onConfirm={async () => {
+                  setRefusing('');
+                  try {
+                    await send(`/orders/replacements/${id}/refuse`, {});
+                    setMessage('');
+                    await onChange();
+                  } catch (problem) {
+                    setMessage(explainError(problem));
+                  }
+                }}
+              />
+            )}
+          </li>
+        ))}
+      </ul>
+      <p role="status">{message}</p>
+    </div>
   );
 }
 

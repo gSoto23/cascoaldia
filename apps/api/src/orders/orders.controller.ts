@@ -50,6 +50,15 @@ export class OrdersController {
     return this.orders.add(manager, input);
   }
 
+  @Post('replacements/:id/refuse')
+  @HttpCode(204)
+  refuseReplacement(
+    @CurrentManager() { companyId }: Manager,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<void> {
+    return this.orders.refuseReplacement(companyId, id);
+  }
+
   @Post(':id/cancel')
   @HttpCode(204)
   cancel(

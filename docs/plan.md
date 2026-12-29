@@ -521,6 +521,9 @@ Sin dependencias nuevas.
 | Celular | Recuerda a la persona 90 días. Prestado por el encargado, la olvida al volver al expediente | No hay que escribir el PIN cada día |
 | Contacto de emergencia | Nombre y teléfono. Lo pide el perfil la primera vez, y también lo escribe el encargado o viene en el Excel. Se borra cuando la persona se va | Es un dato de otra persona: lo ve solo el encargado |
 | Foto | La sube la persona y la aprueba el encargado antes de que la vea el guarda | Una foto cambiada dejaría entrar a otro con ese carné |
+| Reemplazo de equipo | La persona lo pide para algo que ya recibió y dice por qué: gastado, dañado, perdido o no le queda. El encargado lo entrega, lo pide o dice que no | Lo que nunca se entregó ya sale en la lista del encargado |
+| Dónde se ve | En Hoy y en Pedidos. Cuenta como algo que hace falta hoy, y se cierra solo con la entrega firmada | El encargado no lleva otra lista |
+| Reemplazo y portería | Pedirlo no cambia quién pasa. La portería sigue con las fechas | Nadie debería quedar afuera por avisar que algo se dañó |
 | Cédula | No se imprime en el carné ni llega al celular del guarda. Se guarda sin guiones | El guarda no la necesita |
 
 ### Pie de página y textos legales

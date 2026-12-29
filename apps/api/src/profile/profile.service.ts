@@ -12,10 +12,12 @@ import type {
   ExamResult,
   Profile,
   ProfileSignIn,
+  ReplacementInput,
 } from '@radarepp/schema';
 import { AccessService } from '../access/access.service.js';
 import { Database, type Transaction } from '../db/database.js';
 import { type WorkerHolder, WorkerService } from '../induction/worker.service.js';
+import { OrdersService } from '../orders/orders.service.js';
 import { PeopleService } from '../people/people.service.js';
 import { PinsService, type WorkerPhone } from './pins.service.js';
 
@@ -34,6 +36,7 @@ export class ProfileService {
     @Inject(PinsService) private readonly pins: PinsService,
     @Inject(PeopleService) private readonly people: PeopleService,
     @Inject(WorkerService) private readonly workers: WorkerService,
+    @Inject(OrdersService) private readonly orders: OrdersService,
     @Inject(AccessService) private readonly access: AccessService,
   ) {}
 
@@ -79,6 +82,7 @@ export class ProfileService {
           kind: person.kind,
           badgeCode: person.badgeCode,
           emergency: person.emergency,
+          equipment: await this.orders.ownEquipment(tx, person),
           photoId: person.photoId,
           photo: person.proposedPhotoId
             ? 'waiting'
@@ -104,6 +108,11 @@ export class ProfileService {
   async setEmergency(phone: WorkerPhone, emergency: Emergency): Promise<void> {
     await this.requireTerms(phone);
     await this.people.setEmergency(phone.companyId, phone.personId, emergency);
+  }
+
+  async askReplacement(phone: WorkerPhone, input: ReplacementInput): Promise<void> {
+    await this.requireTerms(phone);
+    await this.orders.askReplacement(phone.companyId, phone.personId, input);
   }
 
   async photo(phone: WorkerPhone): Promise<Buffer> {

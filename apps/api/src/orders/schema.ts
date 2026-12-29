@@ -1,3 +1,4 @@
+import type { ReplacementReason } from '@radarepp/schema';
 import { sql } from 'drizzle-orm';
 import {
   check,
@@ -10,7 +11,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import { companyId } from '../access/schema.js';
-import { createdAt, time } from '../db/columns.js';
+import { createdAt, id, time } from '../db/columns.js';
 import { equipment } from '../equipment/schema.js';
 import { people } from '../people/schema.js';
 
@@ -78,6 +79,30 @@ export const orderPeople = pgTable(
     foreignKey({
       columns: [t.companyId, t.personId],
       foreignColumns: [people.companyId, people.id],
+    }).onDelete('cascade'),
+  ],
+).enableRLS();
+
+/** What a worker asked to replace. It stays open until it is handed out, or the manager says no. */
+export const replacements = pgTable(
+  'replacements',
+  {
+    id: id(),
+    companyId: companyId(),
+    personId: uuid('person_id').notNull(),
+    equipmentId: equipmentId(),
+    reason: text().$type<ReplacementReason>().notNull(),
+    createdAt: createdAt(),
+    refusedAt: time('refused_at'),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.companyId, t.personId],
+      foreignColumns: [people.companyId, people.id],
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [t.companyId, t.equipmentId],
+      foreignColumns: [equipment.companyId, equipment.id],
     }).onDelete('cascade'),
   ],
 ).enableRLS();

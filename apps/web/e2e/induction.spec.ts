@@ -183,6 +183,44 @@ test('una persona no pasa, hace su inducción sola en su celular, recibe su equi
     await page.goBack();
   });
 
+  await test.step('pide otro casco, y la encargada se lo entrega', async () => {
+    const expediente = page.url();
+    await phone.reload();
+    await phone.getByRole('button', { name: 'Pedir otro: Casco' }).click();
+    await phone.getByLabel('Se dañó').check();
+    await expectNoOverflow(phone);
+    await phone.getByRole('button', { name: 'Mandar la solicitud' }).click();
+    await expect(phone.getByText('Ya lo pediste.')).toBeVisible();
+    await expect(phone.getByRole('button', { name: 'Pedir otro: Casco' })).toBeHidden();
+
+    await page.goto('/hoy');
+    await page.getByRole('link', { name: 'Piden reemplazo' }).click();
+    await expect(heading(page, 'Piden reemplazo')).toBeVisible();
+    await expect(page.getByText('Casco. Se dañó.')).toBeVisible();
+    await expect(page.getByLabel('Casco', { exact: true })).toHaveValue('1');
+    await expectNoOverflow(page);
+    await page.getByRole('button', { name: 'No aprobar: Casco de Ana Inventada' }).click();
+    await page.getByRole('button', { name: 'No aprobar el cambio' }).click();
+    await expect(heading(page, 'Piden reemplazo')).toBeHidden();
+    await phone.reload();
+    await expect(phone.getByText('No se aprobó el cambio.')).toBeVisible();
+
+    await phone.getByRole('button', { name: 'Pedir otro: Casco' }).click();
+    await phone.getByLabel('Se gastó').check();
+    await phone.getByRole('button', { name: 'Mandar la solicitud' }).click();
+    await expect(phone.getByText('Ya lo pediste.')).toBeVisible();
+    await page.reload();
+    await page.getByRole('link', { name: 'Entregar Casco a Ana Inventada' }).click();
+    await expect(page.getByRole('checkbox')).toBeChecked();
+    await page.getByRole('button', { name: 'Empezar' }).click();
+    await sign(page);
+    await page.getByRole('button', { name: 'Guardar entrega' }).click();
+    await expect(heading(page, 'Entregado')).toBeVisible();
+    await phone.reload();
+    await expect(phone.getByRole('button', { name: 'Pedir otro: Casco' })).toBeVisible();
+    await page.goto(expediente);
+  });
+
   await test.step('la encargada ve el examen y puede anularlo', async () => {
     await page.getByRole('link', { name: 'Ver el examen' }).first().click();
     await expect(heading(page, 'Pasó: 2 de 2')).toBeVisible();

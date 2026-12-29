@@ -140,3 +140,39 @@ test('refuses what makes no sense, and what belongs to another company', async (
   expect((await plant.browser.send(`/api/orders/${id}/cancel`, {})).status).toBe(404);
   expect((await read(other)).orders).toMatchObject([{ cancelled: false }]);
 });
+
+test('what a worker asks to replace is needed today, until it is ordered or handed out', async () => {
+  const plant = await newPlant(app, owner);
+  const ana = await plant.person('Ana Mora', 'M');
+  await plant.deliver(ana, [plant.helmet, plant.gloves]);
+  expect(await needs(plant, 0)).toEqual([]);
+  const ask = (equipmentId: string, reason: string) =>
+    owner.query(
+      `insert into replacements (company_id, person_id, equipment_id, reason)
+       values ($1, $2, $3, $4)`,
+      [plant.id, ana, equipmentId, reason],
+    );
+  await ask(plant.helmet, 'broken');
+  expect(await needs(plant, 0)).toEqual(['Casco : 1 (0)']);
+  expect((await read(plant)).replacements).toMatchObject([
+    {
+      person: { id: ana, name: 'Ana Mora' },
+      equipment: { id: plant.helmet, name: 'Casco' },
+      reason: 'broken',
+      ordered: false,
+    },
+  ]);
+
+  await order(plant, [{ equipmentId: plant.helmet, size: '', quantity: 1 }], 0);
+  expect(await needs(plant, 0)).toEqual(['Casco : 0 (1)']);
+  expect((await read(plant)).replacements).toMatchObject([{ ordered: true }]);
+
+  await plant.deliver(ana, [plant.helmet]);
+  expect(await needs(plant, 0)).toEqual([]);
+  expect((await read(plant)).replacements).toEqual([]);
+
+  // Nobody of another position, and nobody who left.
+  await ask(plant.gloves, 'lost');
+  await plant.browser.send(`/api/people/${ana}/leave`, {});
+  expect((await read(plant)).replacements).toEqual([]);
+});
