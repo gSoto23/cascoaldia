@@ -1,7 +1,11 @@
 import { hashPassword } from 'better-auth/crypto';
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import pg from 'pg';
+import { eq } from 'drizzle-orm';
+import { randomBytes } from 'node:crypto';
 import { account, companies, managers, user } from '../access/schema.js';
+import { equipment, positionEquipment, positions } from '../equipment/schema.js';
+import { people } from '../people/schema.js';
 
 export const plants = [
   { id: '00000000-0000-4000-8000-000000000001', name: 'Planta Ejemplo' },
@@ -18,6 +22,7 @@ export async function seed(ownerUrl: string, password: string): Promise<void> {
       .insert(companies)
       .values([...plants])
       .onConflictDoNothing();
+    for (const plant of plants) await seedPlant(db, plant.id);
     await createManager(db, {
       name: 'Karla Méndez',
       email: 'encargada@planta-ejemplo.test',
@@ -33,6 +38,89 @@ export async function seed(ownerUrl: string, password: string): Promise<void> {
   } finally {
     await client.end();
   }
+}
+
+// The lives are examples: each company sets its own.
+const catalog = [
+  [
+    'Casco',
+    'helmet',
+    730,
+    'Ajustá la rueda hasta que no se mueva.',
+    'Si recibió un golpe, no lo usés: se cambia.',
+  ],
+  ['Lentes', 'glasses', 180, 'Usalos en toda la planta.', 'Rayados no sirven: pedí otros.'],
+  [
+    'Guantes',
+    'gloves',
+    60,
+    'Revisá que no tengan cortes.',
+    'No los usés cerca de partes que giran.',
+  ],
+  ['Zapatos', 'shoes', 365, 'Van amarrados siempre.', 'No sigás con la suela despegada: avisá.'],
+  [
+    'Tapones',
+    'earplugs',
+    45,
+    'Con las manos limpias, enrollalos, metelos y esperá a que se expandan.',
+    'No los toqués con las manos sucias.',
+  ],
+  ['Chaleco', 'vest', 180, 'Va por encima de toda la ropa.', 'No lo dejés abierto.'],
+] as const;
+
+const needs: Record<string, string[]> = {
+  'Operario de producción': ['Lentes', 'Guantes', 'Zapatos', 'Tapones'],
+  Montacarguista: ['Casco', 'Zapatos', 'Chaleco'],
+  Mantenimiento: ['Casco', 'Lentes', 'Guantes', 'Zapatos'],
+  Bodega: ['Casco', 'Guantes', 'Zapatos', 'Chaleco'],
+};
+
+const staff = [
+  ['101', 'Daniela Rojas Mora', 'Operario de producción', 'M'],
+  ['102', 'Luis Araya Vega', 'Montacarguista', 'XL'],
+  ['103', 'Andrés Quesada Soto', 'Mantenimiento', 'M'],
+  ['104', 'Sofía Brenes Castro', 'Bodega', 'S'],
+] as const;
+
+/** Only for an empty plant, so what someone changed while trying it stays. */
+async function seedPlant(db: NodePgDatabase, companyId: string): Promise<void> {
+  if ((await db.$count(positions, eq(positions.companyId, companyId))) > 0) return;
+  const items = await db
+    .insert(equipment)
+    .values(
+      catalog.map(([name, picture, lifeDays, doTip, dontTip]) => ({
+        companyId,
+        name,
+        picture,
+        lifeDays,
+        doTip,
+        dontTip,
+      })),
+    )
+    .returning();
+  const jobs = await db
+    .insert(positions)
+    .values(Object.keys(needs).map((name) => ({ companyId, name })))
+    .returning();
+  await db
+    .insert(positionEquipment)
+    .values(
+      jobs.flatMap((job) =>
+        items
+          .filter((item) => needs[job.name]?.includes(item.name))
+          .map((item) => ({ companyId, positionId: job.id, equipmentId: item.id })),
+      ),
+    );
+  await db.insert(people).values(
+    staff.map(([employeeNumber, name, position, size]) => ({
+      companyId,
+      employeeNumber,
+      name,
+      size,
+      positionId: jobs.find((job) => job.name === position)?.id ?? '',
+      badgeCode: randomBytes(16).toString('base64url'),
+    })),
+  );
 }
 
 interface NewManager {

@@ -1,0 +1,120 @@
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Inject,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Put,
+  StreamableFile,
+} from '@nestjs/common';
+import {
+  type ImportResult,
+  type ImportRow,
+  importSchema,
+  type People,
+  type PersonDetail,
+  type PersonInput,
+  personInputSchema,
+} from '@casco/schema';
+import { CurrentManager } from '../access/access.guard.js';
+import type { Manager } from '../access/access.service.js';
+import { Validate } from '../validate.js';
+import { PeopleService } from './people.service.js';
+
+@Controller('people')
+export class PeopleController {
+  constructor(@Inject(PeopleService) private readonly people: PeopleService) {}
+
+  @Get()
+  list(@CurrentManager() { companyId }: Manager): Promise<People> {
+    return this.people.list(companyId);
+  }
+
+  @Post()
+  async add(
+    @CurrentManager() { companyId }: Manager,
+    @Body(new Validate(personInputSchema)) input: PersonInput,
+  ) {
+    return { id: await this.people.save(companyId, input) };
+  }
+
+  @Post('import')
+  @HttpCode(200)
+  import(
+    @CurrentManager() { companyId }: Manager,
+    @Body(new Validate(importSchema)) { rows }: { rows: ImportRow[] },
+  ): Promise<ImportResult> {
+    return this.people.import(companyId, rows);
+  }
+
+  @Get(':id')
+  detail(
+    @CurrentManager() { companyId }: Manager,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<PersonDetail> {
+    return this.people.detail(companyId, id);
+  }
+
+  @Put(':id')
+  async change(
+    @CurrentManager() { companyId }: Manager,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new Validate(personInputSchema)) input: PersonInput,
+  ) {
+    return { id: await this.people.save(companyId, input, id) };
+  }
+
+  /** The body is the JPEG itself. */
+  @Put(':id/photo')
+  @HttpCode(204)
+  async setPhoto(
+    @CurrentManager() { companyId }: Manager,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() photo: unknown,
+  ): Promise<void> {
+    if (!Buffer.isBuffer(photo)) throw new BadRequestException();
+    await this.people.setPhoto(companyId, id, photo);
+  }
+
+  @Get(':id/photo')
+  async photo(
+    @CurrentManager() { companyId }: Manager,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<StreamableFile> {
+    return new StreamableFile(await this.people.photo(companyId, id, 'full'), {
+      type: 'image/jpeg',
+    });
+  }
+
+  @Get(':id/photo/small')
+  async smallPhoto(
+    @CurrentManager() { companyId }: Manager,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<StreamableFile> {
+    return new StreamableFile(await this.people.photo(companyId, id, 'small'), {
+      type: 'image/webp',
+    });
+  }
+
+  @Post(':id/badge')
+  @HttpCode(204)
+  renewBadge(
+    @CurrentManager() { companyId }: Manager,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<void> {
+    return this.people.renewBadge(companyId, id);
+  }
+
+  @Post(':id/leave')
+  @HttpCode(204)
+  leave(
+    @CurrentManager() { companyId }: Manager,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<void> {
+    return this.people.leave(companyId, id);
+  }
+}

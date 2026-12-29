@@ -8,18 +8,26 @@ import { AccessGuard } from './access/access.guard.js';
 import { AccessService } from './access/access.service.js';
 import { Database } from './db/database.js';
 import { ENV, type Env } from './env.js';
+import { EquipmentController } from './equipment/equipment.controller.js';
+import { EquipmentService } from './equipment/equipment.service.js';
+import { FilesService } from './files/files.service.js';
 import { HealthController } from './health.controller.js';
+import { PeopleController } from './people/people.controller.js';
+import { PeopleService } from './people/people.service.js';
 
 @Module({})
 class AppModule {
   static with(env: Env): DynamicModule {
     return {
       module: AppModule,
-      controllers: [HealthController, AccessController],
+      controllers: [HealthController, AccessController, PeopleController, EquipmentController],
       providers: [
         { provide: ENV, useValue: env },
         Database,
+        FilesService,
         AccessService,
+        EquipmentService,
+        PeopleService,
         { provide: APP_GUARD, useClass: AccessGuard },
       ],
     };
@@ -35,6 +43,9 @@ export async function createApp(env: Env): Promise<NestExpressApplication> {
   app.disable('x-powered-by');
   app.setGlobalPrefix('api');
   app.use('/api/auth', toNodeHandler(app.get(AccessService).auth));
+  // Room for a spreadsheet of 2000 people, and for a photo the phone already reduced.
+  app.useBodyParser('json', { limit: '1mb' });
+  app.useBodyParser('raw', { type: 'image/jpeg', limit: '2mb' });
   app.enableShutdownHooks();
   return app;
 }

@@ -12,7 +12,7 @@
   "scripts": {
     "up": "node infra/env.mjs && npm run compose -- up --build --wait",
     "down": "npm run compose -- down",
-    "db": "node infra/env.mjs && npm run compose -- up --wait db",
+    "db": "node infra/env.mjs && npm run compose -- up --wait db files",
     "compose": "docker compose --env-file .env -f infra/compose.yaml",
     "build": "tsc -b && npm run build -w apps/web",
     "check": "prettier --check . && eslint . && tsc -b",
