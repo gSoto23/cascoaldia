@@ -419,6 +419,28 @@ a.link {
   accent-color: var(--blue);
 }
 
+.entry + .entry {
+  border-top: 1px solid var(--line);
+}
+
+.entry > form,
+.entry > .card {
+  margin: 6px 0 18px;
+}
+
+.entry .links {
+  gap: 4px 18px;
+  padding: 0;
+}
+
+.wide {
+  display: none !important;
+}
+
+.card.line {
+  padding: 10px 18px;
+}
+
 .needs {
   display: none;
 }
@@ -791,6 +813,18 @@ a.link {
 }
 
 @media (min-width: 960px) {
+  .menu .wide {
+    display: flex !important;
+  }
+
+  .narrow {
+    display: none;
+  }
+
+  .page.solo {
+    margin: 0 auto;
+  }
+
   .screen {
     display: grid;
     grid-template-columns: 5fr 6fr;

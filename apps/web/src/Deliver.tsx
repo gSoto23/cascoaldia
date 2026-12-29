@@ -29,7 +29,9 @@ export function ChoosePerson() {
     );
   }
 
-  const { today, people } = data;
+  const { today } = data;
+  // Contractors bring their own.
+  const people = data.people.filter((person) => person.kind === 'plant');
   const missing = (person: Person) =>
     withNames(person, catalog).filter((item) => isMissing(item, today));
   const lines = (group: Person[]) => (
@@ -240,7 +242,7 @@ function Steps({ detail: { person, today }, catalog }: { detail: PersonDetail; c
       )}
       <div className="row spread">
         <h1>{item.name}</h1>
-        <span className="tag">Talla {person.size}</span>
+        {person.size && <span className="tag">Talla {person.size}</span>}
       </div>
       {item.doTip && (
         <p className="row tip">

@@ -1,3 +1,4 @@
+import type { Requirement } from '@casco/schema';
 import { expect, type Page } from '@playwright/test';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { randomBytes, randomUUID } from 'node:crypto';
@@ -23,6 +24,14 @@ export async function newCompany(name: string) {
   return {
     email,
     password,
+    /** Time goes by for a document that was already approved. */
+    async expire(kind: Requirement) {
+      await owner.query(
+        `update contractor_documents set expires_on = current_date - 5
+         where company_id = $1 and kind = $2 and status = 'approved'`,
+        [companyId, kind],
+      );
+    },
     async remove() {
       await owner.query('delete from companies where id = $1', [companyId]);
       await owner.query('delete from auth.user where email = $1', [email]);
@@ -57,4 +66,19 @@ export async function expectNoOverflow(page: Page) {
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
   expect(overflow).toBe(0);
+}
+
+/** Collects what the browser complains about. */
+export function watch(page: Page): string[] {
+  const problems: string[] = [];
+  page.on('pageerror', (error) => problems.push(error.message));
+  page.on('console', (message) => {
+    if (
+      // Before signing in, the server refuses on purpose.
+      message.type() === 'error' &&
+      !/40[13]/.test(message.text())
+    )
+      problems.push(message.text());
+  });
+  return problems;
 }

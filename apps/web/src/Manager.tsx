@@ -2,11 +2,16 @@ import type { Me } from '@casco/schema';
 import { useLayoutEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router';
 import { Badges } from './Badge.js';
+import { CheckEquipment } from './CheckEquipment.js';
+import { ContractorForm } from './ContractorForm.js';
+import { ContractorPage } from './ContractorPage.js';
+import { Contractors } from './Contractors.js';
 import { ChoosePerson, Deliver } from './Deliver.js';
 import { ImportPeople } from './ImportPeople.js';
 import { People } from './People.js';
 import { PersonForm } from './PersonForm.js';
 import { PersonPage } from './PersonPage.js';
+import { Permit } from './Permit.js';
 import { EquipmentForm, PositionForm, Settings } from './Settings.js';
 
 function ScrollToTop() {
@@ -30,6 +35,12 @@ export function Manager({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
         <Route path="/personal/:id" element={<PersonPage />} />
         <Route path="/personal/:id/editar" element={<PersonForm />} />
         <Route path="/personal/:id/carne" element={<Badges me={me} />} />
+        <Route path="/personal/:id/revisar" element={<CheckEquipment />} />
+        <Route path="/contratistas" element={<Contractors />} />
+        <Route path="/contratistas/nueva" element={<ContractorForm />} />
+        <Route path="/contratistas/:id" element={<ContractorPage />} />
+        <Route path="/contratistas/:id/editar" element={<ContractorForm />} />
+        <Route path="/contratistas/:id/personas/:workerId" element={<Permit />} />
         <Route path="/entregar" element={<ChoosePerson />} />
         <Route path="/entregar/:id" element={<Deliver />} />
         <Route path="/ajustes" element={<Settings me={me} onSignOut={onSignOut} />} />

@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import sharp from 'sharp';
-import { enterPassword, expectNoOverflow, newCompany, setUpSecondStep } from './manager.js';
+import { enterPassword, expectNoOverflow, newCompany, setUpSecondStep, watch } from './manager.js';
 
 let company: Awaited<ReturnType<typeof newCompany>>;
 
@@ -31,16 +31,7 @@ async function sign(page: Page) {
 
 test('una encargada carga 400 personas y firma una entrega', async ({ page }, { project }) => {
   test.slow();
-  const problems: string[] = [];
-  page.on('pageerror', (error) => problems.push(error.message));
-  page.on('console', (message) => {
-    if (
-      // Before signing in, the server refuses on purpose.
-      message.type() === 'error' &&
-      !/40[13]/.test(message.text())
-    )
-      problems.push(message.text());
-  });
+  const problems = watch(page);
 
   await page.goto('/');
   await enterPassword(page, company.email, company.password);

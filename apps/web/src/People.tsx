@@ -1,7 +1,14 @@
-import { catalogSchema, peopleSchema, type Person } from '@casco/schema';
+import {
+  catalogSchema,
+  peopleSchema,
+  type Permits,
+  permitsSchema,
+  type Person,
+} from '@casco/schema';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useData } from './api.js';
+import { ContractorsLine, stoppedBy } from './standing.js';
 import { ExpirationSign, isMissing, overall, withNames } from './expiration.js';
 import { Photo } from './Photo.js';
 import { Shell, Waiting } from './Shell.js';
@@ -9,12 +16,18 @@ import { Sign } from './signs.js';
 
 const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
-const filters = { all: 'Todos', missing: 'Les falta equipo', soon: 'Por vencer' } as const;
+const filters = {
+  all: 'Todos',
+  missing: 'Les falta equipo',
+  soon: 'Por vencer',
+  contractor: 'Contratistas',
+} as const;
 type Filter = keyof typeof filters;
 
 export function People() {
   const { data, error, reload } = useData(peopleSchema, '/people');
   const { data: catalog } = useData(catalogSchema, '/catalog');
+  const { data: permits } = useData(permitsSchema, '/permits');
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
 
@@ -28,13 +41,16 @@ export function People() {
   }
 
   const { today, people } = data;
-  const matches = (person: Person, by: Filter) => by === 'all' || overall(person, today) === by;
+  const matches = (person: Person, by: Filter) =>
+    by === 'all' || (by === 'contractor' ? person.kind === by : overall(person, today) === by);
+  const permitsOf = (person: Person) =>
+    permits?.permits.filter((permit) => permit.personId === person.id);
   const found = people.filter(
     (person) =>
       matches(person, filter) &&
-      plain(`${person.name} ${person.position.name} ${person.employeeNumber}`).includes(
-        plain(search.trim()),
-      ),
+      plain(
+        `${person.name} ${person.position.name} ${person.employeeNumber ?? ''} ${contractorsOf(permitsOf(person))}`,
+      ).includes(plain(search.trim())),
   );
 
   return (
@@ -45,6 +61,7 @@ export function People() {
           Agregar
         </Link>
       </div>
+      <ContractorsLine />
       {people.length === 0 ? (
         <div className="card stack">
           <p>Todavía no hay nadie. Cargá tu lista desde Excel o agregá a la primera persona.</p>
@@ -85,7 +102,11 @@ export function People() {
                   <Photo person={person} size={46} />
                   <span className="grow">
                     <b>{person.name}</b>
-                    <small>{person.position.name}</small>
+                    <small>
+                      {[person.position.name, contractorsOf(permitsOf(person))]
+                        .filter(Boolean)
+                        .join(', ')}
+                    </small>
                   </span>
                   {catalog && (
                     <span className="needs">
@@ -97,7 +118,7 @@ export function People() {
                       ))}
                     </span>
                   )}
-                  <OverallSign person={person} today={today} />
+                  <OverallSign person={person} today={today} permits={permitsOf(person)} />
                 </Link>
               </li>
             ))}
@@ -113,7 +134,18 @@ export function People() {
   );
 }
 
-export function OverallSign({ person, today }: { person: Person; today: string }) {
+const contractorsOf = (permits: Permits['permits'] = []) =>
+  permits.map((permit) => permit.contractor.name).join(', ');
+
+interface SignProps {
+  person: Person;
+  today: string;
+  permits: Permits['permits'] | undefined;
+}
+
+function OverallSign({ person, today, permits }: SignProps) {
+  const stopped = permits && stoppedBy(person, permits);
+  if (stopped) return <Sign tone="stop" show="cross" size={36} label={stopped} />;
   switch (overall(person, today)) {
     case 'unknown':
       return (

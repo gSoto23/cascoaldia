@@ -1,4 +1,4 @@
-import { type Conflict, conflictSchema } from '@casco/schema';
+import { type Conflict, conflictSchema, LINK_HEADER } from '@casco/schema';
 import { useCallback, useEffect, useState } from 'react';
 import type { z } from 'zod';
 
@@ -26,14 +26,22 @@ export function explainError(error: unknown): string {
 }
 
 async function call(path: string, init?: RequestInit): Promise<Response> {
-  const response = await fetch(`/api${path}`, init);
+  const headers = new Headers(init?.headers);
+  const withLink = path.startsWith('/contractor-access');
+  // After the `#`, so the browser never sends it with the address.
+  if (withLink) headers.set(LINK_HEADER, location.hash.slice(1));
+  const response = await fetch(`/api${path}`, { ...init, headers });
   if (response.ok) return response;
+  if (response.status === 401 && withLink) {
+    throw new ApiError(401, 'Este enlace ya no sirve. Pedile otro a la planta.');
+  }
   // The session ended: the start of the app asks to sign in again.
   if (response.status === 401 || response.status === 403) location.reload();
   if (response.status === 409) {
     const { code } = conflictSchema.parse(await response.json());
     throw new ApiError(409, conflicts[code]);
   }
+  if (response.status === 413) throw new ApiError(413, 'El archivo pesa más de 10 MB.');
   throw new ApiError(
     response.status,
     response.status === 404 ? 'Eso ya no existe.' : 'No se pudo guardar. Revisá los datos.',
@@ -45,11 +53,13 @@ export async function read<T extends z.ZodType>(schema: T, path: string): Promis
 }
 
 /** A file travels as it is, and everything else as JSON. */
-export function send(path: string, body: unknown, method = 'POST'): Promise<Response> {
+export function send(path: string, body?: unknown, method = 'POST'): Promise<Response> {
   const file = body instanceof Blob;
   return call(path, {
     method,
-    headers: { 'content-type': file ? body.type : 'application/json' },
+    headers: {
+      'content-type': file ? body.type || 'application/octet-stream' : 'application/json',
+    },
     body: file ? body : JSON.stringify(body),
   });
 }

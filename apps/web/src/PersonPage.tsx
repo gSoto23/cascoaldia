@@ -1,8 +1,10 @@
-import { catalogSchema, type Delivery, personDetailSchema } from '@casco/schema';
+import { catalogSchema, type Delivery, permitsSchema, personDetailSchema } from '@casco/schema';
 import { type ChangeEvent, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { explainError, send, useData } from './api.js';
 import { QrCode } from './Badge.js';
+import { Confirm } from './Confirm.js';
+import { problemText, stoppedBy } from './standing.js';
 import { written } from './dates.js';
 import { ExpirationSign, ExpirationText, overall, withNames } from './expiration.js';
 import { field, Form } from './Form.js';
@@ -15,20 +17,25 @@ export function PersonPage() {
   const navigate = useNavigate();
   const { data, error, reload } = useData(personDetailSchema, `/people/${id}`);
   const { data: catalog } = useData(catalogSchema, '/catalog');
+  const { data: allPermits, error: permitsError } = useData(permitsSchema, '/permits');
   const [message, setMessage] = useState('');
   const [asking, setAsking] = useState<'badge' | 'leave'>();
 
-  if (!data || !catalog) {
+  if (!data || !catalog || !allPermits) {
     return (
       <Shell>
         <Back to="/personal" />
-        <Waiting error={error} onRetry={reload} />
+        <Waiting error={error ?? permitsError} onRetry={reload} />
       </Shell>
     );
   }
 
   const { person, today, deliveries } = data;
   const state = overall(person, today);
+  const contractor = person.kind === 'contractor';
+  const missing = contractor ? 'Sin revisar' : 'Sin entregar';
+  const permits = allPermits.permits.filter((permit) => permit.personId === id);
+  const stopped = stoppedBy(person, permits);
 
   /** Runs it, shows what went wrong, and brings the fresh data. */
   async function run(work: () => Promise<unknown>) {
@@ -69,8 +76,15 @@ export function PersonPage() {
         <p role="status">{message}</p>
         <h1>{person.name}</h1>
         <p className="muted">
-          {person.position.name}, talla {person.size}, n.º {person.employeeNumber}
+          {contractor
+            ? `${person.position.name}, contratista`
+            : `${person.position.name}, talla ${person.size ?? ''}, n.º ${person.employeeNumber ?? ''}`}
         </p>
+        {stopped && (
+          <span className="state missing">
+            <Sign tone="stop" show="cross" size={30} /> {stopped}
+          </span>
+        )}
         {state === 'missing' && (
           <span className="state missing">
             <Sign tone="stop" show="cross" size={30} /> Le falta equipo
@@ -83,15 +97,42 @@ export function PersonPage() {
         )}
       </header>
 
+      {contractor && (
+        <section className="card stack">
+          <h2>Autorización</h2>
+          {permits.map((permit) => (
+            <div key={permit.contractor.id}>
+              <Link className="link" to={`/contratistas/${permit.contractor.id}`}>
+                {permit.contractor.name}
+              </Link>
+              <small>
+                Hasta el {written(permit.endsOn)}. {permit.areas}
+              </small>
+              {permit.problems.map((problem) => (
+                <small key={problem} className="bad">
+                  {problemText[problem]}
+                </small>
+              ))}
+            </div>
+          ))}
+          {permits.length === 0 && <p>Ninguna empresa contratista tiene a esta persona.</p>}
+        </section>
+      )}
+
       <section className="card needs-grid" aria-label="Equipo del puesto">
         {withNames(person, catalog).map((item) => (
           <div key={item.id}>
             <span className="stacked">
               <Sign tone="do" show={item.picture} size={68} />
-              <ExpirationSign expiresOn={item.expiresOn} today={today} size={34} />
+              <ExpirationSign
+                expiresOn={item.expiresOn}
+                today={today}
+                size={34}
+                missing={missing}
+              />
             </span>
             <b>{item.name}</b>
-            <ExpirationText expiresOn={item.expiresOn} today={today} />
+            <ExpirationText expiresOn={item.expiresOn} today={today} missing={missing} />
           </div>
         ))}
         {state === 'unknown' && (
@@ -105,8 +146,8 @@ export function PersonPage() {
         )}
       </section>
       {person.equipment.length > 0 && (
-        <Link className="pill blue" to={`/entregar/${id}`}>
-          Entregar equipo
+        <Link className="pill blue" to={contractor ? `/personal/${id}/revisar` : `/entregar/${id}`}>
+          {contractor ? 'Revisar su equipo' : 'Entregar equipo'}
         </Link>
       )}
 
@@ -143,7 +184,7 @@ export function PersonPage() {
 
       {deliveries.length > 0 && (
         <section className="card stack">
-          <h2>Entregas firmadas</h2>
+          <h2>{contractor ? 'Equipo revisado' : 'Entregas firmadas'}</h2>
           {deliveries.map((delivery) => (
             <SignedDelivery
               key={delivery.id}
@@ -163,12 +204,12 @@ export function PersonPage() {
             setAsking('leave');
           }}
         >
-          Ya no trabaja aquí
+          {contractor ? 'Ya no viene' : 'Ya no trabaja aquí'}
         </button>
       </div>
       {asking === 'leave' && (
         <Confirm
-          question={`${person.name} sale de la lista, el carné deja de servir y la foto se borra. Las entregas firmadas se conservan.`}
+          question={`${person.name} sale de la lista, el carné deja de servir y la foto se borra. Su historial se conserva.`}
           action="Sacar de la lista"
           onCancel={() => {
             setAsking(undefined);
@@ -188,27 +229,6 @@ export function PersonPage() {
   );
 }
 
-interface ConfirmProps {
-  question: string;
-  action: string;
-  onConfirm: () => Promise<void>;
-  onCancel: () => void;
-}
-
-function Confirm({ question, action, onConfirm, onCancel }: ConfirmProps) {
-  return (
-    <div className="card stack" role="alertdialog" aria-label={action}>
-      <p>{question}</p>
-      <button className="pill" autoFocus onClick={() => void onConfirm()}>
-        {action}
-      </button>
-      <button className="pill gray" onClick={onCancel}>
-        Cancelar
-      </button>
-    </div>
-  );
-}
-
 interface SignedProps {
   delivery: Delivery;
   name: string;
@@ -225,10 +245,13 @@ function SignedDelivery({ delivery, name, onChange }: SignedProps) {
         <span className={`grow ${correction ? 'struck' : ''}`}>
           <b>{delivery.items.map((item) => item.name).join(', ')}</b>
           <small>
-            {written(delivery.deliveredOn)}, entregó {delivery.deliveredBy}
+            {written(delivery.deliveredOn)}, {delivery.kind === 'checked' ? 'revisó' : 'entregó'}{' '}
+            {delivery.deliveredBy}
           </small>
         </span>
-        <img src={`/api/deliveries/${id}/signature`} alt={`Firma de ${name}`} loading="lazy" />
+        {delivery.kind === 'delivered' && (
+          <img src={`/api/deliveries/${id}/signature`} alt={`Firma de ${name}`} loading="lazy" />
+        )}
       </div>
       {correction ? (
         <small className="bad">
@@ -248,7 +271,7 @@ function SignedDelivery({ delivery, name, onChange }: SignedProps) {
           }}
         >
           <label>
-            ¿Qué pasó? La entrega se conserva, pero deja de contar.
+            ¿Qué pasó? Se conserva, pero deja de contar.
             <input name="reason" minLength={3} maxLength={300} required autoFocus />
           </label>
         </Form>

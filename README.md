@@ -30,4 +30,6 @@ npx playwright install --no-shell chromium
 npm run e2e
 ```
 
+Los datos de ejemplo traen una empresa contratista sin documentos, para probar pólizas, personas y el enlace.
+
 Para probar la carga desde Excel hay una planta inventada en [docs/ejemplos/planta-400-personas.xlsx](docs/ejemplos/planta-400-personas.xlsx).

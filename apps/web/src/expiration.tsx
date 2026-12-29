@@ -25,11 +25,11 @@ export function overall(person: Person, today: string): 'unknown' | 'missing' | 
   return soon ? 'soon' : 'good';
 }
 
-export function ExpirationSign(props: { expiresOn: string | null; today: string; size: number }) {
-  const { expiresOn, today, size } = props;
+export function ExpirationSign(props: TextProps & { size: number }) {
+  const { expiresOn, today, size, missing = 'Sin entregar' } = props;
   switch (expiration(expiresOn, today)) {
     case 'missing':
-      return <Sign tone="stop" show="cross" size={size} label="Sin entregar" />;
+      return <Sign tone="stop" show="cross" size={size} label={missing} />;
     case 'expired':
       return <Sign tone="stop" show="cross" size={size} label="Vencido" />;
     case 'soon': {
@@ -41,8 +41,15 @@ export function ExpirationSign(props: { expiresOn: string | null; today: string;
   }
 }
 
-export function ExpirationText({ expiresOn, today }: { expiresOn: string | null; today: string }) {
-  if (!expiresOn) return <small className="bad">Sin entregar</small>;
+interface TextProps {
+  expiresOn: string | null;
+  today: string;
+  /** What to say when there is no date. */
+  missing?: string;
+}
+
+export function ExpirationText({ expiresOn, today, missing = 'Sin entregar' }: TextProps) {
+  if (!expiresOn) return <small className="bad">{missing}</small>;
   const days = daysUntil(expiresOn, today);
   if (days < 0) return <small className="bad">Venció el {written(expiresOn)}</small>;
   if (days === 0) return <small className="bad">Vence hoy</small>;

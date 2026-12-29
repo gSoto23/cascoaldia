@@ -11,6 +11,7 @@ export function PersonForm() {
   const { data: catalog, error, reload } = useData(catalogSchema, '/catalog');
   const { data: list } = useData(peopleSchema, '/people');
   const person = list?.people.find((one) => one.id === id);
+  const contractor = person?.kind === 'contractor';
   const back = id ? `/personal/${id}` : '/personal';
 
   if (!catalog || !list) {
@@ -39,9 +40,9 @@ export function PersonForm() {
           onSubmit={async (data) => {
             const input = {
               name: field(data, 'name'),
-              employeeNumber: field(data, 'employeeNumber'),
+              employeeNumber: contractor ? null : field(data, 'employeeNumber'),
               positionId: field(data, 'positionId'),
-              size: field(data, 'size'),
+              size: contractor ? null : field(data, 'size'),
             };
             try {
               const answer = await send(
@@ -61,17 +62,19 @@ export function PersonForm() {
             Nombre completo
             <input name="name" defaultValue={person?.name} minLength={3} maxLength={120} required />
           </label>
-          <label>
-            Número de empleado
-            <input
-              name="employeeNumber"
-              defaultValue={person?.employeeNumber ?? ''}
-              maxLength={30}
-              aria-describedby="number-help"
-              required
-            />
-            <small id="number-help">El que usa la planta. No pongás la cédula.</small>
-          </label>
+          {!contractor && (
+            <label>
+              Número de empleado
+              <input
+                name="employeeNumber"
+                defaultValue={person?.employeeNumber ?? ''}
+                maxLength={30}
+                aria-describedby="number-help"
+                required
+              />
+              <small id="number-help">El que usa la planta. No pongás la cédula.</small>
+            </label>
+          )}
           <label>
             Puesto
             <select name="positionId" defaultValue={person?.position.id ?? ''} required>
@@ -85,10 +88,12 @@ export function PersonForm() {
               ))}
             </select>
           </label>
-          <label>
-            Talla
-            <input name="size" defaultValue={person?.size ?? ''} maxLength={10} required />
-          </label>
+          {!contractor && (
+            <label>
+              Talla
+              <input name="size" defaultValue={person?.size ?? ''} maxLength={10} required />
+            </label>
+          )}
         </Form>
       )}
     </Shell>
