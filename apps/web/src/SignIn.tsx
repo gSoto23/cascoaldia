@@ -3,14 +3,14 @@ import { useEffect, useState } from 'react';
 import { auth, explain, loadProviders } from './access.js';
 import { field, Form } from './Form.js';
 import { SecondStep } from './SecondStep.js';
-import { Logo } from './Logo.js';
-import { Screen } from './signs.js';
+import { Entry, PasswordField, passwordOf } from './Entry.js';
+import { Recover } from './Recover.js';
 
 const names = { google: 'Google', microsoft: 'Microsoft' } as const;
 
 export function SignIn({ onDone }: { onDone: () => void }) {
   const [providers, setProviders] = useState<Providers>({ google: false, microsoft: false });
-  const [needsCode, setNeedsCode] = useState(false);
+  const [step, setStep] = useState<'password' | 'code' | 'recover'>('password');
   const outsideError = new URLSearchParams(location.search).get('error');
 
   useEffect(() => {
@@ -18,33 +18,28 @@ export function SignIn({ onDone }: { onDone: () => void }) {
     loadProviders().then(setProviders, () => undefined);
   }, []);
 
-  if (needsCode) {
-    return (
-      <SecondStep
-        onDone={onDone}
-        onRestart={() => {
-          setNeedsCode(false);
-        }}
-      />
-    );
+  const restart = () => {
+    setStep('password');
+  };
+  if (step === 'recover') return <Recover onBack={restart} />;
+  if (step === 'code') {
+    return <SecondStep onDone={onDone} onRestart={restart} />;
   }
 
   return (
-    <Screen scene="worker">
-      <h1>
-        <Logo />
-      </h1>
+    <Entry>
+      <h1>Entrá a tu planta</h1>
+      <p className="muted">Para encargados de salud ocupacional.</p>
       <Form
         action="Entrar"
         initialError={outsideError ? explain({ code: outsideError }) : undefined}
         onSubmit={async (data) => {
-          const password = data.get('password');
           const { data: result, error } = await auth.signIn.email({
             email: field(data, 'email'),
-            password: typeof password === 'string' ? password : '',
+            password: passwordOf(data),
           });
           if (error) return explain(error);
-          if ('twoFactorRedirect' in result) setNeedsCode(true);
+          if ('twoFactorRedirect' in result) setStep('code');
           else onDone();
           return undefined;
         }}
@@ -53,17 +48,23 @@ export function SignIn({ onDone }: { onDone: () => void }) {
           Correo
           <input name="email" type="email" autoComplete="username" required />
         </label>
-        <label>
-          Contraseña
-          <input name="password" type="password" autoComplete="current-password" required />
-        </label>
+        <PasswordField label="Contraseña" autoComplete="current-password" />
+        <button
+          type="button"
+          className="link"
+          onClick={() => {
+            setStep('recover');
+          }}
+        >
+          ¿Olvidaste tu contraseña?
+        </button>
       </Form>
       {(['google', 'microsoft'] as const)
         .filter((provider) => providers[provider])
         .map((provider) => (
           <button
             key={provider}
-            className="pill white"
+            className="pill gray"
             onClick={() =>
               void auth.signIn.social({ provider, callbackURL: '/', errorCallbackURL: '/' })
             }
@@ -71,6 +72,10 @@ export function SignIn({ onDone }: { onDone: () => void }) {
             Entrar con {names[provider]}
           </button>
         ))}
-    </Screen>
+      <p className="muted aside">
+        <b>¿Sos trabajador o contratista?</b> No necesitás cuenta: abrí el enlace que te mandó la
+        planta.
+      </p>
+    </Entry>
   );
 }

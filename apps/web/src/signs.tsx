@@ -1,6 +1,6 @@
 import type { Picture } from '@casco/schema';
 import type { ReactNode } from 'react';
-import { products, Worker } from './Worker.js';
+import { products } from './Worker.js';
 
 /** Blue circle: something to do. Green square: go. Red octagon: stop. Yellow triangle: attention. */
 export type Tone = 'do' | 'go' | 'stop' | 'warn';
@@ -200,7 +200,6 @@ const silver: [string, string] = ['#fff', '#c9d2d1'];
 const orange: [string, string] = ['#f08a24', '#cf6d10'];
 
 const scenes = {
-  worker: <Worker outfit={{ helmet: 'worn', vest: 'worn', gloves: 'worn', shoes: 'worn' }} />,
   check: <Sign tone="go" show="check" />,
   warning: <Sign tone="warn" show="exclamation" />,
   lock: <Drawing name="lock" colors={silver} />,

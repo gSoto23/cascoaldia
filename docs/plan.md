@@ -406,10 +406,15 @@ Se agregan al plan conforme se construye. El texto de arriba es la copia del pla
 | Conexión de Better Auth con NestJS | El conector oficial de Better Auth para Node, sin el paquete de la comunidad | Se probaron los dos y funcionan. El oficial son dos líneas; el otro depende de partes internas de NestJS y trae permisos que aquí se resuelven distinto |
 | Segundo paso | Opcional por decisión de Gerardo, el 28 de diciembre de 2026. A quien lo enciende, el servidor se lo exige en cada consulta | Tener el segundo paso encendido en la cuenta no prueba que esa sesión lo haya usado |
 | Diseño | Reflectivo, elegido por Gerardo el 28 de diciembre de 2026 en las [propuestas](https://claude.ai/artifact/77dg6JCc7Di4w9vgcQDUki). Reemplaza el aspecto de La señal moderna y conserva sus cuatro señales | La señalética sigue, con una paleta y un dibujo propios |
+| Entrada y Hoy | Elegidas por Gerardo el 28 de diciembre de 2026: la entrada explica qué hace el sistema, y Hoy y Personal usan líneas finas en vez de recuadros | Faltaba información al entrar, y los recuadros redondeados cansaban |
+| Contraseña olvidada | Un enlace al correo, que sirve una hora y una vez. Al usarlo se cierran las demás sesiones y el segundo paso se sigue pidiendo | La respuesta es la misma si el correo no existe, y la base guarda solo la huella del enlace |
+| Correo | SMTP, con Mailpit en local. No entrega nada: los mensajes se leen en http://localhost:54331 | El servicio de AWS también habla SMTP, así que al publicar solo cambia la dirección |
 | Logo | Tres franjas de cinta reflectiva dobladas en forma de check, elegido por Gerardo el 28 de diciembre de 2026. En tamaños chicos quedan dos franjas | Sale del estilo Reflectivo y se dibuja en `Logo.tsx`, sin agregar otra letra |
 | Cuentas de Google y Microsoft | Se unen a una persona registrada solo con correo verificado por el proveedor | Una organización de Microsoft puede escribir un correo ajeno en una cuenta suya |
 | Empresa del encargado | Una por persona, en `managers` | Es lo que pide el plan; si un cliente necesita más, se cambia la llave de la tabla |
 | `packages/rules` | Se crea en la fase 5 | Ninguna función la usa todavía |
+
+Dependencia agregada después: `nodemailer` manda el correo por SMTP.
 
 ### Fase 2
 

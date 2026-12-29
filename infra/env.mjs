@@ -16,6 +16,9 @@ const defaults = {
   FILES_PORT: '54330',
   FILES_KEY: secret(),
   FILES_SECRET: secret(),
+  // Mail of the local system: http://localhost:54331
+  MAIL_PORT: '54331',
+  SMTP_PORT: '54332',
   // Password of the invented managers.
   SEED_PASSWORD: secret(),
   // Empty hides the button. How to fill them: docs/acceso.md.

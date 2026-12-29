@@ -6,6 +6,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, inject, test, vi } fr
 import { createApp } from '../src/app.js';
 import { createManager, plants, seed } from '../src/db/seed.js';
 import { Browser, testEnv } from './browser.js';
+import { readMail } from './mailbox.js';
 import { totp } from './totp.js';
 
 const password = randomBytes(12).toString('hex');
@@ -185,6 +186,88 @@ describe('password and second step', () => {
     await phone.send('/api/auth/revoke-other-sessions', {});
     expect(await computer.me()).toEqual(signedOut);
     expect((await phone.me()).status).toBe(200);
+  });
+});
+
+describe('forgotten password', () => {
+  const ask = (browser: Browser, email: string) =>
+    browser.send('/api/auth/request-password-reset', { email });
+  const reset = (token: string, newPassword: string) =>
+    newBrowser().send('/api/auth/reset-password', { token, newPassword });
+  /** The secret of the link that arrived. */
+  async function receive(email: string): Promise<string> {
+    const [text] = await vi.waitFor(async () => {
+      const mails = await readMail(inject('mailUrl'), email);
+      expect(mails).toHaveLength(1);
+      return mails;
+    }, 5000);
+    const [, token = ''] = /http:\/\/casco\.test\/clave#(\S+)/.exec(text ?? '') ?? [];
+    expect(token).not.toBe('');
+    return token;
+  }
+
+  test('the link sets another password once, and closes every open session', async () => {
+    const email = await newManager(plants[0].id);
+    const open = newBrowser();
+    await open.signIn(email);
+    expect((await ask(newBrowser(), email)).status).toBe(200);
+    const token = await receive(email);
+    const next = randomBytes(12).toString('hex');
+
+    expect((await reset(token, 'corta')).status).toBe(400);
+    expect((await reset(token, next)).status).toBe(200);
+    expect((await reset(token, next)).status).toBe(400);
+    expect(await open.me()).toEqual(signedOut);
+    expect((await newBrowser().signIn(email)).status).toBe(401);
+    const browser = newBrowser();
+    await browser.signIn(email, next);
+    expect((await browser.me()).status).toBe(200);
+  });
+
+  test('it does not skip the second step', async () => {
+    const email = await newManager(plants[0].id);
+    const first = newBrowser();
+    await first.signIn(email);
+    await first.enroll();
+    await ask(newBrowser(), email);
+    const next = randomBytes(12).toString('hex');
+    await reset(await receive(email), next);
+    const browser = newBrowser();
+    expect(await (await browser.signIn(email, next)).json()).toMatchObject({
+      twoFactorRedirect: true,
+    });
+    expect(await browser.me()).toEqual(signedOut);
+  });
+
+  test('an expired link does not work, and the database never holds the secret', async () => {
+    const email = await newManager(plants[0].id);
+    await ask(newBrowser(), email);
+    const token = await receive(email);
+    const { rows } = await owner.query('select identifier from auth.verification');
+    expect(JSON.stringify(rows)).not.toContain(token);
+    await owner.query(
+      `update auth.verification set expires_at = now() - interval '1 minute'
+       where value = (select id::text from auth.user where email = $1)`,
+      [email],
+    );
+    expect((await reset(token, randomBytes(12).toString('hex'))).status).toBe(400);
+  });
+
+  test('an unknown email gets the same answer and no mail', async () => {
+    const known = await ask(newBrowser(), await newManager(plants[0].id));
+    const unknown = `${randomUUID()}@planta-ejemplo.test`;
+    const answer = await ask(newBrowser(), unknown);
+    expect([answer.status, await answer.json()]).toEqual([known.status, await known.json()]);
+    expect(await readMail(inject('mailUrl'), unknown)).toEqual([]);
+  });
+
+  test('asking again and again is cut off', async () => {
+    const browser = newBrowser();
+    const statuses = [];
+    for (let i = 0; i < 6; i++) {
+      statuses.push((await ask(browser, `${randomUUID()}@planta-ejemplo.test`)).status);
+    }
+    expect(statuses).toEqual([200, 200, 200, 200, 200, 429]);
   });
 });
 
