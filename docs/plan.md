@@ -403,4 +403,8 @@ Se agregan al plan conforme se construye. El texto de arriba es la copia del pla
 | Roles de la base | Dueño, solo para migraciones; `casco_app`, para datos de empresas; `casco_auth`, para acceso | La API no puede saltarse la seguridad por fila aunque el código tenga un error |
 | Empresa activa | `set_config('app.company_id', …, true)` dentro de una transacción | Se borra sola al terminar y no pasa a la siguiente consulta de la misma conexión |
 | Claves locales | `npm run up` las genera al azar en `.env` | Ninguna queda en el repositorio, que es público |
+| Conexión de Better Auth con NestJS | El conector oficial de Better Auth para Node, sin el paquete de la comunidad | Se probaron los dos y funcionan. El oficial son dos líneas; el otro depende de partes internas de NestJS y trae permisos que aquí se resuelven distinto |
+| Segundo paso | Cada sesión guarda si lo pasó, y el servidor lo exige en cada consulta | Tener el segundo paso encendido en la cuenta no prueba que esa sesión lo haya usado |
+| Cuentas de Google y Microsoft | Se unen a una persona registrada solo con correo verificado por el proveedor | Una organización de Microsoft puede escribir un correo ajeno en una cuenta suya |
+| Empresa del encargado | Una por persona, en `managers` | Es lo que pide el plan; si un cliente necesita más, se cambia la llave de la tabla |
 | `packages/rules` | Se crea en la fase 5 | Ninguna función la usa todavía |

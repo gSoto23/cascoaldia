@@ -29,6 +29,7 @@ Reglas de trabajo para Claude en este repositorio. El plan completo está en `do
 - Toda tabla de `public` lleva `company_id`, seguridad por fila y su política en la misma migración. `apps/api/test/isolation.test.ts` falla si falta.
 - Los datos de una empresa se leen y se escriben solo con `Database.withCompany`.
 - La API nunca recibe la conexión del dueño de la base; esa la usan solo las migraciones y los datos de ejemplo.
+- Las tablas de Better Auth viven en el esquema `auth`, que solo lee el rol `casco_auth`.
 - Una ruta nueva exige sesión, segundo paso y empresa. Abrirla requiere `@Public()` y una razón.
 
 ## Comandos

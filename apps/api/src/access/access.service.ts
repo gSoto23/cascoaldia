@@ -1,0 +1,72 @@
+import {
+  ForbiddenException,
+  Inject,
+  Injectable,
+  type OnApplicationShutdown,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { type AccessDenied, type Me, type Providers } from '@casco/schema';
+import { fromNodeHeaders } from 'better-auth/node';
+import { eq } from 'drizzle-orm';
+import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
+import type { IncomingHttpHeaders } from 'node:http';
+import pg from 'pg';
+import { Database } from '../db/database.js';
+import { ENV, type Env } from '../env.js';
+import { type Auth, createAuth } from './auth.js';
+import { companies, managers } from './schema.js';
+
+export interface Manager {
+  name: string;
+  email: string;
+  companyId: string;
+}
+
+/** Who is asking, and for which company. Uses the `casco_auth` role, which sees no company data. */
+@Injectable()
+export class AccessService implements OnApplicationShutdown {
+  readonly auth: Auth;
+  readonly providers: Providers;
+  private readonly pool: pg.Pool;
+  private readonly db: NodePgDatabase;
+
+  constructor(
+    @Inject(ENV) env: Env,
+    @Inject(Database) private readonly database: Database,
+  ) {
+    this.pool = new pg.Pool({ connectionString: env.AUTH_DATABASE_URL });
+    this.db = drizzle(this.pool);
+    this.auth = createAuth(env, this.db);
+    this.providers = {
+      google: env.GOOGLE_CLIENT_ID !== '',
+      microsoft: env.MICROSOFT_CLIENT_ID !== '',
+    };
+  }
+
+  async identify(headers: IncomingHttpHeaders): Promise<Manager> {
+    const found = await this.auth.api.getSession({ headers: fromNodeHeaders(headers) });
+    if (!found) throw new UnauthorizedException(denied('SIGN_IN_REQUIRED'));
+    if (!found.session.secondStep) throw new ForbiddenException(denied('SECOND_STEP_REQUIRED'));
+
+    const [manager] = await this.db
+      .select({ companyId: managers.companyId })
+      .from(managers)
+      .where(eq(managers.userId, found.user.id));
+    if (!manager) throw new ForbiddenException(denied('COMPANY_REQUIRED'));
+    return { name: found.user.name, email: found.user.email, companyId: manager.companyId };
+  }
+
+  async describe({ name, email, companyId }: Manager): Promise<Me> {
+    const [company] = await this.database.withCompany(companyId, (tx) =>
+      tx.select({ name: companies.name }).from(companies),
+    );
+    if (!company) throw new ForbiddenException(denied('COMPANY_REQUIRED'));
+    return { name, email, company };
+  }
+
+  async onApplicationShutdown(): Promise<void> {
+    await this.pool.end();
+  }
+}
+
+const denied = (code: AccessDenied['code']): AccessDenied => ({ code });

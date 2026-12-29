@@ -12,6 +12,7 @@
 	}
 
 	handle /api/* {
+		header Cache-Control no-store
 		reverse_proxy api:3000
 	}
 

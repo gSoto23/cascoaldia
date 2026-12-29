@@ -6,6 +6,7 @@
     "node": ">=26"
   },
   "workspaces": [
+    "packages/*",
     "apps/*"
   ],
   "scripts": {
@@ -16,7 +17,8 @@
     "build": "tsc -b && npm run build -w apps/web",
     "check": "prettier --check . && eslint . && tsc -b",
     "format": "prettier --write .",
-    "test": "vitest run"
+    "test": "tsc -b packages/schema && vitest run",
+    "e2e": "playwright test -c apps/web/playwright.config.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

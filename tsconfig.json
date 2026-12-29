@@ -1,4 +1,9 @@
 {
   "files": [],
-  "references": [{ "path": "apps/api" }, { "path": "apps/api/test" }, { "path": "apps/web" }]
+  "references": [
+    { "path": "apps/api" },
+    { "path": "apps/api/test" },
+    { "path": "apps/web" },
+    { "path": "apps/web/e2e" }
+  ]
 }

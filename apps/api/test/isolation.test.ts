@@ -11,9 +11,13 @@ const B = 'bbbbbbbb-0000-4000-8000-000000000000';
 /** Rows for one company, in insertion order. A new table without an entry fails the suite. */
 const rows: Record<string, (company: string) => Record<string, unknown>> = {
   companies: (company) => ({ id: company, name: `Empresa ${company[0] ?? ''}` }),
+  managers: (company) => ({ company_id: company, user_id: person(company) }),
 };
 
 const tables = Object.keys(rows);
+
+/** One invented person per company, with the same id. */
+const person = (company: string): string => company;
 
 const owner = new pg.Client({ connectionString: inject('ownerUrl') });
 const app = new pg.Client({ connectionString: inject('appUrl') });
@@ -43,12 +47,17 @@ async function asCompanyA<T>(work: () => Promise<T>): Promise<T> {
 beforeAll(async () => {
   await Promise.all([owner.connect(), app.connect()]);
   for (const company of [A, B]) {
+    await owner.query(
+      `insert into auth.user (id, name, email) values ($1, 'Persona Inventada', $2)`,
+      [company, `${company}@example.test`],
+    );
     for (const [table, row] of Object.entries(rows)) await insert(owner, table, row(company));
   }
 });
 
 afterAll(async () => {
-  await owner.query('truncate companies cascade');
+  await owner.query('delete from companies where id = any($1)', [[A, B]]);
+  await owner.query('delete from auth.user where id = any($1)', [[A, B]]);
   await Promise.all([owner.end(), app.end()]);
 });
 
@@ -107,6 +116,17 @@ describe.each(tables)('%s', (table) => {
       code: '42501',
     });
   });
+});
+
+test('company data and access data stay apart', async () => {
+  const denied = { code: '42501' };
+  await expect(app.query('select * from auth.user')).rejects.toMatchObject(denied);
+
+  const auth = new pg.Client({ connectionString: inject('authUrl') });
+  await auth.connect();
+  await expect(auth.query('select * from companies')).rejects.toMatchObject(denied);
+  await expect(auth.query('delete from managers')).rejects.toMatchObject(denied);
+  await auth.end();
 });
 
 test('the company does not leak to the next query of the same connection', async () => {
