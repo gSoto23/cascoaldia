@@ -142,9 +142,10 @@ describe('phones', () => {
       plant.companyId,
     ]);
     expect(JSON.stringify(rows)).not.toContain(code.split('.')[1]);
-    await owner.query('update gate_phones set expires_at = now() where company_id = $1', [
-      plant.companyId,
-    ]);
+    await owner.query(
+      `update gate_phones set expires_at = now() - interval '1 minute' where company_id = $1`,
+      [plant.companyId],
+    );
     const guest = await plant.withToken(code);
     expect((await guest.send('/api/gate-connect', {})).status).toBe(401);
     expect(await plant.phones()).toEqual([]);

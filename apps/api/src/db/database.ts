@@ -1,8 +1,9 @@
 import { Inject, Injectable, type OnApplicationShutdown } from '@nestjs/common';
 import { sql } from 'drizzle-orm';
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
-import pg from 'pg';
+import type pg from 'pg';
 import { ENV, type Env } from '../env.js';
+import { openPool } from './pool.js';
 
 export type Transaction = Parameters<Parameters<NodePgDatabase['transaction']>[0]>[0];
 
@@ -13,7 +14,7 @@ export class Database implements OnApplicationShutdown {
   private readonly db: NodePgDatabase;
 
   constructor(@Inject(ENV) env: Env) {
-    this.pool = new pg.Pool({ connectionString: env.APP_DATABASE_URL });
+    this.pool = openPool(env.APP_DATABASE_URL);
     this.db = drizzle(this.pool);
   }
 

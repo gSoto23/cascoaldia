@@ -14,7 +14,7 @@ export class MailService implements OnApplicationShutdown {
   private readonly transport: Transporter;
   private readonly from: string;
 
-  constructor(@Inject(ENV) env: Env) {
+  constructor(@Inject(ENV) env: Pick<Env, 'SMTP_URL' | 'MAIL_FROM'>) {
     this.transport = createTransport(env.SMTP_URL);
     this.from = env.MAIL_FROM;
   }

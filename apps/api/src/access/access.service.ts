@@ -11,9 +11,10 @@ import { and, eq } from 'drizzle-orm';
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { randomBytes } from 'node:crypto';
 import type { IncomingHttpHeaders } from 'node:http';
-import pg from 'pg';
+import type pg from 'pg';
 import { Database, type Transaction } from '../db/database.js';
 import { ENV, type Env } from '../env.js';
+import { openPool } from '../db/pool.js';
 import { MailService } from '../mail.service.js';
 import { type Auth, createAuth, passwordAddress } from './auth.js';
 import { administrators, companies, managers, user } from './schema.js';
@@ -41,7 +42,7 @@ export class AccessService implements OnApplicationShutdown {
     @Inject(Database) private readonly database: Database,
     @Inject(MailService) private readonly mail: MailService,
   ) {
-    this.pool = new pg.Pool({ connectionString: env.AUTH_DATABASE_URL });
+    this.pool = openPool(env.AUTH_DATABASE_URL);
     this.db = drizzle(this.pool);
     this.auth = createAuth(env, this.db, mail);
     this.providers = {
