@@ -37,6 +37,7 @@ export function PeopleList({ people, today, catalog, permits, pending }: ListPro
               </small>
             ))}
             <span />
+            {pending && <span />}
           </li>
         )}
         {people.map((person) => {
@@ -87,7 +88,7 @@ export function PeopleList({ people, today, catalog, permits, pending }: ListPro
             </li>
           );
         })}
-        {people.length === 0 && <li className="line">No hay nadie con ese dato.</li>}
+        {people.length === 0 && <li className="nobody">No hay nadie con ese dato.</li>}
       </ul>
     </div>
   );
@@ -96,7 +97,7 @@ export function PeopleList({ people, today, catalog, permits, pending }: ListPro
 /** Where the manager fixes the first thing that stops this person. */
 function Solve({ person, today, permits }: SignProps) {
   const link = (to: string, text: string, label: string) => (
-    <Link className="link solve" to={to} aria-label={`${text}: ${label}`}>
+    <Link className="solve" to={to} aria-label={`${text}: ${label}`}>
       {text}
     </Link>
   );
@@ -109,7 +110,8 @@ function Solve({ person, today, permits }: SignProps) {
   if (overall(person, today) === 'unknown' && !needsInduction(person, today)) {
     return link(`/ajustes/puestos/${person.position.id}`, 'Elegir', person.position.name);
   }
-  if (!person.equipment.some((item) => isMissing(item, today))) {
+  const state = overall(person, today);
+  if (state !== 'missing' && (state !== 'soon' || needsInduction(person, today))) {
     return link(`/personal/${person.id}`, 'Inducción', person.name);
   }
   return person.kind === 'contractor'
@@ -150,23 +152,38 @@ function OverallSign({ person, today, permits }: SignProps) {
   }
 }
 
+/** The columns of a computer already say what is missing. A phone needs the words. */
 function Summary({ person, today, permits, catalog }: SignProps & { catalog: Catalog }) {
   const items = withNames(person, catalog);
-  const missing = [
-    ...(needsInduction(person, today) ? ['inducción'] : []),
-    ...items.filter((item) => isMissing(item, today)).map((item) => item.name.toLowerCase()),
-  ];
-  const stopped =
-    stoppedBy(person, permits) ?? (missing.length > 0 && `Falta ${missing.join(', ')}`);
+  const all = [{ id: '', name: 'Inducción', expiresOn: person.inductionExpiresOn }, ...items];
+  const missing = all.filter((item) => isMissing(item, today));
+  const stopped = stoppedBy(person, permits);
   if (stopped) return <b className="summary bad">{stopped}</b>;
-  if (items.length === 0) return <b className="summary">Puesto sin equipo elegido</b>;
-  const soon = items.filter((item) => expiration(item.expiresOn, today) === 'soon');
+  if (missing.length > 0) {
+    const names = missing.map((item) => item.name.toLowerCase()).join(', ');
+    return (
+      <b className="summary bad">
+        <span className="phone-only">Falta {names}</span>
+        <span className="computer-only">
+          {missing.length === 1 ? 'Falta 1' : `Faltan ${missing.length}`}
+        </span>
+      </b>
+    );
+  }
+  if (items.length === 0) return <b className="summary">Puesto sin equipo</b>;
+  const soon = all.filter((item) => expiration(item.expiresOn, today) === 'soon');
   if (soon.length === 0) return <b className="summary good">Al día</b>;
+  const left = soon.map((item) => ({ ...item, days: daysUntil(item.expiresOn ?? today, today) }));
   return (
     <b className="summary">
-      {soon
-        .map((item) => `${item.name}: ${daysUntil(item.expiresOn ?? today, today)} días`)
-        .join(', ')}
+      <span className="phone-only">
+        {left.map(({ name, days }) => `${name}: ${inDays(days)}`).join(', ')}
+      </span>
+      <span className="computer-only">
+        Vence en {inDays(Math.min(...left.map((item) => item.days)))}
+      </span>
     </b>
   );
 }
+
+const inDays = (days: number) => (days === 1 ? '1 día' : `${days} días`);

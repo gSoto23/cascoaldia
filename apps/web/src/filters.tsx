@@ -1,0 +1,114 @@
+import type { Catalog, Permits, Person } from '@casco/schema';
+import { useState } from 'react';
+import { useSearchParams } from 'react-router';
+import { expiresSoon, isMissing, overall } from './expiration.js';
+import { contractorsOf } from './PeopleList.js';
+import { needsInduction } from './standing.js';
+
+/** What a person can be filtered by with one touch. */
+export const states = {
+  missing: (person: Person, today: string) => overall(person, today) === 'missing',
+  induction: needsInduction,
+  soon: expiresSoon,
+  unknown: (person: Person, today: string) => overall(person, today) === 'unknown',
+  contractor: (person: Person) => person.kind === 'contractor',
+};
+export type State = keyof typeof states;
+
+const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+interface Input {
+  people: Person[];
+  today: string;
+  catalog: Catalog;
+  permits: Permits['permits'];
+}
+
+/** The filters live in the address, so other screens can open one, and going back keeps them. */
+export function useFilters({ people, today, catalog, permits }: Input) {
+  const [search, setSearch] = useState('');
+  const [params, setParams] = useSearchParams();
+  const state = (Object.keys(states) as State[]).find((key) => key === params.get('ver'));
+  const position = catalog.positions.find((one) => one.id === params.get('puesto'))?.id ?? '';
+  const lacking = catalog.equipment.find((one) => one.id === params.get('falta'))?.id ?? '';
+
+  const choose = (key: 'ver' | 'puesto' | 'falta', value: string) => {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setParams(next, { replace: true });
+  };
+  const textOf = (person: Person) => {
+    const own = permits.filter((permit) => permit.personId === person.id);
+    return `${person.name} ${person.position.name} ${person.employeeNumber ?? ''} ${contractorsOf(own)}`;
+  };
+  const found = people.filter(
+    (person) =>
+      (!state || states[state](person, today)) &&
+      (!position || person.position.id === position) &&
+      (!lacking ||
+        person.equipment.some((item) => item.id === lacking && isMissing(item, today))) &&
+      plain(textOf(person)).includes(plain(search.trim())),
+  );
+  const active = Boolean(state ?? (position || lacking || search));
+
+  const bar = (
+    <div className="filters" role="search">
+      <label className="search">
+        Buscar
+        <input
+          type="search"
+          autoComplete="off"
+          value={search}
+          onChange={(event) => {
+            setSearch(event.target.value);
+          }}
+        />
+      </label>
+      <select
+        aria-label="Filtrar por puesto"
+        value={position}
+        onChange={(event) => {
+          choose('puesto', event.target.value);
+        }}
+      >
+        <option value="">Puesto</option>
+        {catalog.positions.map((one) => (
+          <option key={one.id} value={one.id}>
+            {one.name}
+          </option>
+        ))}
+      </select>
+      <select
+        aria-label="Filtrar por equipo que falta"
+        value={lacking}
+        onChange={(event) => {
+          choose('falta', event.target.value);
+        }}
+      >
+        <option value="">Equipo que falta</option>
+        {catalog.equipment.map((one) => (
+          <option key={one.id} value={one.id}>
+            Falta: {one.name}
+          </option>
+        ))}
+      </select>
+      {active && (
+        <p role="status">
+          {found.length} de {people.length} personas
+          <button
+            className="link"
+            onClick={() => {
+              setSearch('');
+              setParams({}, { replace: true });
+            }}
+          >
+            Quitar filtros
+          </button>
+        </p>
+      )}
+    </div>
+  );
+
+  return { found, state, bar, choose };
+}

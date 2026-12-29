@@ -114,14 +114,19 @@ test('una encargada carga 400 personas y firma una entrega', async ({ page }, { 
       page.getByRole('heading', { name: '0 de 400 personas están al día' }),
     ).toBeVisible();
     await expectNoOverflow(page);
-    const missing = page.getByRole('link', { name: 'Les falta equipo' });
+    const missing = page.getByRole('link', { name: 'Falta equipo' });
     const count = Number((await missing.innerText()).replace(/\D/g, ''));
     expect(count).toBeGreaterThan(0);
     await missing.click();
-    // The filter comes open, with the same number.
-    await expect(
-      page.getByRole('button', { name: `Les falta equipo ${count}`, pressed: true }),
-    ).toBeVisible();
+    await expect(page.getByText(`${count} de 400 personas`)).toBeVisible();
+    await page.getByLabel('Filtrar por puesto').selectOption({ label: 'Bodega' });
+    await page.getByLabel('Buscar').fill('zzz');
+    await expect(page.getByText('No hay nadie con ese dato.')).toBeVisible();
+    await page.getByRole('button', { name: 'Quitar filtros' }).click();
+    await expect(page.getByRole('button', { name: 'Mostrar las 400 personas' })).toBeVisible();
+    // Nothing in the table is cut.
+    const table = page.locator('.table');
+    expect(await table.evaluate((one) => one.scrollWidth - one.clientWidth)).toBe(0);
     await page.goto(address);
   });
 

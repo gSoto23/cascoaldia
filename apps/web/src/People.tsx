@@ -1,66 +1,48 @@
-import { catalogSchema, peopleSchema, permitsSchema, type Person } from '@casco/schema';
-import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import {
+  type Catalog,
+  catalogSchema,
+  type People as PeopleData,
+  peopleSchema,
+  type Permits,
+  permitsSchema,
+} from '@casco/schema';
+import { Link } from 'react-router';
 import { useData } from './api.js';
-import { expiresSoon, overall } from './expiration.js';
-import { needsInduction } from './standing.js';
-import { contractorsOf, PeopleList } from './PeopleList.js';
+import { type State, states, useFilters } from './filters.js';
+import { PeopleList } from './PeopleList.js';
 import { Shell, Waiting } from './Shell.js';
 
-const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-
-const filters = {
-  all: 'Todos',
+const chips = {
+  '': 'Todos',
   missing: 'Les falta equipo',
   induction: 'Sin inducción',
   soon: 'Por vencer',
   contractor: 'Contratistas',
-} as const;
-type Filter = keyof typeof filters;
+} satisfies Partial<Record<State | '', string>>;
 
 export function People() {
   const { data, error, reload } = useData(peopleSchema, '/people');
   const { data: catalog } = useData(catalogSchema, '/catalog');
   const { data: permits } = useData(permitsSchema, '/permits');
-  const [search, setSearch] = useState('');
-  // In the address, so other screens can open one, and going back keeps it.
-  const [params, setParams] = useSearchParams();
-  const filter =
-    (Object.keys(filters) as Filter[]).find((key) => key === params.get('ver')) ?? 'all';
-
-  if (!data || !catalog || !permits) {
-    return (
-      <Shell wide open>
-        <h1>Personal</h1>
-        <Waiting error={error} onRetry={reload} />
-      </Shell>
-    );
+  if (data && catalog && permits) {
+    return <Ready data={data} catalog={catalog} permits={permits.permits} />;
   }
-
-  const { today, people } = data;
-  const matches = (person: Person, by: Filter) => {
-    switch (by) {
-      case 'all':
-        return true;
-      case 'contractor':
-        return person.kind === by;
-      case 'induction':
-        return needsInduction(person, today);
-      case 'soon':
-        return expiresSoon(person, today);
-      case 'missing':
-        return overall(person, today) === by;
-    }
-  };
-  const permitsOf = (person: Person) =>
-    permits.permits.filter((permit) => permit.personId === person.id);
-  const found = people.filter(
-    (person) =>
-      matches(person, filter) &&
-      plain(
-        `${person.name} ${person.position.name} ${person.employeeNumber ?? ''} ${contractorsOf(permitsOf(person))}`,
-      ).includes(plain(search.trim())),
+  return (
+    <Shell wide open>
+      <h1>Personal</h1>
+      <Waiting error={error} onRetry={reload} />
+    </Shell>
   );
+}
+
+interface ReadyProps {
+  data: PeopleData;
+  catalog: Catalog;
+  permits: Permits['permits'];
+}
+
+function Ready({ data: { today, people }, catalog, permits }: ReadyProps) {
+  const { found, state = '', bar, choose } = useFilters({ people, today, catalog, permits });
 
   return (
     <Shell wide open>
@@ -79,31 +61,21 @@ export function People() {
         </div>
       ) : (
         <>
-          <label className="search">
-            Buscar
-            <input
-              type="search"
-              autoComplete="off"
-              value={search}
-              onChange={(event) => {
-                setSearch(event.target.value);
-              }}
-            />
-          </label>
           <div className="chips" role="group" aria-label="Filtrar">
-            {(Object.keys(filters) as Filter[]).map((key) => (
+            {(Object.keys(chips) as (keyof typeof chips)[]).map((key) => (
               <button
                 key={key}
-                aria-pressed={filter === key}
+                aria-pressed={state === key}
                 onClick={() => {
-                  setParams(key === 'all' ? {} : { ver: key }, { replace: true });
+                  choose('ver', key);
                 }}
               >
-                {filters[key]} {people.filter((person) => matches(person, key)).length}
+                {chips[key]} {people.filter((person) => !key || states[key](person, today)).length}
               </button>
             ))}
           </div>
-          <PeopleList people={found} today={today} catalog={catalog} permits={permits.permits} />
+          {bar}
+          <PeopleList people={found} today={today} catalog={catalog} permits={permits} />
           <div className="links">
             <Link to="/personal/carga">Cargar desde Excel</Link>
             <Link to="/personal/carnes">Imprimir los carnés</Link>

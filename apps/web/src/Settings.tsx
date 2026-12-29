@@ -12,17 +12,19 @@ import { auth } from './access.js';
 import { explainError, send, useData } from './api.js';
 import { field, Form } from './Form.js';
 import { Back, Shell, Waiting } from './Shell.js';
-import { Sign } from './signs.js';
+import { Icon, Sign } from './signs.js';
 
 export function Settings({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
   const { data: catalog, error, reload } = useData(catalogSchema, '/catalog');
 
   return (
-    <Shell>
+    <Shell wide open>
       <h1>Ajustes</h1>
-      {catalog ? <CatalogLists catalog={catalog} /> : <Waiting error={error} onRetry={reload} />}
-      <Courses />
-      <Account me={me} onSignOut={onSignOut} />
+      <div className="sections">
+        {catalog ? <CatalogLists catalog={catalog} /> : <Waiting error={error} onRetry={reload} />}
+        <Courses />
+        <Account me={me} onSignOut={onSignOut} />
+      </div>
     </Shell>
   );
 }
@@ -35,49 +37,55 @@ function CatalogLists({ catalog }: { catalog: Catalog }) {
       .join(', ');
   return (
     <>
-      <div className="row spread">
-        <h2>Puestos</h2>
-        <Link className="link" to="/ajustes/puestos/nuevo">
-          Agregar
-        </Link>
-      </div>
-      <ul className="card list">
-        {catalog.positions.map((position) => (
-          <li key={position.id}>
-            <Link className="line" to={`/ajustes/puestos/${position.id}`}>
-              <span className="grow">
-                <b>{position.name}</b>
-                {position.equipmentIds.length > 0 ? (
-                  <small>{names(position.equipmentIds)}</small>
-                ) : (
-                  <small className="bad">Sin equipo</small>
-                )}
-              </span>
-            </Link>
-          </li>
-        ))}
-        {catalog.positions.length === 0 && <li className="line">Todavía no hay puestos.</li>}
-      </ul>
-      <div className="row spread">
-        <h2>Equipo de protección</h2>
-        <Link className="link" to="/ajustes/equipo/nuevo">
-          Agregar
-        </Link>
-      </div>
-      <ul className="card list">
-        {catalog.equipment.map((item) => (
-          <li key={item.id}>
-            <Link className="line" to={`/ajustes/equipo/${item.id}`}>
-              <Sign tone="do" show={item.picture} size={46} />
-              <span className="grow">
-                <b>{item.name}</b>
-                <small>Se cambia cada {item.lifeDays} días</small>
-              </span>
-            </Link>
-          </li>
-        ))}
-        {catalog.equipment.length === 0 && <li className="line">Todavía no hay equipo.</li>}
-      </ul>
+      <section>
+        <div className="row spread">
+          <h2>Puestos</h2>
+          <Link className="link" to="/ajustes/puestos/nuevo">
+            Agregar
+          </Link>
+        </div>
+        <ul className="list">
+          {catalog.positions.map((position) => (
+            <li key={position.id}>
+              <Link className="line" to={`/ajustes/puestos/${position.id}`}>
+                <span className="grow">
+                  <b>{position.name}</b>
+                  {position.equipmentIds.length > 0 ? (
+                    <small>{names(position.equipmentIds)}</small>
+                  ) : (
+                    <small className="bad">Sin equipo</small>
+                  )}
+                </span>
+                <Next />
+              </Link>
+            </li>
+          ))}
+          {catalog.positions.length === 0 && <li className="line">Todavía no hay puestos.</li>}
+        </ul>
+      </section>
+      <section>
+        <div className="row spread">
+          <h2>Equipo de protección</h2>
+          <Link className="link" to="/ajustes/equipo/nuevo">
+            Agregar
+          </Link>
+        </div>
+        <ul className="list">
+          {catalog.equipment.map((item) => (
+            <li key={item.id}>
+              <Link className="line" to={`/ajustes/equipo/${item.id}`}>
+                <Sign tone="do" show={item.picture} size={46} />
+                <span className="grow">
+                  <b>{item.name}</b>
+                  <small>Se cambia cada {item.lifeDays} días</small>
+                </span>
+                <Next />
+              </Link>
+            </li>
+          ))}
+          {catalog.equipment.length === 0 && <li className="line">Todavía no hay equipo.</li>}
+        </ul>
+      </section>
     </>
   );
 }
@@ -93,15 +101,16 @@ function Courses() {
   };
   const plant = describe('plant');
   return (
-    <>
+    <section>
       <h2>Inducción</h2>
-      <ul className="card list">
+      <ul className="list">
         <li>
           <Link className="line" to="/ajustes/induccion/planta">
             <span className="grow">
               <b>De la planta</b>
               {plant ? <small>{plant}</small> : <small className="bad">Sin crear</small>}
             </span>
+            <Next />
           </Link>
         </li>
         <li>
@@ -110,12 +119,20 @@ function Courses() {
               <b>De contratistas</b>
               <small>{describe('contractor') ?? 'Hacen la misma de la planta'}</small>
             </span>
+            <Next />
           </Link>
         </li>
       </ul>
-    </>
+    </section>
   );
 }
+
+/** Says that the line opens something. */
+const Next = () => (
+  <span className="next">
+    <Icon name="back" size={20} />
+  </span>
+);
 
 function Account({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
   const [message, setMessage] = useState('');
@@ -126,35 +143,43 @@ function Account({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
   }
 
   return (
-    <>
+    <section>
       <h2>Tu cuenta</h2>
-      <div className="card stack">
-        <span>
-          <b>{me.name}</b>
-          <p>{me.email}</p>
-          <p>{me.company.name}</p>
-        </span>
-        <span>
-          <b>Segundo paso: {me.secondStep ? 'encendido' : 'apagado'}</b>
-          <p>
-            {me.secondStep
-              ? 'Al entrar con tu contraseña se te pide un código de tu celular.'
-              : 'Es opcional. Si alguien consigue tu contraseña, sin tu celular no entra.'}
-          </p>
-          <Link className="link" to="/ajustes/segundo-paso">
-            {me.secondStep ? 'Apagarlo' : 'Encenderlo'}
+      <ul className="list">
+        <li className="line">
+          <span className="grow">
+            <b>{me.name}</b>
+            <small>{me.email}</small>
+            <small>{me.company.name}</small>
+          </span>
+        </li>
+        <li>
+          <Link className="line" to="/ajustes/segundo-paso">
+            <span className="grow">
+              <b>Segundo paso: {me.secondStep ? 'encendido' : 'apagado'}</b>
+              <small>
+                {me.secondStep
+                  ? 'Al entrar con tu contraseña se te pide un código de tu celular.'
+                  : 'Es opcional. Si alguien consigue tu contraseña, sin tu celular no entra.'}
+              </small>
+            </span>
+            <span className="act">{me.secondStep ? 'Apagarlo' : 'Encenderlo'}</span>
           </Link>
-        </span>
-        <p>¿Dejaste tu cuenta abierta en otro celular o computadora? Cerrala desde aquí.</p>
-        <button className="pill gray" onClick={() => void closeOthers()}>
-          Cerrar las otras sesiones
-        </button>
-        <p role="status">{message}</p>
-        <button className="pill" onClick={onSignOut}>
-          Salir
-        </button>
-      </div>
-    </>
+        </li>
+        <li className="line">
+          <span className="grow">
+            <b>Otros celulares y computadoras</b>
+            <small role="status">{message || '¿Dejaste tu cuenta abierta en otro lado?'}</small>
+          </span>
+          <button className="link" onClick={() => void closeOthers()}>
+            Cerrar sesiones
+          </button>
+        </li>
+      </ul>
+      <button className="pill" onClick={onSignOut}>
+        Salir
+      </button>
+    </section>
   );
 }
 
@@ -179,7 +204,7 @@ export function PositionForm() {
   const { data: catalog, error, reload, id, save } = useEditing();
   if (!catalog) {
     return (
-      <Shell>
+      <Shell open>
         <Back to="/ajustes" />
         <Waiting error={error} onRetry={reload} />
       </Shell>
@@ -187,7 +212,7 @@ export function PositionForm() {
   }
   const position = catalog.positions.find((one) => one.id === id);
   return (
-    <Shell>
+    <Shell open>
       <Back to="/ajustes" />
       <h1>{id ? 'Editar el puesto' : 'Agregar un puesto'}</h1>
       <Form
@@ -202,7 +227,7 @@ export function PositionForm() {
         </label>
         <fieldset>
           <legend>¿Qué equipo necesita?</legend>
-          <ul className="card list">
+          <ul className="list">
             {catalog.equipment.map((item) => (
               <li key={item.id}>
                 <label className="line">
@@ -239,7 +264,7 @@ export function EquipmentForm() {
   const { data: catalog, error, reload, id, save } = useEditing();
   if (!catalog) {
     return (
-      <Shell>
+      <Shell open>
         <Back to="/ajustes" />
         <Waiting error={error} onRetry={reload} />
       </Shell>
@@ -247,7 +272,7 @@ export function EquipmentForm() {
   }
   const item = catalog.equipment.find((one) => one.id === id);
   return (
-    <Shell>
+    <Shell open>
       <Back to="/ajustes" />
       <h1>{id ? 'Editar el equipo' : 'Agregar equipo'}</h1>
       <Form

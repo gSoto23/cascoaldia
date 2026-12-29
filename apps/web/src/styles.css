@@ -652,10 +652,6 @@ body:has(.open) {
   gap: 24px;
 }
 
-.today h2 {
-  margin-bottom: 10px;
-}
-
 .hero {
   position: relative;
   min-height: 300px;
@@ -723,15 +719,31 @@ body:has(.open) {
   background: var(--red);
 }
 
+.tasks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.today .tasks h2 {
+  width: 100%;
+  margin: 0;
+}
+
 .task {
   display: flex;
   align-items: center;
-  gap: 14px;
-  min-height: 58px;
-  border-top: 1px solid var(--line);
+  gap: 8px;
+  min-height: 44px;
+  padding: 4px 11px 4px 8px;
+  border-radius: 14px;
+  background: var(--background);
   color: inherit;
+  font-size: 15px;
   font-weight: 600;
-  line-height: 1.2;
+  line-height: 1.15;
+  white-space: nowrap;
   text-decoration: none;
 }
 
@@ -739,17 +751,53 @@ body:has(.open) {
   flex: none;
 }
 
-.task span {
-  flex: 1;
+.task b {
+  font-size: 19px;
 }
 
-.task b {
-  font-size: 28px;
-  line-height: 1;
-  letter-spacing: -0.03em;
+.task[aria-current='true'] {
+  background: var(--ink);
+  color: #fff;
+}
+
+/* Settings */
+.sections {
+  display: grid;
+  gap: 34px;
+}
+
+.sections h2 {
+  margin-bottom: 8px;
+}
+
+.sections .pill {
+  margin-top: 14px;
+}
+
+.open .list {
+  padding: 0;
+}
+
+.open .list li {
+  border-top: 1px solid var(--line);
+}
+
+.next {
+  display: grid;
+  color: var(--gray);
+  transform: rotate(180deg);
+}
+
+.act {
+  color: var(--blue);
+  font-weight: 700;
 }
 
 /* Lists */
+.computer-only {
+  display: none;
+}
+
 .list {
   padding: 2px 18px;
   list-style: none;
@@ -834,10 +882,26 @@ body:has(.open) {
   outline: 3px solid var(--ink);
 }
 
-a.solve {
-  white-space: nowrap;
+.solve {
   position: relative;
   z-index: 1;
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  background: var(--background);
+  color: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.nobody {
+  grid-column: 1 / -1;
+  padding: 22px 0;
+  border-top: 1px solid var(--line);
 }
 
 .heads,
@@ -867,6 +931,7 @@ a.solve {
 
 .pending .solve {
   grid-area: 1 / 2 / 3;
+  align-self: center;
 }
 
 .good {
@@ -895,6 +960,42 @@ a.solve {
 .search:focus-within {
   outline: 3px solid var(--ink);
   outline-offset: 2px;
+}
+
+/* The browser's own arrow sticks to the border. */
+select {
+  padding-right: 38px;
+  appearance: none;
+  background:
+    linear-gradient(45deg, transparent 50%, var(--ink) 50%) right 22px center / 7px 7px no-repeat,
+    linear-gradient(-45deg, transparent 50%, var(--ink) 50%) right 15px center / 7px 7px no-repeat,
+    #fff;
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.filters .search,
+.filters p {
+  grid-column: 1 / -1;
+}
+
+.filters select {
+  min-width: 0;
+  height: 48px;
+  border-color: var(--line);
+  font-size: 16px;
+  text-overflow: ellipsis;
+}
+
+.filters p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 16px;
 }
 
 .chips {
@@ -1315,6 +1416,10 @@ a.solve {
     display: none;
   }
 
+  .computer-only {
+    display: inline;
+  }
+
   .action {
     display: block;
     margin-left: auto;
@@ -1439,9 +1544,28 @@ a.solve {
   }
 
   .today {
-    grid-template-columns: 290px 1fr;
-    gap: 48px;
-    padding-top: 12px;
+    gap: 30px;
+    padding-top: 8px;
+  }
+
+  .today .tasks h2 {
+    width: auto;
+    margin-right: 10px;
+  }
+
+  .sections {
+    grid-template-columns: 1fr 1fr;
+    gap: 44px 64px;
+    align-items: start;
+  }
+
+  .filters {
+    grid-template-columns: 1fr 230px 230px;
+  }
+
+  .filters .search {
+    grid-column: auto;
+    height: 48px;
   }
 
   .table {
@@ -1452,41 +1576,51 @@ a.solve {
     border-top: 0;
   }
 
+  /* One grid for all the lines: each column is as wide as its longest word. */
+  .table ul {
+    display: grid;
+    grid-template-columns:
+      fit-content(360px) repeat(var(--columns), minmax(min-content, 1fr))
+      max-content;
+    column-gap: 12px;
+  }
+
+  .pending ul {
+    grid-template-columns:
+      fit-content(360px) repeat(var(--columns), minmax(min-content, 1fr))
+      max-content max-content;
+  }
+
   .table .line {
     display: grid !important;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
     align-content: normal;
-    grid-template-columns:
-      minmax(230px, 2fr) repeat(var(--columns), minmax(60px, 1fr))
-      minmax(150px, 1.3fr);
-    gap: 0 6px;
-  }
-
-  .pending .line {
-    grid-template-columns:
-      minmax(170px, 2fr) repeat(var(--columns), minmax(59px, 1fr)) minmax(110px, 1.6fr)
-      90px;
-  }
-
-  .pending .heads small {
-    font-size: 12.5px;
+    gap: 0 12px;
   }
 
   .pending .cover + small {
     display: block;
   }
 
-  .pending .summary {
-    grid-row: auto;
-    text-align: left !important;
-  }
-
+  .pending .summary,
   .pending .solve {
     grid-area: auto;
-    justify-content: end;
+  }
+
+  /* With more equipment than fits, the table moves and the way to solve it stays. */
+  .pending .solve {
+    position: sticky;
+    right: 0;
+    min-height: 40px;
   }
 
   .table .line > svg {
     display: none;
+  }
+
+  .table .cover {
+    white-space: nowrap;
   }
 
   .table .cell {
@@ -1496,8 +1630,10 @@ a.solve {
 
   .table .summary {
     display: block !important;
+    padding-left: 10px;
     font-size: 16px;
     text-align: right;
+    white-space: nowrap;
   }
 
   .heads small {
@@ -1509,7 +1645,6 @@ a.solve {
     font-weight: 600;
     line-height: 1.1;
     text-align: center;
-    overflow-wrap: anywhere;
   }
 
   .person {
@@ -1536,18 +1671,13 @@ a.solve {
   }
 }
 
-/* Beside the tasks there is no room for a column for each equipment. */
 @media (min-width: 960px) and (max-width: 1199px) {
   .pitch .worker {
     right: -90px;
   }
 
-  .pending .heads,
-  .pending .cell {
-    display: none !important;
-  }
-
-  .pending .line {
-    grid-template-columns: 1fr 1fr 100px;
+  .table .summary {
+    width: 116px;
+    white-space: normal;
   }
 }
