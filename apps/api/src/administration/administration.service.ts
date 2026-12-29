@@ -6,7 +6,7 @@ import {
   NotFoundException,
   type OnApplicationShutdown,
 } from '@nestjs/common';
-import type { Companies, CompanyInput, Conflict, ManagerInput } from '@casco/schema';
+import type { Companies, CompanyInput, Conflict, ManagerInput } from '@radarepp/schema';
 import { and, eq, exists, inArray } from 'drizzle-orm';
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type pg from 'pg';
@@ -17,7 +17,7 @@ import { ENV, type Env } from '../env.js';
 import { openPool } from '../db/pool.js';
 import { dayOf } from '../today.js';
 
-/** Client companies and who enters. Its role, `casco_admin`, cannot read what a company keeps. */
+/** Client companies and who enters. Its role, `radarepp_admin`, cannot read what a company keeps. */
 @Injectable()
 export class AdministrationService implements OnApplicationShutdown {
   private readonly logger = new Logger(AdministrationService.name);

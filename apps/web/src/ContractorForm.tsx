@@ -4,7 +4,7 @@ import {
   createdSchema,
   REQUIREMENTS,
   requirementName,
-} from '@casco/schema';
+} from '@radarepp/schema';
 import { useNavigate, useParams } from 'react-router';
 import { explainError, send, useData } from './api.js';
 import { field, Form } from './Form.js';

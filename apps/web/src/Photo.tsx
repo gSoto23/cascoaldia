@@ -1,4 +1,4 @@
-import type { Person } from '@casco/schema';
+import type { Person } from '@radarepp/schema';
 
 type Subject = Pick<Person, 'id' | 'name' | 'photoId'>;
 

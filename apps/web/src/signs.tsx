@@ -1,4 +1,4 @@
-import type { Picture } from '@casco/schema';
+import type { Picture } from '@radarepp/schema';
 import type { ReactNode } from 'react';
 import { products } from './Worker.js';
 

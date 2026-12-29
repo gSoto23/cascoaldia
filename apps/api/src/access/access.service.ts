@@ -5,7 +5,7 @@ import {
   type OnApplicationShutdown,
   UnauthorizedException,
 } from '@nestjs/common';
-import { type AccessDenied, type Me, type Providers } from '@casco/schema';
+import { type AccessDenied, type Me, type Providers } from '@radarepp/schema';
 import { fromNodeHeaders } from 'better-auth/node';
 import { and, eq } from 'drizzle-orm';
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
@@ -29,7 +29,7 @@ export interface Manager {
   secondStep: boolean;
 }
 
-/** Who is asking, and for which company. Uses the `casco_auth` role, which sees no company data. */
+/** Who is asking, and for which company. Uses the `radarepp_auth` role, which sees no company data. */
 @Injectable()
 export class AccessService implements OnApplicationShutdown {
   readonly auth: Auth;

@@ -1,4 +1,4 @@
-import { type ImportRow, importRowSchema } from '@casco/schema';
+import { type ImportRow, importRowSchema } from '@radarepp/schema';
 import readSheets from 'read-excel-file/universal-single-thread';
 
 const columns = {

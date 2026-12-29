@@ -1,5 +1,5 @@
-import { dayOf } from '@casco/rules';
-import type { Range } from '@casco/schema';
+import { dayOf } from '@radarepp/rules';
+import type { Range } from '@radarepp/schema';
 import { and, gte, lte } from 'drizzle-orm';
 import type { PgColumn } from 'drizzle-orm/pg-core';
 

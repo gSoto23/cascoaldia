@@ -1,4 +1,4 @@
-import type { CourseContent } from '@casco/schema';
+import type { CourseContent } from '@radarepp/schema';
 import {
   date,
   foreignKey,

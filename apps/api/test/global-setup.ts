@@ -34,18 +34,20 @@ export default async function setup(project: TestProject): Promise<() => Promise
   loadEnvFile('.env');
   const { DB_PORT, DB_OWNER_PASSWORD, DB_APP_PASSWORD, DB_AUTH_PASSWORD, DB_ADMIN_PASSWORD } =
     process.env;
-  const name = `casco_test_${randomBytes(6).toString('hex')}`;
+  const name = `radarepp_test_${randomBytes(6).toString('hex')}`;
   const url = (user: string, password = '', database = name): string =>
     `postgres://${user}:${password}@127.0.0.1:${DB_PORT ?? ''}/${database}`;
 
-  const admin = new pg.Client({ connectionString: url('casco_owner', DB_OWNER_PASSWORD, 'casco') });
+  const admin = new pg.Client({
+    connectionString: url('radarepp_owner', DB_OWNER_PASSWORD, 'radarepp'),
+  });
   await admin.connect();
   await admin.query(`create database ${name}`);
 
-  const ownerUrl = url('casco_owner', DB_OWNER_PASSWORD);
-  const appUrl = url('casco_app', DB_APP_PASSWORD);
-  const authUrl = url('casco_auth', DB_AUTH_PASSWORD);
-  const adminUrl = url('casco_admin', DB_ADMIN_PASSWORD);
+  const ownerUrl = url('radarepp_owner', DB_OWNER_PASSWORD);
+  const appUrl = url('radarepp_app', DB_APP_PASSWORD);
+  const authUrl = url('radarepp_auth', DB_AUTH_PASSWORD);
+  const adminUrl = url('radarepp_admin', DB_ADMIN_PASSWORD);
   await migrate(ownerUrl, [appUrl, authUrl, adminUrl]);
   project.provide('ownerUrl', ownerUrl);
   project.provide('appUrl', appUrl);

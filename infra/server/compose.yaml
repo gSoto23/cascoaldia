@@ -3,7 +3,7 @@
 name: radarepp
 
 x-api: &api
-  image: ghcr.io/gsoto23/cascoaldia-api:${VERSION:?}
+  image: ghcr.io/gsoto23/radarepp-api:${VERSION:?}
   volumes: ['${DB_CA:?}:/etc/ssl/database.pem:ro']
   logging: &logging
     options: { max-size: 10m, max-file: '5' }
@@ -12,9 +12,9 @@ x-owner: &owner
   OWNER_DATABASE_URL: postgres://${DB_OWNER:?}:${DB_OWNER_PASSWORD:?}@${DB_HOST:?}/${DB_NAME:?}?sslmode=verify-full&sslrootcert=/etc/ssl/database.pem
 
 x-roles: &roles
-  APP_DATABASE_URL: postgres://casco_app:${DB_APP_PASSWORD:?}@${DB_HOST}/${DB_NAME}?sslmode=verify-full&sslrootcert=/etc/ssl/database.pem
-  AUTH_DATABASE_URL: postgres://casco_auth:${DB_AUTH_PASSWORD:?}@${DB_HOST}/${DB_NAME}?sslmode=verify-full&sslrootcert=/etc/ssl/database.pem
-  ADMIN_DATABASE_URL: postgres://casco_admin:${DB_ADMIN_PASSWORD:?}@${DB_HOST}/${DB_NAME}?sslmode=verify-full&sslrootcert=/etc/ssl/database.pem
+  APP_DATABASE_URL: postgres://radarepp_app:${DB_APP_PASSWORD:?}@${DB_HOST}/${DB_NAME}?sslmode=verify-full&sslrootcert=/etc/ssl/database.pem
+  AUTH_DATABASE_URL: postgres://radarepp_auth:${DB_AUTH_PASSWORD:?}@${DB_HOST}/${DB_NAME}?sslmode=verify-full&sslrootcert=/etc/ssl/database.pem
+  ADMIN_DATABASE_URL: postgres://radarepp_admin:${DB_ADMIN_PASSWORD:?}@${DB_HOST}/${DB_NAME}?sslmode=verify-full&sslrootcert=/etc/ssl/database.pem
 
 # Without keys: AWS knows the server.
 x-files: &files
@@ -44,7 +44,7 @@ services:
       retries: 12
 
   web:
-    image: ghcr.io/gsoto23/cascoaldia-web:${VERSION}
+    image: ghcr.io/gsoto23/radarepp-web:${VERSION}
     restart: unless-stopped
     environment: { SITE_ADDRESS: '${DOMAIN}' }
     ports: ['80:80', '443:443']

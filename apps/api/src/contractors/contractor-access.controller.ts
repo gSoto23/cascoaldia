@@ -18,7 +18,7 @@ import {
   documentUploadSchema,
   type WorkerInput,
   workerInputSchema,
-} from '@casco/schema';
+} from '@radarepp/schema';
 import type { Request } from 'express';
 import { Public } from '../access/access.guard.js';
 import { readFile } from '../files/body.js';

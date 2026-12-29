@@ -1,4 +1,4 @@
-import { type Me, peopleSchema, type Person } from '@casco/schema';
+import { type Me, peopleSchema, type Person } from '@radarepp/schema';
 import { useMemo } from 'react';
 import { useParams } from 'react-router';
 import { renderSVG } from 'uqr';

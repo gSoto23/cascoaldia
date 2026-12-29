@@ -1,4 +1,4 @@
-import type { CourseContent, ExamResult } from '@casco/schema';
+import type { CourseContent, ExamResult } from '@radarepp/schema';
 import { addDays } from '../today.js';
 
 /** Counts the right answers. Passing lasts what the version said that day. */

@@ -1,5 +1,5 @@
 import { ConflictException, ForbiddenException, Inject, Injectable, Logger } from '@nestjs/common';
-import { decide } from '@casco/rules';
+import { decide } from '@radarepp/rules';
 import {
   type Attempt,
   type Conflict,
@@ -9,7 +9,7 @@ import {
   type ReportPeople,
   reasonText,
   requirementName,
-} from '@casco/schema';
+} from '@radarepp/schema';
 import { AccessService, type Manager } from '../access/access.service.js';
 import { ContractorsService } from '../contractors/contractors.service.js';
 import { Database, type Transaction } from '../db/database.js';

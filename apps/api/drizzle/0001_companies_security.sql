@@ -3,7 +3,7 @@ CREATE FUNCTION current_company_id() RETURNS uuid
 	LANGUAGE sql STABLE
 	RETURN nullif(current_setting('app.company_id', true), '')::uuid;
 --> statement-breakpoint
-CREATE POLICY company_isolation ON "companies" TO casco_app
+CREATE POLICY company_isolation ON "companies" TO radarepp_app
 	USING (id = current_company_id());
 --> statement-breakpoint
-GRANT SELECT ON "companies" TO casco_app;
+GRANT SELECT ON "companies" TO radarepp_app;

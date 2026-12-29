@@ -1,4 +1,4 @@
-import type { Connection } from '@casco/schema';
+import type { Connection } from '@radarepp/schema';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { field, Form } from '../Form.js';
 import { Screen } from '../signs.js';

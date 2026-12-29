@@ -4,7 +4,7 @@ import {
   reportKindSchema,
   type ReportPeople,
   reportPeopleSchema,
-} from '@casco/schema';
+} from '@radarepp/schema';
 import { useState } from 'react';
 import { useData } from './api.js';
 import { today as now } from './dates.js';

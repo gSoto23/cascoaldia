@@ -7,7 +7,7 @@ import {
   type Lesson,
   pictureSchema,
   type Question,
-} from '@casco/schema';
+} from '@radarepp/schema';
 import { type ReactNode, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { explainError, send, useData } from './api.js';

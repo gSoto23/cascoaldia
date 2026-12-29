@@ -1,4 +1,4 @@
-import type { Catalog, Permits, Person } from '@casco/schema';
+import type { Catalog, Permits, Person } from '@radarepp/schema';
 import type { CSSProperties } from 'react';
 import { Link } from 'react-router';
 import { daysUntil } from './dates.js';

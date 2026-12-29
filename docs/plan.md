@@ -16,7 +16,7 @@
 | Entrada del encargado | Contraseña, con segundo paso opcional, o cuenta de Google o Microsoft |
 | Avisos | Correo y notificaciones en el celular |
 | Cobro | Factura manual; cada empresa se activa desde un panel |
-| Código | Repositorio [gSoto23/cascoaldia](https://github.com/gSoto23/cascoaldia) en GitHub |
+| Código | Repositorio [gSoto23/radarepp](https://github.com/gSoto23/radarepp) en GitHub |
 | Mantenimiento | Una persona, con Claude |
 | Personas | El encargado maneja empleados de planta y contratistas, cada uno con sus requisitos |
 
@@ -257,7 +257,7 @@ El servidor no guarda nada propio: sesiones, archivos y tareas viven fuera. Por 
 
 ## Repositorio
 
-Un repositorio privado, `gSoto23/cascoaldia`, con todo lo necesario para levantar el sistema desde cero.
+Un repositorio, `gSoto23/radarepp`, con todo lo necesario para levantar el sistema desde cero.
 
 ```
 apps/web        aplicación instalable
@@ -400,7 +400,7 @@ Se agregan al plan conforme se construye. El texto de arriba es la copia del pla
 | Paquetes | npm workspaces | Ya viene con Node; no hace falta otra herramienta |
 | TypeScript | 6.0 | `typescript-eslint` todavía no acepta la versión 7 |
 | PostgreSQL | 16 en local y en GitHub | Es la versión más nueva que Lightsail documenta |
-| Roles de la base | Dueño, solo para migraciones; `casco_app`, para datos de empresas; `casco_auth`, para acceso | La API no puede saltarse la seguridad por fila aunque el código tenga un error |
+| Roles de la base | Dueño, solo para migraciones; `radarepp_app`, para datos de empresas; `radarepp_auth`, para acceso | La API no puede saltarse la seguridad por fila aunque el código tenga un error |
 | Empresa activa | `set_config('app.company_id', …, true)` dentro de una transacción | Se borra sola al terminar y no pasa a la siguiente consulta de la misma conexión |
 | Claves locales | `npm run up` las genera al azar en `.env` | Ninguna queda en el repositorio, que es público |
 | Conexión de Better Auth con NestJS | El conector oficial de Better Auth para Node, sin el paquete de la comunidad | Se probaron los dos y funcionan. El oficial son dos líneas; el otro depende de partes internas de NestJS y trae permisos que aquí se resuelven distinto |
@@ -409,7 +409,7 @@ Se agregan al plan conforme se construye. El texto de arriba es la copia del pla
 | Entrada y Hoy | Elegidas por Gerardo el 28 de diciembre de 2026: la entrada explica qué hace el sistema, y Hoy y Personal usan líneas finas en vez de recuadros | Faltaba información al entrar, y los recuadros redondeados cansaban |
 | Contraseña olvidada | Un enlace al correo, que sirve una hora y una vez. Al usarlo se cierran las demás sesiones y el segundo paso se sigue pidiendo | La respuesta es la misma si el correo no existe, y la base guarda solo la huella del enlace |
 | Correo | SMTP, con Mailpit en local. No entrega nada: los mensajes se leen en http://localhost:54331 | El servicio de AWS también habla SMTP, así que al publicar solo cambia la dirección |
-| Nombre | RadarEPP, elegido por Gerardo el 29 de diciembre de 2026; antes, Casco al Día. El repositorio, los contenedores y los roles de la base conservan el nombre anterior | Cambiarlos no se ve en ninguna pantalla y obligaría a rehacer la base local |
+| Nombre | RadarEPP, elegido por Gerardo el 29 de diciembre de 2026. El repositorio, los paquetes, los contenedores, la base y sus roles se llaman igual | Antes de publicar por primera vez, cambiarlos no cuesta nada |
 | Logo | Los anillos de un radar y el haz que encuentra algo, con «EPP» sobre un trozo de cinta reflectiva. Elegido por Gerardo el 29 de diciembre de 2026 | Usa los colores de Reflectivo y se dibuja en `Logo.tsx`, sin agregar otra letra |
 | Cuentas de Google y Microsoft | Se unen a una persona registrada solo con correo verificado por el proveedor | Una organización de Microsoft puede escribir un correo ajeno en una cuenta suya |
 | Empresa del encargado | Una por persona, en `managers` | Es lo que pide el plan; si un cliente necesita más, se cambia la llave de la tabla |
@@ -503,7 +503,7 @@ Sin dependencias nuevas.
 | PDF | `pdfkit` 0.21.0, con las firmas adentro. Si una firma no se puede leer, el reporte lo dice y lo demás sale | Un archivo dañado no debe esconder el resto del historial |
 | Excel | Escrito a mano con `fflate` 0.8.4, sin dependencias. Las fechas son fechas y lo que alguien escribió nunca corre como fórmula | Las opciones que lo hacen completas traen de ocho a decenas de paquetes para unas hojas sencillas |
 | Administrador | Crea y apaga empresas, invita y quita encargados. Necesita siempre el segundo paso, y el primero se nombra desde el servidor | Es la única cuenta que alcanza a todos los clientes |
-| Datos de los clientes | El panel usa el rol `casco_admin`, que no puede leer personas, entregas ni ingresos, ni las contraseñas | Un error en el panel no expone los datos de una planta |
+| Datos de los clientes | El panel usa el rol `radarepp_admin`, que no puede leer personas, entregas ni ingresos, ni las contraseñas | Un error en el panel no expone los datos de una planta |
 | Empresa apagada | Sus encargados no entran y no se borra nada. La portería sigue | Un problema de cobro no debe dejar una planta sin control de ingreso |
 | Plan | Es un texto que escribe el administrador, sin efecto | Los planes y sus precios no están definidos |
 | Aprobar módulos por empresa | La cámara llega con la fase 7 y el módulo médico con la fase 8 | Todavía no existe nada que aprobar |

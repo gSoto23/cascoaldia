@@ -1,4 +1,9 @@
-import { PAIRING_MINUTES, pairingSchema, type Phones as List, phonesSchema } from '@casco/schema';
+import {
+  PAIRING_MINUTES,
+  pairingSchema,
+  type Phones as List,
+  phonesSchema,
+} from '@radarepp/schema';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { explainError, send, useData } from './api.js';

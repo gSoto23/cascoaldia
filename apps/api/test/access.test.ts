@@ -201,7 +201,7 @@ describe('forgotten password', () => {
       expect(mails).toHaveLength(1);
       return mails;
     }, 5000);
-    const [, token = ''] = /http:\/\/casco\.test\/clave#(\S+)/.exec(text ?? '') ?? [];
+    const [, token = ''] = /http:\/\/radarepp\.test\/clave#(\S+)/.exec(text ?? '') ?? [];
     expect(token).not.toBe('');
     return token;
   }

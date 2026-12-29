@@ -1,4 +1,4 @@
-import type { Catalog, Equipment, Person } from '@casco/schema';
+import type { Catalog, Equipment, Person } from '@radarepp/schema';
 import { daysUntil, written } from './dates.js';
 import { Sign } from './signs.js';
 

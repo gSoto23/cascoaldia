@@ -1,4 +1,4 @@
-import { pairingSchema } from '@casco/schema';
+import { pairingSchema } from '@radarepp/schema';
 import { chromium, expect, type Page, test } from '@playwright/test';
 import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { encode } from 'uqr';

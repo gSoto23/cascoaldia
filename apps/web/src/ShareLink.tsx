@@ -1,4 +1,4 @@
-import { linkSchema } from '@casco/schema';
+import { linkSchema } from '@radarepp/schema';
 import { type ReactNode, useState } from 'react';
 import { explainError, send } from './api.js';
 import { written } from './dates.js';

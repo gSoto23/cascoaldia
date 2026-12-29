@@ -1,5 +1,5 @@
-import { stateOn } from '@casco/rules';
-import type { Requirement, RequirementState } from '@casco/schema';
+import { stateOn } from '@radarepp/rules';
+import type { Requirement, RequirementState } from '@radarepp/schema';
 
 interface Document {
   id: string;

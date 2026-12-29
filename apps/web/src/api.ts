@@ -1,4 +1,4 @@
-import { type Conflict, conflictSchema, LINK_HEADER } from '@casco/schema';
+import { type Conflict, conflictSchema, LINK_HEADER } from '@radarepp/schema';
 import { useCallback, useEffect, useState } from 'react';
 import type { z } from 'zod';
 

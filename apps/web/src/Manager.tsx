@@ -1,4 +1,4 @@
-import type { Me } from '@casco/schema';
+import type { Me } from '@radarepp/schema';
 import { useLayoutEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router';
 import { Badges } from './Badge.js';

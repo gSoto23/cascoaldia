@@ -5,7 +5,7 @@ import {
   type Person,
   type PersonDetail,
   personDetailSchema,
-} from '@casco/schema';
+} from '@radarepp/schema';
 import { useCallback, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { explainError, send, useData } from './api.js';

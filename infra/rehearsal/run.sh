@@ -9,7 +9,7 @@ mkdir -p "$base"/{releases,buckets/files,buckets/copy}
 export REHEARSAL=$PWD/infra/rehearsal/compose.yaml REHEARSAL_FOLDER=$base
 COMPOSE_PROJECT_NAME=radarepp-rehearsal-$(date +%s)
 export COMPOSE_PROJECT_NAME
-api=ghcr.io/gsoto23/cascoaldia-api web=ghcr.io/gsoto23/cascoaldia-web
+api=ghcr.io/gsoto23/radarepp-api web=ghcr.io/gsoto23/radarepp-web
 
 compose() {
   VERSION=one docker compose --progress quiet --env-file "$base/.env" \
@@ -81,7 +81,7 @@ release one
 answers
 [[ $(current) == one ]] || fail 'one is not the current version'
 [[ $(sql radarepp 'select count(*) from companies') == 0 ]] || fail 'there are example companies'
-open=$(sql radarepp "select count(*) from pg_stat_ssl join pg_stat_activity using (pid) where usename like 'casco_%' and not ssl")
+open=$(sql radarepp "select count(*) from pg_stat_ssl join pg_stat_activity using (pid) where usename like 'radarepp_%' and not ssl")
 [[ $open == 0 ]] || fail 'the API talks to the database without encryption'
 
 step 'The next version takes its place, and a broken one does not'

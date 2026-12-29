@@ -5,7 +5,7 @@ import {
   gateListSchema,
   LINK_HEADER,
   MAX_ENTRIES,
-} from '@casco/schema';
+} from '@radarepp/schema';
 import {
   entries,
   forget,

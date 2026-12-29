@@ -44,7 +44,7 @@ Nadie pasa contraseñas ni claves por chat.
 7. Permiso de GitHub. AWS confía solo en este repositorio y en el ambiente `stage`:
 
    ```
-   repo:gSoto23@15147780/cascoaldia@1515955197:environment:stage
+   repo:gSoto23@15147780/radarepp@1515955197:environment:stage
    ```
 
    Puede pedir la entrada al servidor `radarepp-stage` y abrir o cerrar su puerto 22. Nada más.

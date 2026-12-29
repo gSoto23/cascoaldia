@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { PAPERS } from '@casco/rules';
+import { PAPERS } from '@radarepp/rules';
 
 import { AccessService } from '../access/access.service.js';
 import { ContractorsService } from '../contractors/contractors.service.js';

@@ -4,7 +4,7 @@ import {
   type ImportRow,
   peopleSchema,
   personDetailSchema,
-} from '@casco/schema';
+} from '@radarepp/schema';
 import { ListObjectsV2Command, S3Client } from '@aws-sdk/client-s3';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { drizzle } from 'drizzle-orm/node-postgres';

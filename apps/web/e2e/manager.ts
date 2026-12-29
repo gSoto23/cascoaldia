@@ -1,4 +1,4 @@
-import type { Requirement } from '@casco/schema';
+import type { Requirement } from '@radarepp/schema';
 import { expect, type Page } from '@playwright/test';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { randomBytes, randomUUID } from 'node:crypto';
@@ -10,7 +10,7 @@ import { totp } from '../../api/test/totp.js';
 const connect = async () => {
   const { DB_PORT = '', DB_OWNER_PASSWORD = '' } = process.env;
   const owner = new pg.Client({
-    connectionString: `postgres://casco_owner:${DB_OWNER_PASSWORD}@127.0.0.1:${DB_PORT}/casco`,
+    connectionString: `postgres://radarepp_owner:${DB_OWNER_PASSWORD}@127.0.0.1:${DB_PORT}/radarepp`,
   });
   await owner.connect();
   // Repeated runs share one network address, and would add up to the sign-in limit.

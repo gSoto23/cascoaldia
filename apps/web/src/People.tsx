@@ -5,7 +5,7 @@ import {
   peopleSchema,
   type Permits,
   permitsSchema,
-} from '@casco/schema';
+} from '@radarepp/schema';
 import { Link } from 'react-router';
 import { useData } from './api.js';
 import { type State, states, useFilters } from './filters.js';

@@ -6,7 +6,7 @@ import {
   type Requirement,
   requirementName,
   type Worker,
-} from '@casco/schema';
+} from '@radarepp/schema';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { explainError, send, useData } from './api.js';

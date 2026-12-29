@@ -1,4 +1,4 @@
-import type { CourseContent } from '@casco/schema';
+import type { CourseContent } from '@radarepp/schema';
 
 /** An invented example, to try the system. Each company writes its own; nobody endorses this one. */
 export const exampleCourse: CourseContent = {

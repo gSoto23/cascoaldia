@@ -1,25 +1,25 @@
 # Local system only. Every password comes from .env, which `npm run up` creates.
-name: cascoaldia
+name: radarepp
 
 x-api: &api
   build:
     context: ..
     dockerfile: infra/Dockerfile
     target: api
-  image: cascoaldia-api
+  image: radarepp-api
 
 services:
   db:
     image: postgres:16-alpine
     environment:
-      POSTGRES_USER: casco_owner
+      POSTGRES_USER: radarepp_owner
       POSTGRES_PASSWORD: ${DB_OWNER_PASSWORD:?}
-      POSTGRES_DB: casco
+      POSTGRES_DB: radarepp
     ports: ['127.0.0.1:${DB_PORT:?}:5432']
     volumes: ['db:/var/lib/postgresql/data']
     healthcheck:
       # Over TCP: the socket already answers while the image is still initializing.
-      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'casco_owner', '-d', 'casco']
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'radarepp_owner', '-d', 'radarepp']
       interval: 2s
       retries: 30
 
@@ -31,7 +31,7 @@ services:
       ROOT_ACCESS_KEY: ${FILES_KEY:?}
       ROOT_SECRET_KEY: ${FILES_SECRET:?}
     ports: ['127.0.0.1:${FILES_PORT:?}:7070']
-    volumes: ['files:/data/casco']
+    volumes: ['files:/data/radarepp']
     healthcheck:
       test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:7070/health']
       interval: 2s
@@ -50,10 +50,10 @@ services:
     <<: *api
     command: ['node', 'dist/db/prepare.js', '--seed']
     environment:
-      OWNER_DATABASE_URL: postgres://casco_owner:${DB_OWNER_PASSWORD}@db:5432/casco
-      APP_DATABASE_URL: postgres://casco_app:${DB_APP_PASSWORD:?}@db:5432/casco
-      AUTH_DATABASE_URL: postgres://casco_auth:${DB_AUTH_PASSWORD:?}@db:5432/casco
-      ADMIN_DATABASE_URL: postgres://casco_admin:${DB_ADMIN_PASSWORD:?}@db:5432/casco
+      OWNER_DATABASE_URL: postgres://radarepp_owner:${DB_OWNER_PASSWORD}@db:5432/radarepp
+      APP_DATABASE_URL: postgres://radarepp_app:${DB_APP_PASSWORD:?}@db:5432/radarepp
+      AUTH_DATABASE_URL: postgres://radarepp_auth:${DB_AUTH_PASSWORD:?}@db:5432/radarepp
+      ADMIN_DATABASE_URL: postgres://radarepp_admin:${DB_ADMIN_PASSWORD:?}@db:5432/radarepp
       SEED_PASSWORD: ${SEED_PASSWORD:?}
     depends_on:
       db: { condition: service_healthy }
@@ -62,11 +62,11 @@ services:
     <<: *api
     environment:
       APP_URL: http://localhost:${WEB_PORT}
-      APP_DATABASE_URL: postgres://casco_app:${DB_APP_PASSWORD}@db:5432/casco
-      AUTH_DATABASE_URL: postgres://casco_auth:${DB_AUTH_PASSWORD}@db:5432/casco
-      ADMIN_DATABASE_URL: postgres://casco_admin:${DB_ADMIN_PASSWORD}@db:5432/casco
+      APP_DATABASE_URL: postgres://radarepp_app:${DB_APP_PASSWORD}@db:5432/radarepp
+      AUTH_DATABASE_URL: postgres://radarepp_auth:${DB_AUTH_PASSWORD}@db:5432/radarepp
+      ADMIN_DATABASE_URL: postgres://radarepp_admin:${DB_ADMIN_PASSWORD}@db:5432/radarepp
       AUTH_SECRET: ${AUTH_SECRET:?}
-      FILES_BUCKET: casco
+      FILES_BUCKET: radarepp
       FILES_ENDPOINT: http://files:7070
       FILES_KEY: ${FILES_KEY}
       FILES_SECRET: ${FILES_SECRET}

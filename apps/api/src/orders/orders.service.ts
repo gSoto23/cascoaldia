@@ -1,5 +1,5 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import type { Order, OrderInput, Orders } from '@casco/schema';
+import type { Order, OrderInput, Orders } from '@radarepp/schema';
 import { desc, eq, inArray, isNull } from 'drizzle-orm';
 import type { Manager } from '../access/access.service.js';
 import { Database, type Transaction } from '../db/database.js';

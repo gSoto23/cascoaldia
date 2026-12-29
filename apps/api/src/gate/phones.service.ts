@@ -1,5 +1,5 @@
 import { Inject, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
-import { type Connection, PAIRING_MINUTES, type Pairing, type Phones } from '@casco/schema';
+import { type Connection, PAIRING_MINUTES, type Pairing, type Phones } from '@radarepp/schema';
 import { and, desc, eq, gt, isNotNull, isNull, or } from 'drizzle-orm';
 import { AccessService, type Manager } from '../access/access.service.js';
 import { Database } from '../db/database.js';

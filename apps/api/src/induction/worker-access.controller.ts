@@ -1,5 +1,10 @@
 import { Body, Controller, Get, HttpCode, Inject, Post, UseGuards } from '@nestjs/common';
-import { type ExamInput, examInputSchema, type ExamResult, type WorkerAccess } from '@casco/schema';
+import {
+  type ExamInput,
+  examInputSchema,
+  type ExamResult,
+  type WorkerAccess,
+} from '@radarepp/schema';
 import { Public } from '../access/access.guard.js';
 import { Validate } from '../validate.js';
 import { CurrentWorker, WorkerGuard } from './worker.guard.js';

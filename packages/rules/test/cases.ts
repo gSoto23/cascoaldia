@@ -1,4 +1,4 @@
-import type { Permit, Reason, Subject } from '@casco/rules';
+import type { Permit, Reason, Subject } from '@radarepp/rules';
 
 /** The day of every case. */
 export const DAY = '2026-05-10';

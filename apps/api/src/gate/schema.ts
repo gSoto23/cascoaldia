@@ -1,4 +1,4 @@
-import type { EntryReason } from '@casco/schema';
+import type { EntryReason } from '@radarepp/schema';
 import {
   boolean,
   date,

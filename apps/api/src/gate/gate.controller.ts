@@ -17,7 +17,7 @@ import {
   type PhoneInput,
   phoneInputSchema,
   type Phones,
-} from '@casco/schema';
+} from '@radarepp/schema';
 import { CurrentManager } from '../access/access.guard.js';
 import type { Manager } from '../access/access.service.js';
 import { Validate } from '../validate.js';

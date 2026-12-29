@@ -1,4 +1,4 @@
-import { type ImportResult, importResultSchema, type ImportRow } from '@casco/schema';
+import { type ImportResult, importResultSchema, type ImportRow } from '@radarepp/schema';
 import { type ChangeEvent, useState } from 'react';
 import { Link } from 'react-router';
 import { explainError, send } from './api.js';

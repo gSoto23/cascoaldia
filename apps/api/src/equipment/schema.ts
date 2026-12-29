@@ -12,7 +12,7 @@ import {
   unique,
   uuid,
 } from 'drizzle-orm/pg-core';
-import type { Picture } from '@casco/schema';
+import type { Picture } from '@radarepp/schema';
 import { companyId } from '../access/schema.js';
 import { createdAt, id } from '../db/columns.js';
 import { people } from '../people/schema.js';

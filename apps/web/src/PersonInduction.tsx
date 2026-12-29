@@ -1,4 +1,4 @@
-import { type Attempt, attemptDetailSchema, type PersonDetail } from '@casco/schema';
+import { type Attempt, attemptDetailSchema, type PersonDetail } from '@radarepp/schema';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { explainError, send, useData } from './api.js';

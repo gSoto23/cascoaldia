@@ -1,4 +1,4 @@
-import { decide } from '@casco/rules';
+import { decide } from '@radarepp/rules';
 import {
   type Connection,
   connectionSchema,
@@ -9,7 +9,7 @@ import {
   MAX_ENTRIES,
   pairingSchema,
   phonesSchema,
-} from '@casco/schema';
+} from '@radarepp/schema';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';

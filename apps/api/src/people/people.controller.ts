@@ -21,7 +21,7 @@ import {
   type PersonDetail,
   type PersonInput,
   personInputSchema,
-} from '@casco/schema';
+} from '@radarepp/schema';
 import type { Request } from 'express';
 import { CurrentManager } from '../access/access.guard.js';
 import type { Manager } from '../access/access.service.js';
