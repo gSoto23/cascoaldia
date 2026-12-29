@@ -2,24 +2,30 @@
 
 Un ambiente de pruebas en AWS, solo con datos inventados. Producción se crea después, en otra cuenta o con otros recursos, con estos mismos archivos.
 
-**Todavía no existe nada en AWS.** Cada recurso se crea solo cuando Gerardo lo pide.
+Vive en una cuenta de AWS aparte, creada el 29 de diciembre de 2026. Dirección: https://stage.radarepp.com. Cada recurso nuevo se crea solo cuando Gerardo lo pide.
 
-## Qué se crea
+## Qué hay
 
 Todo en Virginia (`us-east-1`), en Lightsail:
 
-| Recurso                   | Detalle                                     | Al mes       |
-| ------------------------- | ------------------------------------------- | ------------ |
-| Servidor `radarepp-stage` | Ubuntu, 2 GB, con dirección fija            | $12          |
-| Base `radarepp-stage`     | PostgreSQL 16, 1 GB, sin acceso público     | $15          |
-| Archivos                  | Privados, 100 GB, abiertos solo al servidor | $3           |
-| Copias del servidor       | 7 días, estimado                            | $2           |
-| Correo                    | Amazon SES                                  | centavos     |
-| **Total**                 |                                             | **unos $32** |
+| Recurso                            | Detalle                                                              | Al mes          |
+| ---------------------------------- | -------------------------------------------------------------------- | --------------- |
+| Servidor `radarepp-stage`          | Ubuntu 24.04, 2 GB                                                   | $12             |
+| Dirección fija `radarepp-stage-ip` | Unida al servidor                                                    | $0              |
+| Base `radarepp-stage-db`           | PostgreSQL 16, 1 GB, sin acceso público                              | $15             |
+| Archivos `radarepp-stage-files`    | Privados, 100 GB, abiertos solo al servidor                          | $3              |
+| Copias del servidor                | 7 días, estimado                                                     | $2              |
+| Zona `stage.radarepp.com`          | En Route 53. La cuenta del dominio solo apunta hacia ella            | $0.50           |
+| Correo                             | Amazon SES, con un usuario que solo puede enviar desde esa dirección | centavos        |
+| Alerta de gasto                    | Avisa al acercarse a $60                                             | $0              |
+| Permiso `radarepp-stage-publish`   | Para que GitHub publique                                             | $0              |
+| **Total**                          |                                                                      | **unos $32.50** |
 
-Además, sin costo: un permiso para que GitHub publique y una alerta de gasto.
+En Lightsail un nombre no se repite, aunque sea otro tipo de recurso.
 
 ## Lo que hace Gerardo
+
+Para repetirlo en producción:
 
 1. Crear una cuenta de AWS solo para RadarEPP y encender el segundo paso en el usuario principal.
 2. Crear un usuario para el trabajo diario, con segundo paso y los permisos `AdministratorAccess` y `SignInLocalDevelopmentAccess`.
@@ -37,7 +43,7 @@ Nadie pasa contraseñas ni claves por chat.
 
 1. Alerta de gasto en $60.
 2. Base, con `radarepp` como nombre de la base y `radarepp_owner` como dueño.
-3. Servidor con dirección fija. En la entrada, solo los puertos 80 y 443; el 22 se abre unos minutos al publicar.
+3. Servidor con dirección fija. En la entrada, solo los puertos 80 y 443; el 22 se abre unos minutos al publicar. Una sola vez hay que abrirlo con el alias `lightsail-connect`, hasta que `get-instance-access-details` muestre `hostKeys`. Sin eso, publicar se niega a conectarse, porque no puede confirmar que el servidor es el correcto.
 4. Archivos privados, unidos al servidor. Como el sistema corre en contenedores, el servidor necesita `http-put-response-hop-limit` en 2 para leerlos sin claves.
 5. Correo: verificar el dominio y pedir que AWS quite el límite inicial.
 6. Dentro del servidor, correr una vez `infra/server/setup.sh` y llenar `/opt/radarepp/.env` a partir de `infra/server/env.example`.
