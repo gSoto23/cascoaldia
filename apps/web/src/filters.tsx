@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { expiresSoon, isMissing, overall } from './expiration.js';
 import { contractorsOf } from './PeopleList.js';
+import { Icon } from './signs.js';
 import { needsInduction } from './standing.js';
 
 /** What a person can be filtered by with one touch. */
@@ -55,9 +56,11 @@ export function useFilters({ people, today, catalog, permits }: Input) {
   const bar = (
     <div className="filters" role="search">
       <label className="search">
-        Buscar
+        <Icon name="search" size={20} />
         <input
           type="search"
+          aria-label="Buscar"
+          placeholder="Nombre, puesto o número"
           autoComplete="off"
           value={search}
           onChange={(event) => {

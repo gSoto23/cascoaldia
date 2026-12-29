@@ -79,12 +79,12 @@ test('una persona no pasa, hace su inducción sola en su celular, recibe su equi
     await page.getByLabel('Nombre').fill('Casco');
     await page.getByLabel('¿Cada cuántos días se cambia?').fill('730');
     await page.getByRole('button', { name: 'Guardar' }).click();
-    await expect(heading(page, 'Ajustes')).toBeVisible();
+    await expect(heading(page, 'Equipo de protección')).toBeVisible();
     await page.goto('/ajustes/puestos/nuevo');
     await page.getByLabel('Nombre del puesto').fill('Bodega');
     await page.getByRole('checkbox', { name: 'Casco' }).check();
     await page.getByRole('button', { name: 'Guardar' }).click();
-    await expect(heading(page, 'Ajustes')).toBeVisible();
+    await expect(heading(page, 'Puestos')).toBeVisible();
     await page.goto('/personal/nueva');
     await page.getByLabel('Nombre completo').fill('Ana Inventada');
     await page.getByLabel('Número de empleado').fill('1');

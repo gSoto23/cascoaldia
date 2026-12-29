@@ -11,6 +11,7 @@ import { today as now } from './dates.js';
 import { Download } from './Download.js';
 import { plain } from './filters.js';
 import { Back, Shell, Waiting } from './Shell.js';
+import { Icon } from './signs.js';
 
 const kinds: Record<ReportKind, string> = {
   entries: 'Ingresos',
@@ -65,9 +66,10 @@ function OnePerson({ people }: ReportPeople) {
     <section>
       <h2>Una persona</h2>
       <label className="search">
-        Buscar
+        <Icon name="search" size={20} />
         <input
           type="search"
+          aria-label="Buscar"
           autoComplete="off"
           placeholder="Nombre o número"
           value={search}

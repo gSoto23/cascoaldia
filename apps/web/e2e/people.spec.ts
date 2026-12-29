@@ -32,19 +32,21 @@ test('una encargada carga 400 personas y firma una entrega', async ({ page }, { 
 
   await test.step('crear el equipo y pedirlo en un puesto', async () => {
     await page.getByRole('link', { name: 'Elegir el equipo' }).click();
+    await page.getByRole('link', { name: 'Primero agregá el equipo' }).click();
     for (const [name, days] of [
       ['Casco', '730'],
       ['Guantes', '60'],
     ] as const) {
-      await page.getByRole('link', { name: 'Agregar' }).last().click();
+      await page.getByRole('link', { name: 'Agregar' }).click();
       await page.getByLabel('Nombre').fill(name);
       await page.getByText(name, { exact: true }).click();
       await page.getByLabel('¿Cada cuántos días se cambia?').fill(days);
       await page.getByLabel('Qué hacer, al entregarlo').fill('Revisalo antes de usarlo.');
       await expectNoOverflow(page);
       await page.getByRole('button', { name: 'Guardar' }).click();
-      await expect(page.getByRole('heading', { name: 'Ajustes' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Equipo de protección' })).toBeVisible();
     }
+    await page.goto('/ajustes/puestos');
     await page.getByRole('link', { name: 'Bodega' }).click();
     await page.getByRole('checkbox', { name: 'Casco' }).check();
     await page.getByLabel('Guantes').check();

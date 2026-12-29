@@ -1,6 +1,7 @@
 import type { Me } from '@radarepp/schema';
 import { useLayoutEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router';
+import { AccountContext } from './Account.js';
 import { Badges } from './Badge.js';
 import { CheckEquipment } from './CheckEquipment.js';
 import { ContractorForm } from './ContractorForm.js';
@@ -40,43 +41,46 @@ interface Props {
 /** Everything the manager sees after signing in. */
 export function Manager({ me, onChange, onSignOut }: Props) {
   return (
-    <BrowserRouter>
-      <ScrollToTop />
-      <Routes>
-        <Route path="/hoy" element={<Today />} />
-        <Route path="/personal" element={<People />} />
-        <Route path="/personal/nueva" element={<PersonForm />} />
-        <Route path="/personal/carga" element={<ImportPeople />} />
-        <Route path="/personal/carnes" element={<Badges me={me} />} />
-        <Route path="/personal/:id" element={<PersonPage />} />
-        <Route path="/personal/:id/editar" element={<PersonForm />} />
-        <Route path="/personal/:id/carne" element={<Badges me={me} />} />
-        <Route path="/personal/:id/revisar" element={<CheckEquipment />} />
-        <Route path="/contratistas" element={<Contractors />} />
-        <Route path="/contratistas/nueva" element={<ContractorForm />} />
-        <Route path="/contratistas/:id" element={<ContractorPage />} />
-        <Route path="/contratistas/:id/editar" element={<ContractorForm />} />
-        <Route path="/contratistas/:id/personas/:workerId" element={<Permit />} />
-        <Route path="/ingresos" element={<Entries />} />
-        <Route path="/reportes" element={<Reports />} />
-        <Route path="/pedidos" element={<Orders />} />
-        <Route path="/pedidos/:id" element={<OrderPage me={me} />} />
-        <Route path="/entregar" element={<ChoosePerson />} />
-        <Route path="/entregar/:id" element={<Deliver />} />
-        <Route path="/ajustes" element={<Settings me={me} onSignOut={onSignOut} />} />
-        <Route
-          path="/ajustes/segundo-paso"
-          element={<SecondStepSettings me={me} onChange={onChange} />}
-        />
-        <Route path="/ajustes/porteria/nuevo" element={<ConnectPhone />} />
-        <Route path="/ajustes/puestos/nuevo" element={<PositionForm />} />
-        <Route path="/ajustes/puestos/:id" element={<PositionForm />} />
-        <Route path="/ajustes/equipo/nuevo" element={<EquipmentForm />} />
-        <Route path="/ajustes/equipo/:id" element={<EquipmentForm />} />
-        <Route path="/ajustes/induccion/:audience" element={<CourseForm />} />
-        <Route path="/inducciones/:id" element={<AttemptPage />} />
-        <Route path="*" element={<Navigate to="/hoy" replace />} />
-      </Routes>
-    </BrowserRouter>
+    <AccountContext value={{ me, onSignOut }}>
+      <BrowserRouter>
+        <ScrollToTop />
+        <Routes>
+          <Route path="/hoy" element={<Today />} />
+          <Route path="/personal" element={<People />} />
+          <Route path="/personal/nueva" element={<PersonForm />} />
+          <Route path="/personal/carga" element={<ImportPeople />} />
+          <Route path="/personal/carnes" element={<Badges me={me} />} />
+          <Route path="/personal/:id" element={<PersonPage />} />
+          <Route path="/personal/:id/editar" element={<PersonForm />} />
+          <Route path="/personal/:id/carne" element={<Badges me={me} />} />
+          <Route path="/personal/:id/revisar" element={<CheckEquipment />} />
+          <Route path="/contratistas" element={<Contractors />} />
+          <Route path="/contratistas/nueva" element={<ContractorForm />} />
+          <Route path="/contratistas/:id" element={<ContractorPage />} />
+          <Route path="/contratistas/:id/editar" element={<ContractorForm />} />
+          <Route path="/contratistas/:id/personas/:workerId" element={<Permit />} />
+          <Route path="/ingresos" element={<Entries />} />
+          <Route path="/reportes" element={<Reports />} />
+          <Route path="/pedidos" element={<Orders />} />
+          <Route path="/pedidos/:id" element={<OrderPage me={me} />} />
+          <Route path="/entregar" element={<ChoosePerson />} />
+          <Route path="/entregar/:id" element={<Deliver />} />
+          <Route path="/ajustes" element={<Settings />} />
+          <Route path="/ajustes/:section" element={<Settings />} />
+          <Route
+            path="/ajustes/segundo-paso"
+            element={<SecondStepSettings me={me} onChange={onChange} />}
+          />
+          <Route path="/ajustes/porteria/nuevo" element={<ConnectPhone />} />
+          <Route path="/ajustes/puestos/nuevo" element={<PositionForm />} />
+          <Route path="/ajustes/puestos/:id" element={<PositionForm />} />
+          <Route path="/ajustes/equipo/nuevo" element={<EquipmentForm />} />
+          <Route path="/ajustes/equipo/:id" element={<EquipmentForm />} />
+          <Route path="/ajustes/induccion/:audience" element={<CourseForm />} />
+          <Route path="/inducciones/:id" element={<AttemptPage />} />
+          <Route path="*" element={<Navigate to="/hoy" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </AccountContext>
   );
 }

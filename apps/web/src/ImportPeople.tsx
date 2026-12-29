@@ -59,7 +59,7 @@ export function ImportPeople() {
               Se crearon puestos sin equipo. Elegí qué necesita cada uno.
             </p>
             <b>{newPositions.join(', ')}</b>
-            <Link className="pill main" to="/ajustes">
+            <Link className="pill main" to="/ajustes/puestos">
               Elegir el equipo
             </Link>
           </div>

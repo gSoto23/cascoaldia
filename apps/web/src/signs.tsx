@@ -104,6 +104,15 @@ const pictures = {
       <circle cx="65" cy="67" r="13" fill={hole} stroke={color} strokeWidth="9" />
     </>
   ),
+  search: (color: string) => (
+    <path
+      d="M43 14a29 29 0 1 0 0 58 29 29 0 0 0 0-58zM64 64l24 24"
+      fill="none"
+      stroke={color}
+      strokeWidth="11"
+      strokeLinecap="round"
+    />
+  ),
   home: (color: string) => <path d="M50 12L12 46h11v40h20V62h14v24h20V46h11z" fill={color} />,
   barrier: (color: string, hole: string) => (
     <>

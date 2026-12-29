@@ -50,6 +50,6 @@ test('el administrador activa una empresa, invita al encargado y la apaga', asyn
   await expect(page.getByText('Sus encargados no pueden entrar.')).toBeVisible();
   await manager.reload();
   await expect(manager.getByRole('link', { name: 'Hoy' })).toBeHidden();
-  await expect(manager.getByRole('button', { name: 'Salir' })).toBeVisible();
+  await expect(manager.getByRole('button', { name: 'Cerrar sesión' })).toBeVisible();
   await outside.close();
 });

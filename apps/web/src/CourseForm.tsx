@@ -30,7 +30,7 @@ export function CourseForm() {
   if (!data) {
     return (
       <Shell>
-        <Back to="/ajustes" />
+        <Back to="/ajustes/induccion" />
         <Waiting error={error} onRetry={reload} />
       </Shell>
     );
@@ -89,7 +89,7 @@ function Editor({ audience, own, plant }: EditorProps) {
         { replaces: own?.number ?? 0, content: checked.data },
         'PUT',
       );
-      await navigate('/ajustes');
+      await navigate('/ajustes/induccion');
     } catch (problem) {
       setMessage(explainError(problem));
     } finally {
@@ -132,7 +132,7 @@ function Editor({ audience, own, plant }: EditorProps) {
 
   return (
     <Shell>
-      <Back to="/ajustes" />
+      <Back to="/ajustes/induccion" />
       <h1>{audience === 'plant' ? 'Inducción de la planta' : 'Inducción de contratistas'}</h1>
       <p className="muted">
         {audience === 'contractor' && !own

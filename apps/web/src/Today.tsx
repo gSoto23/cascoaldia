@@ -89,7 +89,7 @@ export function Today() {
             permits={permits.permits}
             others={
               <>
-                <Task tone="warn" count={unknown} to="/ajustes">
+                <Task tone="warn" count={unknown} to="/ajustes/puestos">
                   Puesto sin equipo
                 </Task>
                 {courses.courses.length === 0 && (

@@ -13,7 +13,7 @@ test.afterAll(() => company.remove());
 
 test('una encargada entra, enciende el segundo paso y lo apaga', async ({ page }) => {
   const { email, password } = company;
-  const settings = page.getByRole('heading', { name: 'Ajustes' });
+  const settings = page.getByRole('heading', { name: 'Tu cuenta' });
   await page.goto('/');
   await enterPassword(page, email, 'una-que-no-es');
   await expect(page.getByRole('alert')).toHaveText('El correo o la contraseña no coinciden.');
@@ -21,10 +21,11 @@ test('una encargada entra, enciende el segundo paso y lo apaga', async ({ page }
   await expect(page.getByRole('link', { name: 'Hoy' })).toBeVisible();
 
   await page.getByRole('link', { name: 'Ajustes' }).click();
-  await expect(page.getByText('Planta Inventada')).toBeVisible();
+  await page.getByRole('link', { name: 'Tu cuenta' }).click();
+  await expect(page.getByText('Planta Inventada').filter({ visible: true })).toBeVisible();
   const uri = await setUpSecondStep(page, password);
   await expect(page.getByText('Segundo paso: encendido')).toBeVisible();
-  await page.getByRole('button', { name: 'Salir' }).click();
+  await page.getByRole('button', { name: 'Cerrar sesión' }).click();
   await enterPassword(page, email, password);
   await expect(page.getByRole('heading', { name: 'Segundo paso' })).toBeVisible();
   await page.getByLabel('Código de 6 números').fill(totp(uri));
@@ -37,9 +38,20 @@ test('una encargada entra, enciende el segundo paso y lo apaga', async ({ page }
   await expectNoOverflow(page);
   await page.getByRole('button', { name: 'Apagar' }).click();
   await expect(page.getByText('Segundo paso: apagado')).toBeVisible();
-  await page.getByRole('button', { name: 'Salir' }).click();
+  await page.getByRole('button', { name: 'Cerrar sesión' }).click();
   await enterPassword(page, email, password);
   await expect(settings).toBeVisible();
+});
+
+test('una encargada cierra su sesión desde el menú', async ({ page, isMobile }) => {
+  await page.goto('/');
+  await enterPassword(page, company.email, company.password);
+  if (isMobile) await page.getByRole('link', { name: 'Ajustes' }).click();
+  else await page.getByRole('button', { name: /^Tu cuenta/ }).click();
+  await expect(page.getByText('Planta Inventada').filter({ visible: true })).toBeVisible();
+  await expectNoOverflow(page);
+  await page.getByRole('button', { name: 'Cerrar sesión' }).click();
+  await expect(page.getByLabel('Contraseña')).toBeVisible();
 });
 
 test('una encargada olvida su contraseña y pone otra con el enlace del correo', async ({
