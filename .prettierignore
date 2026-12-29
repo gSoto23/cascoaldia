@@ -1,0 +1,6 @@
+dist/
+package-lock.json
+apps/api/drizzle/
+docs/plan.md
+playwright-report/
+test-results/

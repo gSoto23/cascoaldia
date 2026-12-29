@@ -1,0 +1,19 @@
+// Creates .env with random local secrets, and adds the keys that later versions need.
+import { randomBytes } from 'node:crypto';
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const file = fileURLToPath(new URL('../.env', import.meta.url));
+const secret = () => randomBytes(24).toString('hex');
+
+const defaults = {
+  WEB_PORT: '8080',
+  DB_PORT: '54329',
+  DB_OWNER_PASSWORD: secret(),
+  DB_APP_PASSWORD: secret(),
+};
+
+if (!existsSync(file)) writeFileSync(file, '', { mode: 0o600 });
+const present = new Set([...readFileSync(file, 'utf8').matchAll(/^(\w+)=/gm)].map((m) => m[1]));
+const missing = Object.entries(defaults).filter(([key]) => !present.has(key));
+appendFileSync(file, missing.map(([key, value]) => `${key}=${value}\n`).join(''));
