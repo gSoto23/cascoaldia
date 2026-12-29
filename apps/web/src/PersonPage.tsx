@@ -107,7 +107,7 @@ export function PersonPage() {
 
   return (
     <Shell wide>
-      <header className="row">
+      <header className="row heading">
         <Back to="/personal" />
         <span className="grow">
           <h1 className="name">{person.name}</h1>
@@ -117,6 +117,9 @@ export function PersonPage() {
               : `${person.position.name}, talla ${person.size ?? ''}, n.º ${person.employeeNumber ?? ''}`}
           </p>
         </span>
+        <Link className="pill gray small" to={`/personal/${id}/editar`}>
+          Editar los datos
+        </Link>
       </header>
       <div className="person">
         <div className="stage">
@@ -138,52 +141,54 @@ export function PersonPage() {
             ))}
           </ul>
         </div>
-        <div className="details">
-          <section className="part stack">
-            <div className="row verdict">
-              <Sign {...verdict.sign} size={52} />
-              <h2>{verdict.text}</h2>
-            </div>
-            {stopped && pending.length > 0 && <p>También le falta: {listed(pending)}.</p>}
-            {state === 'unknown' ? (
-              <Link className="pill main" to={`/ajustes/puestos/${person.position.id}`}>
-                Elegir el equipo de su puesto
-              </Link>
-            ) : (
-              <Link
-                className="pill main"
-                to={contractor ? `/personal/${id}/revisar` : `/entregar/${id}`}
-              >
-                {contractor ? 'Revisar su equipo' : 'Entregar equipo'}
-              </Link>
-            )}
-          </section>
-
-          <PersonInduction detail={data} reload={reload} />
-
-          {contractor && (
-            <section className="part stack">
-              <h2>Autorización</h2>
-              {permits.map((permit) => (
-                <div key={permit.contractor.id}>
-                  <Link className="link" to={`/contratistas/${permit.contractor.id}`}>
-                    {permit.contractor.name}
-                  </Link>
-                  <small>
-                    Hasta el {written(permit.endsOn)}. {permit.areas}
-                  </small>
-                  {permit.problems.map((problem) => (
-                    <small key={problem} className="bad">
-                      {problemText[problem]}
-                    </small>
-                  ))}
-                </div>
-              ))}
-              {permits.length === 0 && <p>Ninguna empresa contratista tiene a esta persona.</p>}
-            </section>
+        <section className="stack answer">
+          <div className="row verdict">
+            <Sign {...verdict.sign} size={52} />
+            <h2>{verdict.text}</h2>
+          </div>
+          {stopped && pending.length > 0 && <p>También le falta: {listed(pending)}.</p>}
+          {state === 'unknown' ? (
+            <Link className="pill main" to={`/ajustes/puestos/${person.position.id}`}>
+              Elegir el equipo de su puesto
+            </Link>
+          ) : (
+            <Link
+              className="pill main"
+              to={contractor ? `/personal/${id}/revisar` : `/entregar/${id}`}
+            >
+              {contractor ? 'Revisar su equipo' : 'Entregar equipo'}
+            </Link>
           )}
+        </section>
+      </div>
+      <div className="columns">
+        {contractor && (
+          <section className="part stack">
+            <h2>Autorización</h2>
+            {permits.map((permit) => (
+              <div key={permit.contractor.id}>
+                <Link className="link" to={`/contratistas/${permit.contractor.id}`}>
+                  {permit.contractor.name}
+                </Link>
+                <small>
+                  Hasta el {written(permit.endsOn)}. {permit.areas}
+                </small>
+                {permit.problems.map((problem) => (
+                  <small key={problem} className="bad">
+                    {problemText[problem]}
+                  </small>
+                ))}
+              </div>
+            ))}
+            {permits.length === 0 && <p>Ninguna empresa contratista tiene a esta persona.</p>}
+          </section>
+        )}
 
-          <section className="part row">
+        <PersonInduction detail={data} reload={reload} />
+
+        <section className="part stack">
+          <h2>Foto y carné</h2>
+          <div className="row">
             <Photo person={person} size={104} full eager />
             <span className="grow stack">
               <label className="pill gray small upload">
@@ -195,12 +200,10 @@ export function PersonPage() {
               )}
               <p role="status">{message}</p>
             </span>
-          </section>
-
-          <section className="part row">
+          </div>
+          <div className="row">
             <QrCode code={person.badgeCode} />
             <span className="grow">
-              <b>Carné</b>
               <Link className="link" to={`/personal/${id}/carne`}>
                 Ver o imprimir
               </Link>
@@ -213,7 +216,7 @@ export function PersonPage() {
                 Se perdió: hacer otro
               </button>
             </span>
-          </section>
+          </div>
           {asking === 'badge' && (
             <Confirm
               question="El carné anterior deja de servir y hay que imprimir el nuevo."
@@ -227,62 +230,63 @@ export function PersonPage() {
               }}
             />
           )}
-
-          {deliveries.length > 0 && (
-            <section className="part stack">
-              <h2>{contractor ? 'Equipo revisado' : 'Entregas firmadas'}</h2>
-              {deliveries.map((delivery) => (
-                <SignedDelivery
-                  key={delivery.id}
-                  delivery={delivery}
-                  name={person.name}
-                  onChange={reload}
-                />
-              ))}
-            </section>
-          )}
-
-          <section className="part stack">
-            <h2>Historial</h2>
-            <p>
-              {contractor
-                ? 'Inducciones, equipo revisado, autorizaciones e ingresos.'
-                : 'Inducciones, entregas con su firma e ingresos.'}
-            </p>
-            <Download path={`people/${id}`} label={`Historial de ${person.name}`} />
-          </section>
-
-          <div className="links">
-            <Link to={`/personal/${id}/editar`}>Editar los datos</Link>
-            <button
-              className="link"
-              onClick={() => {
-                setAsking('leave');
-              }}
-            >
-              {contractor ? 'Ya no viene' : 'Ya no trabaja aquí'}
-            </button>
-          </div>
-          {asking === 'leave' && (
-            <Confirm
-              question={`${person.name} sale de la lista, el carné deja de servir y la foto se borra. Su historial se conserva.`}
-              action="Sacar de la lista"
-              onCancel={() => {
-                setAsking(undefined);
-              }}
-              onConfirm={async () => {
-                try {
-                  await send(`/people/${id}/leave`, {});
-                  await navigate('/personal');
-                } catch (problem) {
-                  setAsking(undefined);
-                  setMessage(explainError(problem));
-                }
-              }}
-            />
-          )}
-        </div>
+        </section>
       </div>
+
+      {deliveries.length > 0 && (
+        <section className="part stack">
+          <h2>{contractor ? 'Equipo revisado' : 'Entregas firmadas'}</h2>
+          {deliveries.map((delivery) => (
+            <SignedDelivery
+              key={delivery.id}
+              delivery={delivery}
+              name={person.name}
+              onChange={reload}
+            />
+          ))}
+        </section>
+      )}
+
+      <section className="part row closing">
+        <div className="grow">
+          <h2>Historial</h2>
+          <p>
+            {contractor
+              ? 'Inducciones, equipo revisado, autorizaciones e ingresos.'
+              : 'Inducciones, entregas con su firma e ingresos.'}
+          </p>
+        </div>
+        <Download path={`people/${id}`} label={`Historial de ${person.name}`} />
+      </section>
+
+      <div className="part">
+        <button
+          className="link"
+          onClick={() => {
+            setAsking('leave');
+          }}
+        >
+          {contractor ? 'Ya no viene' : 'Ya no trabaja aquí'}
+        </button>
+      </div>
+      {asking === 'leave' && (
+        <Confirm
+          question={`${person.name} sale de la lista, el carné deja de servir y la foto se borra. Su historial se conserva.`}
+          action="Sacar de la lista"
+          onCancel={() => {
+            setAsking(undefined);
+          }}
+          onConfirm={async () => {
+            try {
+              await send(`/people/${id}/leave`, {});
+              await navigate('/personal');
+            } catch (problem) {
+              setAsking(undefined);
+              setMessage(explainError(problem));
+            }
+          }}
+        />
+      )}
     </Shell>
   );
 }

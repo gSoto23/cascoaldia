@@ -113,6 +113,16 @@ const pictures = {
       strokeLinecap="round"
     />
   ),
+  download: (color: string) => (
+    <path
+      d="M50 12v50M28 42l22 22 22-22M16 86h68"
+      fill="none"
+      stroke={color}
+      strokeWidth="11"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  ),
   home: (color: string) => <path d="M50 12L12 46h11v40h20V62h14v24h20V46h11z" fill={color} />,
   barrier: (color: string, hole: string) => (
     <>

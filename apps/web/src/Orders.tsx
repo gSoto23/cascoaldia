@@ -13,8 +13,8 @@ import { explainError, send, useData } from './api.js';
 import { Confirm } from './Confirm.js';
 import { written } from './dates.js';
 import { Form } from './Form.js';
-import { Back, Shell, Waiting } from './Shell.js';
-import { Sign } from './signs.js';
+import { Back, FormPage, Shell, Waiting } from './Shell.js';
+import { Icon, Sign } from './signs.js';
 
 type Days = OrderInput['days'];
 
@@ -29,11 +29,17 @@ export function Orders() {
 
   return (
     <Shell wide>
-      <h1>Pedidos</h1>
+      <header className="row">
+        <Back to="/personal" />
+        <h1>Pedidos</h1>
+      </header>
       {data ? (
-        <div className="sections">
+        <div className="with-aside">
           <section>
             <h2>Qué hace falta</h2>
+            <p className="muted">
+              Lo que no tiene tu gente, y lo que se le vence. Cambiá las cantidades si querés.
+            </p>
             <div className="chips" role="group" aria-label="Hasta cuándo">
               {ORDER_DAYS.map((one) => (
                 <button
@@ -49,7 +55,7 @@ export function Orders() {
             </div>
             <Needs needs={data.needs} days={days} />
           </section>
-          <section>
+          <aside>
             <h2>Pedidos hechos</h2>
             <ul className="list">
               {data.orders.map((order) => (
@@ -64,12 +70,15 @@ export function Orders() {
                       </small>
                       {order.cancelled && <small className="bad">No se hizo</small>}
                     </span>
+                    <span className="next">
+                      <Icon name="back" size={20} />
+                    </span>
                   </Link>
                 </li>
               ))}
               {data.orders.length === 0 && <li className="line">Todavía no hay pedidos.</li>}
             </ul>
-          </section>
+          </aside>
         </div>
       ) : (
         <Waiting error={error} onRetry={reload} />
@@ -196,14 +205,15 @@ export function OrderPage({ me }: { me: Me }) {
   ].join('\n');
 
   return (
-    <Shell>
-      <Back to="/pedidos" />
-      <h1>Pedido del {written(order.orderedOn)}</h1>
-      {order.cancelled ? (
-        <p className="bad">No se hizo. Lo que hace falta volvió a la lista.</p>
-      ) : (
-        <p className="muted">Lo hizo {order.orderedBy}. Mandáselo a quien te vende el equipo.</p>
-      )}
+    <FormPage
+      back="/pedidos"
+      title={`Pedido del ${written(order.orderedOn)}`}
+      hint={
+        order.cancelled
+          ? 'No se hizo. Lo que hace falta volvió a la lista.'
+          : `Lo hizo ${order.orderedBy}. Mandáselo a quien te vende el equipo.`
+      }
+    >
       <ul className="list">
         {lines.map(({ name, total, sizes }) => (
           <li key={name} className="line">
@@ -217,38 +227,40 @@ export function OrderPage({ me }: { me: Me }) {
       </ul>
       {!order.cancelled && (
         <>
-          <button
-            className="pill main"
-            onClick={() => {
-              navigator.clipboard.writeText(text).then(
-                () => {
-                  setMessage('Copiado. Pegalo en un correo o un mensaje.');
-                },
-                () => {
-                  setMessage('No se pudo copiar. Mandalo por correo.');
-                },
-              );
-            }}
-          >
-            Copiar el pedido
-          </button>
-          {'share' in navigator && (
+          <div className="actions">
             <button
-              className="pill gray"
+              className="pill main"
               onClick={() => {
-                // Closing the list of apps is not a problem to report.
-                navigator.share({ text }).catch(() => undefined);
+                navigator.clipboard.writeText(text).then(
+                  () => {
+                    setMessage('Copiado. Pegalo en un correo o un mensaje.');
+                  },
+                  () => {
+                    setMessage('No se pudo copiar. Mandalo por correo.');
+                  },
+                );
               }}
             >
-              Compartirlo
+              Copiar el pedido
             </button>
-          )}
-          <a
-            className="pill gray"
-            href={`mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`}
-          >
-            Mandarlo por correo
-          </a>
+            {'share' in navigator && (
+              <button
+                className="pill gray"
+                onClick={() => {
+                  // Closing the list of apps is not a problem to report.
+                  navigator.share({ text }).catch(() => undefined);
+                }}
+              >
+                Compartirlo
+              </button>
+            )}
+            <a
+              className="pill gray"
+              href={`mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`}
+            >
+              Mandarlo por correo
+            </a>
+          </div>
           <p role="status">{message}</p>
           <button
             className="link"
@@ -278,6 +290,6 @@ export function OrderPage({ me }: { me: Me }) {
           )}
         </>
       )}
-    </Shell>
+    </FormPage>
   );
 }

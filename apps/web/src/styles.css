@@ -314,7 +314,6 @@ small {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 24px;
-  padding: 0 6px;
 }
 
 .links a,
@@ -910,6 +909,168 @@ textarea {
   display: none;
 }
 
+/* The title of a topic, and next to it what to do. One under the other on a phone. */
+.split {
+  display: grid;
+  gap: 18px;
+  align-content: start;
+}
+
+.topics-list > .split,
+.closing {
+  padding: 26px 0;
+  border-top: 1px solid var(--line);
+}
+
+.fields form,
+.fields fieldset {
+  display: grid;
+  gap: 20px;
+}
+
+.fields legend {
+  margin-bottom: 10px;
+  padding: 0;
+}
+
+.pair > label {
+  align-content: start;
+}
+
+.list > h2,
+aside > h2,
+.list > .row {
+  margin-bottom: 12px;
+}
+
+.list > form {
+  margin-bottom: 24px;
+}
+
+.pair {
+  display: grid;
+  gap: 20px;
+}
+
+.choices ul {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.choices label {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-height: 62px;
+  padding: 8px 16px;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  cursor: pointer;
+}
+
+.choices label:has(:checked) {
+  border-color: var(--ink);
+  background: var(--background);
+}
+
+.choices label:has(:focus-visible) {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.choices svg {
+  flex: none;
+}
+
+.choices b {
+  flex: 1;
+  font-size: 18px;
+  line-height: 1.2;
+}
+
+.choices input {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  accent-color: var(--ink);
+}
+
+.kit ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  margin-top: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.kit li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.heading {
+  flex-wrap: wrap;
+}
+
+.heading .grow {
+  flex: 1 1 200px;
+}
+
+.band {
+  padding: 16px;
+  background: var(--background);
+}
+
+.band svg {
+  flex: none;
+}
+
+.band b {
+  font-size: 19px;
+  line-height: 1.25;
+}
+
+.worker-line {
+  flex-wrap: wrap;
+}
+
+.worker-line .grow {
+  flex: 1 1 200px;
+}
+
+.worker-line .links {
+  flex-basis: 100%;
+  padding-left: 53px;
+}
+
+.closing {
+  flex-wrap: wrap;
+}
+
+.closing p {
+  color: var(--gray);
+}
+
+.actions {
+  display: grid;
+  gap: 10px;
+  margin: 20px 0 10px;
+}
+
+.with-aside {
+  display: grid;
+  gap: 34px;
+}
+
+section > h2 + .muted + .chips {
+  margin: 14px 0;
+}
+
 /* Two columns on a computer */
 .sections {
   display: grid;
@@ -989,7 +1150,6 @@ textarea {
 
 .entry .links {
   gap: 4px 18px;
-  padding: 0;
 }
 
 .table ul {
@@ -1202,23 +1362,21 @@ select {
   font-size: 28px;
 }
 
-.person,
-.details {
+.person {
   display: grid;
-  gap: 16px;
-  align-content: start;
+  gap: 20px;
 }
 
-.details {
-  gap: 0;
+.columns {
+  display: grid;
 }
 
-.details > .part:first-child {
-  border-top: 0;
+.columns .row {
+  flex-wrap: wrap;
 }
 
-.details > .card {
-  margin-bottom: 20px;
+.columns .row .grow {
+  flex: 1 1 170px;
 }
 
 .stage {
@@ -1424,27 +1582,72 @@ select {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  justify-content: space-between;
+  gap: 12px;
 }
 
-.log input {
+.day {
+  display: flex;
+  gap: 8px;
+}
+
+.day input {
   width: auto;
+  height: 52px;
 }
 
-.entries .line {
-  align-items: flex-start;
+.day .round:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.entries li {
+  display: grid;
+  grid-template: 'sign who time' auto 'sign why why' auto 'sign where where' auto / 34px 1fr auto;
+  gap: 0 13px;
+  align-items: center;
+  padding: 12px 0;
+}
+
+.entries svg {
+  grid-area: sign;
+}
+
+.entries .scanned {
+  grid-area: who;
+  color: inherit;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
 }
 
 .entries time {
-  flex: none;
-  width: 5.2em;
-  padding-top: 5px;
+  grid-area: time;
   font-size: 15px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
-.entries a {
-  color: inherit;
+.entries .why {
+  grid-area: why;
+}
+
+.entries .where {
+  grid-area: where;
+}
+
+.empty {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  padding: 44px 0;
+  border-top: 1px solid var(--line);
+  text-align: center;
+}
+
+.empty p {
+  max-width: 400px;
 }
 
 .pairing {
@@ -1749,6 +1952,13 @@ body:has(.decision) {
   gap: 8px;
 }
 
+.download .pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+}
+
 .download p {
   flex-basis: 100%;
 }
@@ -1992,6 +2202,18 @@ body:has(.decision) {
     font-size: 23px;
   }
 
+  .menu .brand a {
+    display: flex;
+    align-items: center;
+    border: 0;
+    color: inherit;
+    font-size: inherit;
+  }
+
+  .menu .brand a svg {
+    display: block;
+  }
+
   .menu a:not(.pill) {
     border-top: 0;
     border-bottom: 4px solid transparent;
@@ -2216,32 +2438,180 @@ body:has(.decision) {
     text-align: center;
   }
 
+  /* The drawing and the answer share one floor, as wide as everything else. */
   .person {
     grid-template-columns: 1fr 1fr;
-    gap: 48px;
-  }
-
-  .details > .part:first-child {
-    padding-top: 0;
-  }
-
-  .stage {
-    position: sticky;
-    top: 18px;
-    height: min(720px, calc(100dvh - 180px));
-    /* Up to the border of the window. */
-    margin: 0 0 0 calc(-1 * max(40px, 50vw - 620px));
+    gap: 0;
     background: linear-gradient(var(--background) 82%, #cfd7d4 82%);
   }
 
+  .stage {
+    height: clamp(480px, calc(100dvh - 250px), 620px);
+    margin: 0;
+    background: none;
+  }
+
   .stage .worker {
-    left: 34%;
+    left: 38%;
     height: 94%;
   }
 
   .stage ul {
-    padding-left: 24px;
     width: 46%;
+    padding-left: 28px;
+  }
+
+  .answer {
+    align-content: center;
+    gap: 24px;
+    padding: 40px 56px 40px 24px;
+  }
+
+  .answer h2 {
+    font-size: 34px;
+    line-height: 1.1;
+  }
+
+  .answer .verdict {
+    align-items: flex-start;
+  }
+
+  .answer .pill {
+    justify-self: start;
+    width: auto;
+    padding: 8px 36px;
+  }
+
+  h1.name {
+    font-size: 40px;
+  }
+
+  .columns {
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 0 56px;
+    margin-top: 12px;
+  }
+
+  .columns .part {
+    align-content: start;
+    border-top: 0;
+  }
+
+  .columns .pill:not(.small),
+  .with-aside .part .pill.main {
+    justify-self: start;
+    width: auto;
+    padding: 8px 30px;
+  }
+
+  .columns .links .pill,
+  .with-aside .links .pill {
+    flex: none;
+  }
+
+  .split {
+    grid-template-columns: 330px minmax(0, 1fr);
+    gap: 64px;
+  }
+
+  .split > header {
+    align-content: start;
+  }
+
+  .topics-list > .split {
+    padding: 34px 0;
+  }
+
+  .fields {
+    padding-top: 6px;
+  }
+
+  .fields form,
+  .fields fieldset {
+    gap: 26px;
+  }
+
+  .fields fieldset {
+    gap: 14px;
+  }
+
+  .fields form > .pill {
+    justify-self: start;
+    width: auto;
+    padding: 8px 40px;
+  }
+
+  .pair,
+  .choices ul {
+    grid-template-columns: 1fr 1fr;
+    gap: 14px 20px;
+  }
+
+  .range:has(+ .download) {
+    max-width: 520px;
+  }
+
+  .band {
+    padding: 20px 24px;
+  }
+
+  .with-aside {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: 72px;
+    align-items: start;
+    margin-top: 14px;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .actions .pill {
+    width: auto;
+    min-height: 54px;
+    padding: 8px 26px;
+    font-size: 18px;
+  }
+
+  .with-aside form > .pill {
+    justify-self: start;
+    width: auto;
+    padding: 8px 36px;
+  }
+
+  .with-aside > .stack {
+    gap: 40px;
+  }
+
+  .with-aside aside > .part:first-child {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .entries li {
+    grid-template:
+      'time sign who why where' auto / 100px 34px minmax(200px, 1fr) minmax(240px, 1.3fr)
+      190px;
+    min-height: 62px;
+    padding: 8px 0;
+  }
+
+  .entries .heads {
+    display: grid !important;
+    grid-template-areas: none;
+    min-height: 0;
+    border-top: 0;
+  }
+
+  .entries .heads small {
+    display: block;
+    text-align: left;
+  }
+
+  .entries .heads small:nth-child(2) {
+    grid-column: 2 / 4;
   }
 }
 
@@ -2257,6 +2627,15 @@ body:has(.decision) {
 }
 
 @media (min-width: 1200px) {
+  .worker-line {
+    flex-wrap: nowrap;
+  }
+
+  .worker-line .links {
+    flex: none;
+    padding: 0;
+  }
+
   .tasks {
     grid-template-columns: auto 1fr;
     align-items: center;

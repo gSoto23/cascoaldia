@@ -8,7 +8,7 @@ import {
 import { useNavigate, useParams } from 'react-router';
 import { explainError, send, useData } from './api.js';
 import { field, Form } from './Form.js';
-import { Back, Shell, Waiting } from './Shell.js';
+import { Back, FormPage, Shell, Waiting } from './Shell.js';
 
 /** Adds a company, or changes the one in the address. */
 export function ContractorForm() {
@@ -30,9 +30,11 @@ function Existing({ id }: { id: string }) {
 function Fields({ id, contractor }: { id?: string; contractor?: ContractorInput }) {
   const navigate = useNavigate();
   return (
-    <Shell>
-      <Back to={id ? `/contratistas/${id}` : '/contratistas'} />
-      <h1>{id ? 'Editar la empresa' : 'Agregar una empresa'}</h1>
+    <FormPage
+      back={id ? `/contratistas/${id}` : '/contratistas'}
+      title={id ? 'Editar la empresa' : 'Agregar una empresa'}
+      hint="Al guardar, le mandás un enlace para que suba sus documentos y su gente."
+    >
       <Form
         action="Guardar"
         onSubmit={async (data) => {
@@ -58,33 +60,35 @@ function Fields({ id, contractor }: { id?: string; contractor?: ContractorInput 
           }
         }}
       >
-        <label>
-          Razón social
-          <input
-            name="name"
-            defaultValue={contractor?.name}
-            minLength={2}
-            maxLength={120}
-            required
-          />
-        </label>
-        <label>
-          Cédula jurídica
-          <input
-            name="legalId"
-            defaultValue={contractor?.legalId}
-            maxLength={30}
-            aria-describedby="legal-help"
-          />
-          <small id="legal-help">Solo la de la empresa, nunca la de una persona.</small>
-        </label>
-        <fieldset>
+        <div className="pair">
+          <label>
+            Razón social
+            <input
+              name="name"
+              defaultValue={contractor?.name}
+              minLength={2}
+              maxLength={120}
+              required
+            />
+          </label>
+          <label>
+            Cédula jurídica
+            <input
+              name="legalId"
+              defaultValue={contractor?.legalId}
+              maxLength={30}
+              aria-describedby="legal-help"
+            />
+            <small id="legal-help">Solo la de la empresa, nunca la de una persona.</small>
+          </label>
+        </div>
+        <fieldset className="choices">
           <legend>¿Qué le pedís para dejar pasar a su gente?</legend>
-          <ul className="list">
+          <ul>
             {REQUIREMENTS.map((kind) => (
               <li key={kind}>
-                <label className="line">
-                  <b className="grow">{requirementName[kind]}</b>
+                <label>
+                  <b>{requirementName[kind]}</b>
                   <input
                     type="checkbox"
                     name="requirements"
@@ -96,29 +100,34 @@ function Fields({ id, contractor }: { id?: string; contractor?: ContractorInput 
             ))}
           </ul>
         </fieldset>
-        <label>
-          Contacto
-          <input name="contactName" defaultValue={contractor?.contactName} maxLength={120} />
-        </label>
-        <label>
-          Correo
-          <input
-            name="contactEmail"
-            type="email"
-            defaultValue={contractor?.contactEmail}
-            maxLength={200}
-          />
-        </label>
-        <label>
-          Teléfono
-          <input
-            name="contactPhone"
-            type="tel"
-            defaultValue={contractor?.contactPhone}
-            maxLength={30}
-          />
-        </label>
+        <fieldset className="stack">
+          <legend>¿Con quién hablás en esa empresa?</legend>
+          <label>
+            Contacto
+            <input name="contactName" defaultValue={contractor?.contactName} maxLength={120} />
+          </label>
+          <div className="pair">
+            <label>
+              Correo
+              <input
+                name="contactEmail"
+                type="email"
+                defaultValue={contractor?.contactEmail}
+                maxLength={200}
+              />
+            </label>
+            <label>
+              Teléfono
+              <input
+                name="contactPhone"
+                type="tel"
+                defaultValue={contractor?.contactPhone}
+                maxLength={30}
+              />
+            </label>
+          </div>
+        </fieldset>
       </Form>
-    </Shell>
+    </FormPage>
   );
 }

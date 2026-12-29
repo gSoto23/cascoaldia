@@ -37,45 +37,71 @@ export function ContractorPage() {
     );
   }
   const { contractor, requirements, documents, workers, today } = detail;
-  const stopped = standing(requirements, today) === 'stop';
+  const state = standing(requirements, today);
   const pending = documents.filter((document) => document.status === 'pending');
+  const contact = [contractor.contactName, contractor.contactEmail, contractor.contactPhone].filter(
+    Boolean,
+  );
 
   return (
     <Shell wide>
-      <Back to="/contratistas" />
-      <h1>{contractor.name}</h1>
-      {contractor.legalId && <p className="muted">Cédula jurídica {contractor.legalId}</p>}
-      {stopped && (
-        <p className="part row">
-          <Sign tone="stop" show="cross" size={52} />
-          <b className="grow">Nadie de esta empresa pasa hasta que sus documentos estén al día.</b>
-        </p>
-      )}
-      <div className="sections">
-        <div>
+      <header className="row heading">
+        <Back to="/contratistas" />
+        <span className="grow">
+          <h1>{contractor.name}</h1>
+          {contractor.legalId && <p className="muted">Cédula jurídica {contractor.legalId}</p>}
+        </span>
+        <Link className="pill gray small" to={`/contratistas/${id}/editar`}>
+          Editar la empresa
+        </Link>
+      </header>
+      <p className="band row">
+        {state === 'stop' && (
+          <>
+            <Sign tone="stop" show="cross" size={52} />
+            <b className="grow">
+              Nadie de esta empresa pasa hasta que sus documentos estén al día.
+            </b>
+          </>
+        )}
+        {state === 'warn' && (
+          <>
+            <Sign tone="warn" show="exclamation" size={56} />
+            <b className="grow">Todavía pasan, pero tiene un documento por vencer.</b>
+          </>
+        )}
+        {state === 'go' && (
+          <>
+            <Sign tone="go" show="check" size={48} />
+            <b className="grow">La empresa está al día.</b>
+          </>
+        )}
+      </p>
+      <div className="with-aside">
+        <div className="stack">
           {pending.map((document) => (
             <Review key={document.id} document={document} workers={workers} reload={reload} />
           ))}
           <Requirements detail={detail} reload={reload} />
+          <Workers detail={detail} reload={reload} />
+        </div>
+        <aside>
           <AccessLink detail={detail} reload={reload} />
           <section className="part stack">
             <h2>Contacto</h2>
-            <p>
-              {[contractor.contactName, contractor.contactEmail, contractor.contactPhone]
-                .filter(Boolean)
-                .join(', ') || 'Sin datos de contacto.'}
-            </p>
-            <Link className="link" to={`/contratistas/${id}/editar`}>
-              Editar la empresa y lo que se le pide
-            </Link>
+            <div>
+              {contact.map((one) => (
+                <p key={one}>{one}</p>
+              ))}
+              {contact.length === 0 && <p>Sin datos de contacto.</p>}
+            </div>
           </section>
           <section className="part stack">
             <h2>Historial</h2>
             <p>Documentos, personas e ingresos de su gente.</p>
             <Download path={`contractors/${id}`} label={`Historial de ${contractor.name}`} />
           </section>
-        </div>
-        <Workers detail={detail} reload={reload} />
+        </aside>
       </div>
     </Shell>
   );
@@ -265,13 +291,33 @@ function Workers({ detail, reload }: SectionProps) {
   const { contractor, workers } = detail;
   const [removing, setRemoving] = useState<Worker>();
   const [message, setMessage] = useState('');
+  const [adding, setAdding] = useState(workers.length === 0);
   return (
-    <section className="stack" aria-label="Su gente">
-      <h2>Su gente</h2>
-      <div className="entries">
+    <section className="list" aria-label="Su gente">
+      <div className="row spread">
+        <h2>Su gente</h2>
+        <button
+          className="pill gray small"
+          aria-expanded={adding}
+          onClick={() => {
+            setAdding(!adding);
+          }}
+        >
+          {adding ? 'Cerrar' : 'Agregar persona'}
+        </button>
+      </div>
+      {adding && <WorkerForm path={`/contractors/${contractor.id}/workers`} onSaved={reload} />}
+      <div>
         {workers.map((worker) => (
           <div className="entry" key={worker.id}>
-            <div className="line">
+            <div className="line worker-line">
+              {!worker.personId ? (
+                <Sign tone="do" show="person" size={40} label="Falta autorizar" />
+              ) : worker.problems.length > 0 ? (
+                <Sign tone="stop" show="cross" size={40} label="No pasa" />
+              ) : (
+                <Sign tone="go" show="check" size={36} label="Autorización al día" />
+              )}
               <span className="grow">
                 <b>{worker.name}</b>
                 <small>
@@ -279,33 +325,33 @@ function Workers({ detail, reload }: SectionProps) {
                     ? `${worker.job}. Hasta el ${written(worker.endsOn)}. ${worker.areas}`
                     : worker.job}
                 </small>
-                {worker.problems.map((problem) => (
-                  <small key={problem} className="bad">
-                    {problemText[problem]}
-                  </small>
-                ))}
+                {/* The papers of the company are above: here, only once. */}
+                {worker.problems.some((problem) => problem in requirementName) && (
+                  <small className="bad">Su empresa no está al día.</small>
+                )}
+                {worker.problems
+                  .filter((problem) => !(problem in requirementName))
+                  .map((problem) => (
+                    <small key={problem} className="bad">
+                      {problemText[problem]}
+                    </small>
+                  ))}
               </span>
-              {worker.personId &&
-                (worker.problems.length > 0 ? (
-                  <Sign tone="stop" show="cross" size={36} label="No pasa" />
-                ) : (
-                  <Sign tone="go" show="check" size={32} label="Autorización al día" />
-                ))}
-            </div>
-            <div className="links">
-              <Link to={`/contratistas/${contractor.id}/personas/${worker.id}`}>
-                {worker.personId ? 'Cambiar fechas' : 'Autorizar'}
-              </Link>
-              {worker.personId && <Link to={`/personal/${worker.personId}`}>Expediente</Link>}
-              <button
-                className="link"
-                aria-label={`Quitar a ${worker.name}`}
-                onClick={() => {
-                  setRemoving(worker);
-                }}
-              >
-                Quitar
-              </button>
+              <div className="links">
+                <Link to={`/contratistas/${contractor.id}/personas/${worker.id}`}>
+                  {worker.personId ? 'Cambiar fechas' : 'Autorizar'}
+                </Link>
+                {worker.personId && <Link to={`/personal/${worker.personId}`}>Expediente</Link>}
+                <button
+                  className="link"
+                  aria-label={`Quitar a ${worker.name}`}
+                  onClick={() => {
+                    setRemoving(worker);
+                  }}
+                >
+                  Quitar
+                </button>
+              </div>
             </div>
             {removing?.id === worker.id && (
               <Confirm
@@ -332,7 +378,6 @@ function Workers({ detail, reload }: SectionProps) {
       <p className="error" role="alert">
         {message}
       </p>
-      <WorkerForm path={`/contractors/${contractor.id}/workers`} onSaved={reload} />
     </section>
   );
 }

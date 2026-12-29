@@ -17,6 +17,7 @@ import { useData } from './api.js';
 import { expiresSoon } from './expiration.js';
 import { type State, states, useFilters } from './filters.js';
 import { PeopleList } from './PeopleList.js';
+import { longDay } from './dates.js';
 import { Shell, Waiting } from './Shell.js';
 import { Sign, type Tone } from './signs.js';
 import { isReady, standing } from './standing.js';
@@ -57,7 +58,7 @@ export function Today() {
   return (
     <Shell wide action={people.length > 0 && deliver}>
       <header className="hero">
-        <p>{writtenLong(today)}</p>
+        <p>{longDay(today)}</p>
         {people.length > 0 ? (
           <>
             <h1>
@@ -222,16 +223,6 @@ function Progress({ ready, unknown, total }: ProgressProps) {
     </div>
   );
 }
-
-const writtenLong = (day: string) => {
-  const text = new Intl.DateTimeFormat('es-CR', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    timeZone: 'UTC',
-  }).format(Date.parse(day));
-  return text.charAt(0).toUpperCase() + text.slice(1);
-};
 
 interface TaskProps {
   tone: Exclude<Tone, 'go'>;

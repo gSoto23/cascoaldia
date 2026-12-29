@@ -18,7 +18,9 @@ export function Shell({ wide, action, children }: ShellProps) {
     <div className="shell">
       <nav className="menu" aria-label="Principal">
         <span className="brand">
-          <Logo />
+          <Link to="/hoy">
+            <Logo />
+          </Link>
         </span>
         <NavLink to="/hoy">
           <Icon name="home" /> Hoy
@@ -40,6 +42,30 @@ export function Shell({ wide, action, children }: ShellProps) {
       </nav>
       <main className={`page ${wide ? 'wide' : ''}`}>{children}</main>
     </div>
+  );
+}
+
+interface FormPageProps {
+  back: string;
+  title: string;
+  /** What it is for, next to the fields. */
+  hint?: string;
+  children: ReactNode;
+}
+
+/** What is being filled on one side, and the fields on the other. */
+export function FormPage({ back, title, hint, children }: FormPageProps) {
+  return (
+    <Shell wide>
+      <div className="split">
+        <header className="stack">
+          <Back to={back} />
+          <h1>{title}</h1>
+          {hint && <p className="muted">{hint}</p>}
+        </header>
+        <div className="fields">{children}</div>
+      </div>
+    </Shell>
   );
 }
 
