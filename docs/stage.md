@@ -91,6 +91,8 @@ read -rs SEED_PASSWORD && export SEED_PASSWORD && compose run --rm -e SEED_PASSW
 | Errores y disco lleno                   | 15 minutos              | Correo a `ALERT_EMAIL`, con la cantidad y sin datos |
 | Falló la copia de respaldo              | Cada noche              | Correo a `ALERT_EMAIL`                              |
 
+La primera se puede arrancar a mano: `gh workflow run uptime.yml`. GitHub puede atrasarla, y la apaga si el repositorio pasa 60 días sin actividad.
+
 ## Copia de respaldo
 
 Lightsail guarda 7 días de la base. La copia externa, en otra cuenta de AWS, no hace falta mientras los datos sean inventados: con `COPY_BUCKET` vacío no se hace.
