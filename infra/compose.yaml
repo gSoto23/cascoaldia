@@ -1,0 +1,56 @@
+# Local system only. Every password comes from .env, which `npm run up` creates.
+name: cascoaldia
+
+x-api: &api
+  build:
+    context: ..
+    dockerfile: infra/Dockerfile
+    target: api
+  image: cascoaldia-api
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: casco_owner
+      POSTGRES_PASSWORD: ${DB_OWNER_PASSWORD:?}
+      POSTGRES_DB: casco
+    ports: ['127.0.0.1:${DB_PORT:?}:5432']
+    volumes: ['db:/var/lib/postgresql/data']
+    healthcheck:
+      # Over TCP: the socket already answers while the image is still initializing.
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'casco_owner', '-d', 'casco']
+      interval: 2s
+      retries: 30
+
+  prepare:
+    <<: *api
+    command: ['node', 'dist/db/prepare.js', '--seed']
+    environment:
+      OWNER_DATABASE_URL: postgres://casco_owner:${DB_OWNER_PASSWORD}@db:5432/casco
+      APP_DATABASE_URL: postgres://casco_app:${DB_APP_PASSWORD:?}@db:5432/casco
+    depends_on:
+      db: { condition: service_healthy }
+
+  api:
+    <<: *api
+    environment:
+      APP_DATABASE_URL: postgres://casco_app:${DB_APP_PASSWORD}@db:5432/casco
+    depends_on:
+      prepare: { condition: service_completed_successfully }
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:3000/api/health']
+      interval: 2s
+      retries: 30
+
+  web:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile
+      target: web
+    ports: ['127.0.0.1:${WEB_PORT:?}:8080']
+    depends_on:
+      api: { condition: service_healthy }
+
+volumes:
+  db:

@@ -1,0 +1,26 @@
+FROM node:26-alpine AS build
+WORKDIR /repo
+COPY package.json package-lock.json .npmrc ./
+COPY apps/api/package.json apps/api/
+COPY apps/web/package.json apps/web/
+RUN npm ci --no-audit --no-fund
+COPY tsconfig.base.json ./
+COPY apps apps
+RUN npx tsc -b apps/api && npm run build -w apps/web
+
+FROM node:26-alpine AS api
+ENV NODE_ENV=production
+WORKDIR /repo
+COPY package.json package-lock.json .npmrc ./
+COPY apps/api/package.json apps/api/
+COPY apps/web/package.json apps/web/
+RUN npm ci --omit=dev -w apps/api --no-audit --no-fund
+COPY apps/api/drizzle apps/api/drizzle
+COPY --from=build /repo/apps/api/dist apps/api/dist
+WORKDIR /repo/apps/api
+USER node
+CMD ["node", "dist/main.js"]
+
+FROM caddy:2-alpine AS web
+COPY infra/Caddyfile /etc/caddy/Caddyfile
+COPY --from=build /repo/apps/web/dist /srv
