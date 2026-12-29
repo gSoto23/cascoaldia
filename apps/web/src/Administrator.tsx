@@ -5,6 +5,7 @@ import { explainError, send, useData } from './api.js';
 import { Confirm } from './Confirm.js';
 import { written } from './dates.js';
 import { field, Form } from './Form.js';
+import { Footer } from './Footer.js';
 import { Logo } from './Logo.js';
 import { Back, Waiting } from './Shell.js';
 import { Sign } from './signs.js';
@@ -14,15 +15,18 @@ const path = '/administration/companies';
 /** For who runs the platform: client companies and who enters. Nothing of what is inside. */
 export function Administrator({ onSignOut }: { onSignOut: () => void }) {
   const frame = (children: ReactNode) => (
-    <main className="page solo">
-      <header className="row spread">
-        <Logo />
-        <button className="link" onClick={onSignOut}>
-          Cerrar sesión
-        </button>
-      </header>
-      {children}
-    </main>
+    <div className="whole">
+      <main className="page solo">
+        <header className="row spread">
+          <Logo />
+          <button className="link" onClick={onSignOut}>
+            Cerrar sesión
+          </button>
+        </header>
+        {children}
+      </main>
+      <Footer />
+    </div>
   );
   return (
     <BrowserRouter>

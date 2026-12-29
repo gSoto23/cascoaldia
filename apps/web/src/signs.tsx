@@ -85,6 +85,28 @@ const pictures = {
       <path d="M50 60v13" stroke={hole} strokeWidth="7" strokeLinecap="round" />
     </>
   ),
+  message: (color: string, hole: string) => (
+    <>
+      <path
+        d="M50 12c23 0 40 15 40 34S73 80 50 80c-6 0-12-1-17-3L14 88l5-20c-6-6-9-14-9-22 0-19 17-34 40-34z"
+        fill={color}
+      />
+      <path d="M32 46h.1M50 46h.1M68 46h.1" stroke={hole} strokeWidth="10" strokeLinecap="round" />
+    </>
+  ),
+  mail: (color: string, hole: string) => (
+    <>
+      <rect x="10" y="22" width="80" height="57" rx="7" fill={color} />
+      <path
+        d="M20 34l30 23 30-23"
+        fill="none"
+        stroke={hole}
+        strokeWidth="7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </>
+  ),
   person: (color: string) => (
     <>
       <circle cx="50" cy="29" r="17" fill={color} />

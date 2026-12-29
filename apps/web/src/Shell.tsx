@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link, NavLink } from 'react-router';
 import { AccountMenu } from './Account.js';
+import { Footer } from './Footer.js';
 import { Logo } from './Logo.js';
 import { Icon } from './signs.js';
 
@@ -41,6 +42,7 @@ export function Shell({ wide, action, children }: ShellProps) {
         <AccountMenu />
       </nav>
       <main className={`page ${wide ? 'wide' : ''}`}>{children}</main>
+      <Footer />
     </div>
   );
 }

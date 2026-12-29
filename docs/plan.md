@@ -523,6 +523,15 @@ Sin dependencias nuevas.
 | Foto | La sube la persona y la aprueba el encargado antes de que la vea el guarda | Una foto cambiada dejaría entrar a otro con ese carné |
 | Cédula | No se imprime en el carné ni llega al celular del guarda. Se guarda sin guiones | El guarda no la necesita |
 
+### Pie de página y textos legales
+
+| Tema | Decisión | Por qué |
+| --- | --- | --- |
+| Pie | Una línea discreta con el radar del logo, términos, privacidad y dos íconos propios para WhatsApp y correo. Va en todas las páginas, menos en la portería y durante un curso | Quien decide un ingreso o hace un examen no debe distraerse |
+| Textos | `/terminos` y `/privacidad`, públicos y marcados como borrador hasta que el abogado los apruebe | Se revisan en su lugar sin que parezcan definitivos |
+| Quién responde | La planta por los datos de su gente. GSOTO DE COSTA RICA SA los trata por encargo, y responde por las cuentas de los encargados | Es el reparto del reglamento de la Ley 8968, arts. 29 a 31 |
+| Reforma | El proyecto 25.826 pediría avisar una filtración en 72 horas. En diciembre de 2026 no es ley | Hay que seguirlo: hoy son cinco días hábiles |
+
 ### Stage
 
 Pasos y recursos: [stage.md](stage.md).
