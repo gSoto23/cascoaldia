@@ -1,8 +1,8 @@
-# Casco al Día: plan de desarrollo
+# RadarEPP: plan de desarrollo
 
 28 dic 2026
 
-**Casco al Día se construye completo como un solo sistema en TypeScript, en un servidor de Lightsail con base de datos administrada, por unos $47 al mes.** Lo puede mantener una sola persona. El diseño ya está definido en la [demostración](https://claude.ai/artifact/A5PfgATv23T9XpsLjK8PVf) y en las [propuestas Reflectivo](https://claude.ai/artifact/77dg6JCc7Di4w9vgcQDUki).
+**RadarEPP se construye completo como un solo sistema en TypeScript, en un servidor de Lightsail con base de datos administrada, por unos $47 al mes.** Lo puede mantener una sola persona. El diseño ya está definido en la [demostración](https://claude.ai/artifact/A5PfgATv23T9XpsLjK8PVf) y en las [propuestas Reflectivo](https://claude.ai/artifact/77dg6JCc7Di4w9vgcQDUki).
 
 ## Decisiones tomadas
 
@@ -192,7 +192,7 @@ Las fotos y firmas son privadas y se abren con enlaces de pocos minutos.
 
 ## Cumplimiento en Costa Rica
 
-La empresa cliente es la responsable de los datos y Casco al Día los trata por encargo. Eso exige un contrato por escrito. Los plazos salen del [reglamento de la Ley 8968](https://www.tse.go.cr/pdf/normativa/reglamentoleyproteccionpersona.pdf), leído en su texto de 2013; el abogado debe confirmar si hubo cambios.
+La empresa cliente es la responsable de los datos y RadarEPP los trata por encargo. Eso exige un contrato por escrito. Los plazos salen del [reglamento de la Ley 8968](https://www.tse.go.cr/pdf/normativa/reglamentoleyproteccionpersona.pdf), leído en su texto de 2013; el abogado debe confirmar si hubo cambios.
 
 | Obligación | Cómo la cumple el sistema |
 | --- | --- |
@@ -208,7 +208,7 @@ Se construye en la primera versión, con doble candado: el administrador lo habi
 
 ### Preguntas para el abogado
 
-- [ ] ¿Hay que inscribir la base ante PRODHAB, y quién la inscribe: el cliente o Casco al Día?
+- [ ] ¿Hay que inscribir la base ante PRODHAB, y quién la inscribe: el cliente o RadarEPP?
 - [ ] ¿Basta el permiso escrito para la ficha médica, o debe manejarla un profesional de salud?
 - [ ] ¿Qué valor tiene la firma hecha con el dedo en la entrega de equipo?
 - [ ] ¿Guardar los datos en Estados Unidos exige una cláusula o un permiso adicional?
@@ -363,7 +363,7 @@ El plan está aprobado, y el dominio, el abogado y el repositorio ya están. Fal
 ### Primera instrucción para la sesión de código
 
 ```
-Desarrollá Casco al Día en este repositorio, según el plan aprobado:
+Desarrollá RadarEPP en este repositorio, según el plan aprobado:
 https://claude.ai/artifact/25E3FCUJWbDPTKn4sPHUjk
 Referencia de diseño y de flujos (HTML):
 https://claude.ai/artifact/A5PfgATv23T9XpsLjK8PVf
@@ -409,7 +409,8 @@ Se agregan al plan conforme se construye. El texto de arriba es la copia del pla
 | Entrada y Hoy | Elegidas por Gerardo el 28 de diciembre de 2026: la entrada explica qué hace el sistema, y Hoy y Personal usan líneas finas en vez de recuadros | Faltaba información al entrar, y los recuadros redondeados cansaban |
 | Contraseña olvidada | Un enlace al correo, que sirve una hora y una vez. Al usarlo se cierran las demás sesiones y el segundo paso se sigue pidiendo | La respuesta es la misma si el correo no existe, y la base guarda solo la huella del enlace |
 | Correo | SMTP, con Mailpit en local. No entrega nada: los mensajes se leen en http://localhost:54331 | El servicio de AWS también habla SMTP, así que al publicar solo cambia la dirección |
-| Logo | Tres franjas de cinta reflectiva dobladas en forma de check, elegido por Gerardo el 28 de diciembre de 2026. En tamaños chicos quedan dos franjas | Sale del estilo Reflectivo y se dibuja en `Logo.tsx`, sin agregar otra letra |
+| Nombre | RadarEPP, elegido por Gerardo el 29 de diciembre de 2026; antes, Casco al Día. El repositorio, los contenedores y los roles de la base conservan el nombre anterior | Cambiarlos no se ve en ninguna pantalla y obligaría a rehacer la base local |
+| Logo | Los anillos de un radar y el haz que encuentra algo, con «EPP» sobre un trozo de cinta reflectiva. Elegido por Gerardo el 29 de diciembre de 2026 | Usa los colores de Reflectivo y se dibuja en `Logo.tsx`, sin agregar otra letra |
 | Cuentas de Google y Microsoft | Se unen a una persona registrada solo con correo verificado por el proveedor | Una organización de Microsoft puede escribir un correo ajeno en una cuenta suya |
 | Empresa del encargado | Una por persona, en `managers` | Es lo que pide el plan; si un cliente necesita más, se cambia la llave de la tabla |
 | `packages/rules` | Se crea en la fase 5 | Ninguna función la usa todavía |

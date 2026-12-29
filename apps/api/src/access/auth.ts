@@ -18,7 +18,7 @@ const secondStepPaths = new Set([
 
 export function createAuth(env: Env, db: NodePgDatabase, mail: MailService) {
   return betterAuth({
-    appName: 'Casco al Día',
+    appName: 'RadarEPP',
     baseURL: env.APP_URL,
     secret: env.AUTH_SECRET,
     database: drizzleAdapter(db, { provider: 'pg', schema }),
@@ -102,7 +102,7 @@ export function createAuth(env: Env, db: NodePgDatabase, mail: MailService) {
 /** The token goes after the `#`, so it stays out of the server's records. */
 const resetMail = (url: string, user: { email: string; name: string }, token: string): Mail => ({
   to: user.email,
-  subject: 'Poné una contraseña nueva en Casco al Día',
+  subject: 'Poné una contraseña nueva en RadarEPP',
   text: `Hola, ${user.name}:
 
 Abrí este enlace para poner una contraseña nueva. Sirve por una hora y una sola vez:
@@ -111,7 +111,7 @@ ${url}/clave#${token}
 
 Si no lo pediste, no hagás nada: tu contraseña sigue igual.
 
-Casco al Día
+RadarEPP
 `,
 });
 

@@ -31,7 +31,7 @@ export function App() {
       return (
         <Screen scene="warning">
           <h1>Falta tu empresa</h1>
-          <p>Tu cuenta no tiene una empresa activa. Avisale a quien administra Casco al Día.</p>
+          <p>Tu cuenta no tiene una empresa activa. Avisale a quien administra RadarEPP.</p>
           <button className="pill" onClick={() => void signOut()}>
             Salir
           </button>

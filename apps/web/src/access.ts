@@ -35,7 +35,7 @@ const messages: Record<string, string> = {
   TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE: 'Fueron muchos intentos. Volvé a entrar con tu contraseña.',
   ACCOUNT_TEMPORARILY_LOCKED: 'Fueron muchos intentos. Esperá 15 minutos.',
   // These arrive in the address when an outside account comes back.
-  signup_disabled: 'Esa cuenta no está registrada. Pedile acceso a quien administra Casco al Día.',
+  signup_disabled: 'Esa cuenta no está registrada. Pedile acceso a quien administra RadarEPP.',
   account_not_linked: 'No se pudo confirmar el correo de esa cuenta. Entrá con tu contraseña.',
 };
 

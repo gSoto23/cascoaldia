@@ -17,7 +17,7 @@ export function SecondStep({ onDone, onRestart }: Props) {
       <p>
         {backup
           ? 'Escribí uno de los códigos de respaldo que guardaste. Cada uno sirve una vez.'
-          : 'Abrí tu aplicación de códigos y escribí los 6 números de Casco al Día.'}
+          : 'Abrí tu aplicación de códigos y escribí los 6 números de RadarEPP.'}
       </p>
       <Form
         key={String(backup)}
