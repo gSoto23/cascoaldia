@@ -17,7 +17,7 @@ test('una encargada entra, enciende el segundo paso y lo apaga', async ({ page }
   await enterPassword(page, email, 'una-que-no-es');
   await expect(page.getByRole('alert')).toHaveText('El correo o la contraseña no coinciden.');
   await enterPassword(page, email, password);
-  await expect(page.getByRole('heading', { name: 'Personal' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Hoy' })).toBeVisible();
 
   await page.getByRole('link', { name: 'Ajustes' }).click();
   await expect(page.getByText('Planta Inventada')).toBeVisible();

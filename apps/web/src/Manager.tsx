@@ -7,6 +7,7 @@ import { ContractorForm } from './ContractorForm.js';
 import { ContractorPage } from './ContractorPage.js';
 import { Contractors } from './Contractors.js';
 import { ChoosePerson, Deliver } from './Deliver.js';
+import { Today } from './Today.js';
 import { ImportPeople } from './ImportPeople.js';
 import { People } from './People.js';
 import { PersonForm } from './PersonForm.js';
@@ -36,6 +37,7 @@ export function Manager({ me, onChange, onSignOut }: Props) {
     <BrowserRouter>
       <ScrollToTop />
       <Routes>
+        <Route path="/hoy" element={<Today />} />
         <Route path="/personal" element={<People />} />
         <Route path="/personal/nueva" element={<PersonForm />} />
         <Route path="/personal/carga" element={<ImportPeople />} />
@@ -60,7 +62,7 @@ export function Manager({ me, onChange, onSignOut }: Props) {
         <Route path="/ajustes/puestos/:id" element={<PositionForm />} />
         <Route path="/ajustes/equipo/nuevo" element={<EquipmentForm />} />
         <Route path="/ajustes/equipo/:id" element={<EquipmentForm />} />
-        <Route path="*" element={<Navigate to="/personal" replace />} />
+        <Route path="*" element={<Navigate to="/hoy" replace />} />
       </Routes>
     </BrowserRouter>
   );

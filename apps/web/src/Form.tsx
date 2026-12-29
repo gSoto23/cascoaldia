@@ -35,7 +35,7 @@ export function Form({ action, onSubmit, initialError, children }: Props) {
       <p className="error" role="alert">
         {error}
       </p>
-      <button className="pill blue" disabled={busy}>
+      <button className="pill main" disabled={busy}>
         {action}
       </button>
     </form>

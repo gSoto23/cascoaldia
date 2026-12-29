@@ -2,7 +2,7 @@ import { contractorsSchema } from '@casco/schema';
 import { Link } from 'react-router';
 import { useData } from './api.js';
 import { requirementName, standing } from './standing.js';
-import { Back, Shell, Waiting } from './Shell.js';
+import { Shell, Waiting } from './Shell.js';
 import { Sign } from './signs.js';
 
 const people = (count: number) => `${count} ${count === 1 ? 'persona' : 'personas'}`;
@@ -11,10 +11,9 @@ export function Contractors() {
   const { data, error, reload } = useData(contractorsSchema, '/contractors');
   return (
     <Shell>
-      <Back to="/personal" />
       <div className="row spread">
         <h1>Contratistas</h1>
-        <Link className="pill blue small" to="/contratistas/nueva">
+        <Link className="pill main small" to="/contratistas/nueva">
           Agregar
         </Link>
       </div>

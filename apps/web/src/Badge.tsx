@@ -40,7 +40,7 @@ export function Badges({ me }: { me: Me }) {
       {people ? (
         <>
           <button
-            className="pill blue screen-only"
+            className="pill main screen-only"
             onClick={() => {
               window.print();
             }}

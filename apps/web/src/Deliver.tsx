@@ -171,7 +171,7 @@ function Steps({ detail: { person, today }, catalog }: { detail: PersonDetail; c
           {needed.length === 0 && <li className="line">Su puesto no tiene equipo elegido.</li>}
         </ul>
         <button
-          className="pill blue"
+          className="pill main"
           disabled={items.length === 0}
           onClick={() => {
             setStep(0);
@@ -186,7 +186,7 @@ function Steps({ detail: { person, today }, catalog }: { detail: PersonDetail; c
   if (step === 'done') {
     const pending = needed.filter((item) => !chosen.has(item.id) && isMissing(item, today));
     return (
-      <Screen sign="check">
+      <Screen scene="check">
         <h1>Entregado</h1>
         <p>
           {items.map((item) => item.name).join(', ')} para {person.name}. La firma quedó en su
@@ -213,7 +213,7 @@ function Steps({ detail: { person, today }, catalog }: { detail: PersonDetail; c
   const next = items[step + 1];
   return (
     <Screen
-      sign={item.picture}
+      scene={item.picture}
       short={!next}
       top={
         <>
@@ -258,7 +258,7 @@ function Steps({ detail: { person, today }, catalog }: { detail: PersonDetail; c
       )}
       {next ? (
         <button
-          className="pill blue"
+          className="pill main"
           onClick={() => {
             setStep(step + 1);
           }}
@@ -272,7 +272,7 @@ function Steps({ detail: { person, today }, catalog }: { detail: PersonDetail; c
           <p className="error" role="alert">
             {message}
           </p>
-          <button className="pill green" disabled={busy} onClick={() => void save()}>
+          <button className="pill main" disabled={busy} onClick={() => void save()}>
             Guardar entrega
           </button>
         </>

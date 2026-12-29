@@ -18,7 +18,7 @@ export function SetUpSecondStep({ onDone }: { onDone: () => void }) {
 
   if (!setup) {
     return (
-      <Screen sign="lock" top={<Back to="/ajustes" />}>
+      <Screen scene="lock" top={<Back to="/ajustes" />}>
         <h1>Protegé tu cuenta</h1>
         <p>
           Además de la contraseña, vas a usar un código que cambia cada 30 segundos. Necesitás una
@@ -50,7 +50,7 @@ export function SetUpSecondStep({ onDone }: { onDone: () => void }) {
   if (!verified) {
     const secret = new URL(setup.uri).searchParams.get('secret') ?? '';
     return (
-      <Screen sign="lock">
+      <Screen scene="lock">
         <h1>Agregá la cuenta</h1>
         <p>Escaneá este código con tu aplicación. Si estás en el celular, abrila desde aquí.</p>
         <div className="card setup">
@@ -86,7 +86,7 @@ export function SetUpSecondStep({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <Screen sign="warning">
+    <Screen scene="warning">
       <h1>Guardá estos códigos</h1>
       <p>
         Si perdés el celular, cada uno te deja entrar una vez. No se vuelven a mostrar: anotalos en

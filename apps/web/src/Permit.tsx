@@ -37,7 +37,7 @@ export function Permit() {
       {catalog.positions.length === 0 ? (
         <div className="card stack">
           <p>Primero hace falta al menos un puesto, para saber qué equipo necesita.</p>
-          <Link className="pill blue" to="/ajustes/puestos/nuevo">
+          <Link className="pill main" to="/ajustes/puestos/nuevo">
             Crear un puesto
           </Link>
         </div>

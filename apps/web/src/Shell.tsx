@@ -1,30 +1,35 @@
 import type { ReactNode } from 'react';
 import { Link, NavLink } from 'react-router';
-import { Icon, Sign } from './signs.js';
+import { Icon } from './signs.js';
 
-/** The menu: at the bottom of a phone, on the left of a computer. */
-export function Shell({ children }: { children: ReactNode }) {
+interface ShellProps {
+  /** For tables and drawings: uses the whole width of a computer. */
+  wide?: boolean;
+  children: ReactNode;
+}
+
+/** The menu: at the bottom of a phone, on top on a computer. */
+export function Shell({ wide, children }: ShellProps) {
   return (
     <div className="shell">
       <nav className="menu" aria-label="Principal">
         <span className="brand">
-          <Icon name="helmet" size={30} /> Casco al Día
+          <Icon name="helmet" size={34} /> Casco al Día
         </span>
+        <NavLink to="/hoy">
+          <Icon name="home" /> Hoy
+        </NavLink>
         <NavLink to="/personal">
-          <Icon name="person" size={26} /> Personal
+          <Icon name="person" /> Personal
         </NavLink>
-        {/* On a phone, the way in is at the top of the people. */}
-        <NavLink to="/contratistas" className="wide">
-          <Icon name="document" size={26} /> Contratistas
-        </NavLink>
-        <NavLink to="/entregar" className="center">
-          <Sign tone="do" show="gloves" size={76} /> <span>Entregar equipo</span>
+        <NavLink to="/contratistas">
+          <Icon name="barrier" /> Contratistas
         </NavLink>
         <NavLink to="/ajustes">
-          <Icon name="settings" size={26} /> Ajustes
+          <Icon name="settings" /> Ajustes
         </NavLink>
       </nav>
-      <main className="page">{children}</main>
+      <main className={`page ${wide ? 'wide' : ''}`}>{children}</main>
     </div>
   );
 }

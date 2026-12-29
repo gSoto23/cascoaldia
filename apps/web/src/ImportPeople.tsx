@@ -46,7 +46,7 @@ export function ImportPeople() {
   if (state.step === 'done') {
     const { created, updated, newPositions } = state.result;
     return (
-      <Screen sign="check">
+      <Screen scene="check">
         <h1>Lista cargada</h1>
         <p>
           {count(created)} {created === 1 ? 'nueva' : 'nuevas'}
@@ -59,7 +59,7 @@ export function ImportPeople() {
               Se crearon puestos sin equipo. Elegí qué necesita cada uno.
             </p>
             <b>{newPositions.join(', ')}</b>
-            <Link className="pill blue" to="/ajustes">
+            <Link className="pill main" to="/ajustes">
               Elegir el equipo
             </Link>
           </div>
@@ -96,7 +96,7 @@ export function ImportPeople() {
           </p>
         )}
         <button
-          className="pill blue"
+          className="pill main"
           disabled={state.step === 'sending'}
           onClick={() => void load(rows)}
         >
@@ -135,7 +135,7 @@ export function ImportPeople() {
           {state.problems.length > 20 && <p>Y {state.problems.length - 20} más.</p>}
         </div>
       )}
-      <label className="pill blue upload">
+      <label className="pill main upload">
         Elegir el archivo
         <input type="file" accept=".xlsx" onChange={(event) => void open(event)} />
       </label>

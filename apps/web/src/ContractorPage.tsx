@@ -387,7 +387,7 @@ function AccessLink({ detail, reload }: SectionProps) {
             <input readOnly value={address} />
           </label>
           <button
-            className="pill blue"
+            className="pill main"
             onClick={() => {
               navigator.clipboard.writeText(address).then(
                 () => {
@@ -405,7 +405,7 @@ function AccessLink({ detail, reload }: SectionProps) {
       )}
       <p role="status">{message}</p>
       <button
-        className={address || linkExpiresOn ? 'link' : 'pill blue'}
+        className={address || linkExpiresOn ? 'link' : 'pill main'}
         onClick={() =>
           void run(async () => {
             const { token } = linkSchema.parse(await (await send(path, {})).json());

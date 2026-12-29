@@ -29,7 +29,7 @@ export function SignIn({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <Screen sign="helmet">
+    <Screen scene="worker">
       <h1>Casco al Día</h1>
       <Form
         action="Entrar"

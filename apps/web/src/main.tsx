@@ -1,6 +1,6 @@
 // First, before any definition exists.
 import './zod.js';
-import '@fontsource-variable/figtree';
+import '@fontsource-variable/familjen-grotesk';
 import './styles.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';

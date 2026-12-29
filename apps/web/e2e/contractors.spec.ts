@@ -48,7 +48,7 @@ test('una póliza vencida detiene a la gente de la empresa, y renovarla la habil
 
   await page.goto('/');
   await enterPassword(page, company.email, company.password);
-  await expect(page.getByRole('heading', { name: 'Personal' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Hoy' })).toBeVisible();
 
   await test.step('crear el puesto y la empresa', async () => {
     await page.goto('/ajustes/equipo/nuevo');
@@ -61,8 +61,7 @@ test('una póliza vencida detiene a la gente de la empresa, y renovarla la habil
     await page.getByRole('button', { name: 'Guardar' }).click();
     await expect(page.getByRole('heading', { name: 'Ajustes' })).toBeVisible();
 
-    await page.getByRole('link', { name: 'Personal' }).click();
-    await page.locator('a[href="/contratistas"]:visible').click();
+    await page.getByRole('link', { name: 'Contratistas' }).click();
     await page.getByRole('link', { name: 'Agregar' }).click();
     await page.getByLabel('Razón social').fill('Taller Inventado');
     await page.getByLabel(policy).check();
@@ -112,7 +111,7 @@ test('una póliza vencida detiene a la gente de la empresa, y renovarla la habil
     await page.getByLabel('¿Hasta cuándo vale esta revisión?').fill(nextYear);
     await expectNoOverflow(page);
     await page.getByRole('button', { name: 'Guardar la revisión' }).click();
-    await expect(page.getByText('Equipo al día')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Equipo al día' })).toBeVisible();
     await expectNoOverflow(page);
     await page.getByRole('link', { name: 'Taller Inventado' }).click();
   });
