@@ -23,6 +23,20 @@ services:
       interval: 2s
       retries: 30
 
+  # Stands in for the private bucket of AWS. Each folder of /data is a bucket.
+  files:
+    image: versity/versitygw:v1.12.0
+    command: ['--port', ':7070', '--health', '/health', 'posix', '/data']
+    environment:
+      ROOT_ACCESS_KEY: ${FILES_KEY:?}
+      ROOT_SECRET_KEY: ${FILES_SECRET:?}
+    ports: ['127.0.0.1:${FILES_PORT:?}:7070']
+    volumes: ['files:/data/casco']
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:7070/health']
+      interval: 2s
+      retries: 30
+
   prepare:
     <<: *api
     command: ['node', 'dist/db/prepare.js', '--seed']
@@ -41,12 +55,17 @@ services:
       APP_DATABASE_URL: postgres://casco_app:${DB_APP_PASSWORD}@db:5432/casco
       AUTH_DATABASE_URL: postgres://casco_auth:${DB_AUTH_PASSWORD}@db:5432/casco
       AUTH_SECRET: ${AUTH_SECRET:?}
+      FILES_BUCKET: casco
+      FILES_ENDPOINT: http://files:7070
+      FILES_KEY: ${FILES_KEY}
+      FILES_SECRET: ${FILES_SECRET}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
       MICROSOFT_CLIENT_ID: ${MICROSOFT_CLIENT_ID}
       MICROSOFT_CLIENT_SECRET: ${MICROSOFT_CLIENT_SECRET}
     depends_on:
       prepare: { condition: service_completed_successfully }
+      files: { condition: service_healthy }
     healthcheck:
       test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:3000/api/health']
       interval: 2s
@@ -63,3 +82,4 @@ services:
 
 volumes:
   db:
+  files:

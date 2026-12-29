@@ -1,17 +1,7 @@
-import {
-  bigint,
-  boolean,
-  integer,
-  pgSchema,
-  pgTable,
-  text,
-  timestamp,
-  uuid,
-} from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import { bigint, boolean, integer, pgSchema, pgTable, text, uuid } from 'drizzle-orm/pg-core';
+import { createdAt, id, time } from '../db/columns.js';
 
-const id = () => uuid().primaryKey().defaultRandom();
-const time = (name: string) => timestamp(name, { withTimezone: true });
-const createdAt = () => time('created_at').notNull().defaultNow();
 const updatedAt = () => time('updated_at').notNull().defaultNow();
 
 /** Client companies. Every other table in `public` points here through `company_id`. */
@@ -20,6 +10,13 @@ export const companies = pgTable('companies', {
   name: text().notNull(),
   createdAt: createdAt(),
 }).enableRLS();
+
+/** Filled by the database with the company of the current transaction. */
+export const companyId = () =>
+  uuid('company_id')
+    .notNull()
+    .default(sql`current_company_id()`)
+    .references(() => companies.id, { onDelete: 'cascade' });
 
 /**
  * The tables Better Auth needs. They live in their own schema because signing in happens before

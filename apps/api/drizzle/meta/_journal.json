@@ -29,6 +29,20 @@
       "when": 1798511588295,
       "tag": "0003_access_security",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798513521674,
+      "tag": "0004_people_and_equipment",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798513522165,
+      "tag": "0005_people_and_equipment_security",
+      "breakpoints": true
     }
   ]
 }

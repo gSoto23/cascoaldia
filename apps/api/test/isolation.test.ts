@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, inject, test } from 'vitest';
 
@@ -11,13 +12,58 @@ const B = 'bbbbbbbb-0000-4000-8000-000000000000';
 /** Rows for one company, in insertion order. A new table without an entry fails the suite. */
 const rows: Record<string, (company: string) => Record<string, unknown>> = {
   companies: (company) => ({ id: company, name: `Empresa ${company[0] ?? ''}` }),
-  managers: (company) => ({ company_id: company, user_id: person(company) }),
+  managers: (company) => ({ company_id: company, user_id: sameId(company) }),
+  positions: (company) => ({ company_id: company, id: sameId(company), name: 'Operario' }),
+  equipment: (company) => ({
+    company_id: company,
+    id: sameId(company),
+    name: 'Casco',
+    picture: 'helmet',
+    life_days: 365,
+    do_tip: '',
+    dont_tip: '',
+  }),
+  position_equipment: (company) => ({
+    company_id: company,
+    position_id: sameId(company),
+    equipment_id: sameId(company),
+  }),
+  people: (company) => ({
+    company_id: company,
+    id: sameId(company),
+    employee_number: '1',
+    name: 'Persona Inventada',
+    position_id: sameId(company),
+    size: 'M',
+    badge_code: company,
+  }),
+  deliveries: (company) => ({
+    company_id: company,
+    id: sameId(company),
+    person_id: sameId(company),
+    delivered_on: '2026-01-01',
+    delivered_by: 'Persona Inventada',
+    signature: 'x',
+  }),
+  delivery_items: (company) => ({
+    company_id: company,
+    delivery_id: sameId(company),
+    equipment_id: sameId(company),
+    name: 'Casco',
+    expires_on: '2027-01-01',
+  }),
+  delivery_corrections: (company) => ({
+    company_id: company,
+    delivery_id: sameId(company),
+    reason: 'Prueba',
+    corrected_by: 'Persona Inventada',
+  }),
 };
 
 const tables = Object.keys(rows);
 
-/** One invented person per company, with the same id. */
-const person = (company: string): string => company;
+/** Every row of a company uses the id of the company. */
+const sameId = (company: string): string => company;
 
 const owner = new pg.Client({ connectionString: inject('ownerUrl') });
 const app = new pg.Client({ connectionString: inject('appUrl') });
@@ -116,6 +162,35 @@ describe.each(tables)('%s', (table) => {
       code: '42501',
     });
   });
+});
+
+test('a row cannot point to something of another company', async () => {
+  // Foreign keys skip row level security, so they carry the company themselves.
+  for (const [table, column] of [
+    ['people', 'position_id'],
+    ['position_equipment', 'equipment_id'],
+    ['deliveries', 'person_id'],
+    ['delivery_items', 'equipment_id'],
+  ] as const) {
+    const fresh = randomUUID();
+    const row = { ...rows[table]?.(A), [column]: B };
+    if ('id' in row) row.id = fresh;
+    if ('badge_code' in row) Object.assign(row, { badge_code: fresh, employee_number: fresh });
+    await expect(asCompanyA(() => insert(app, table, row))).rejects.toMatchObject({
+      code: '23503',
+    });
+  }
+});
+
+test('what was signed cannot be changed or deleted', async () => {
+  for (const table of ['deliveries', 'delivery_items', 'delivery_corrections']) {
+    for (const statement of [
+      `update ${table} set company_id = company_id`,
+      `delete from ${table}`,
+    ]) {
+      await expect(asCompanyA(() => app.query(statement))).rejects.toMatchObject({ code: '42501' });
+    }
+  }
 });
 
 test('company data and access data stay apart', async () => {

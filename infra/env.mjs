@@ -13,6 +13,9 @@ const defaults = {
   DB_APP_PASSWORD: secret(),
   DB_AUTH_PASSWORD: secret(),
   AUTH_SECRET: secret(),
+  FILES_PORT: '54330',
+  FILES_KEY: secret(),
+  FILES_SECRET: secret(),
   // Password of the invented managers.
   SEED_PASSWORD: secret(),
   // Empty hides the button. How to fill them: docs/acceso.md.

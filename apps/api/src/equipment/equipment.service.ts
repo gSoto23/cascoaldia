@@ -1,0 +1,243 @@
+import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import type {
+  Catalog,
+  Delivery,
+  DeliveryInput,
+  EquipmentInput,
+  PositionInput,
+} from '@casco/schema';
+import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
+import type { Manager } from '../access/access.service.js';
+import { Database, type Transaction } from '../db/database.js';
+import { explain } from '../db/errors.js';
+import { FilesService } from '../files/files.service.js';
+import { cleanSignature } from '../files/images.js';
+import { addDays, today } from '../today.js';
+import {
+  deliveries,
+  deliveryCorrections,
+  deliveryItems,
+  equipment,
+  positionEquipment,
+  positions,
+} from './schema.js';
+
+/** Dates by person and then by equipment. */
+export type Expirations = Map<string, Map<string, string>>;
+
+@Injectable()
+export class EquipmentService {
+  constructor(
+    @Inject(Database) private readonly database: Database,
+    @Inject(FilesService) private readonly files: FilesService,
+  ) {}
+
+  catalog(companyId: string): Promise<Catalog> {
+    return this.database.withCompany(companyId, async (tx) => ({
+      equipment: await tx.select(fields).from(equipment).orderBy(equipment.name),
+      positions: await this.positions(tx),
+    }));
+  }
+
+  async positions(tx: Transaction): Promise<Catalog['positions']> {
+    const found = await tx
+      .select({ id: positions.id, name: positions.name })
+      .from(positions)
+      .orderBy(positions.name);
+    const needs = await tx.select().from(positionEquipment);
+    const byPosition = Map.groupBy(needs, (need) => need.positionId);
+    return found.map((position) => ({
+      ...position,
+      equipmentIds: (byPosition.get(position.id) ?? []).map((need) => need.equipmentId),
+    }));
+  }
+
+  /** Finds positions by name, ignoring case, and creates the ones that do not exist. */
+  async positionsByName(tx: Transaction, names: string[]) {
+    const key = (name: string) => name.toLocaleLowerCase('es');
+    const ids = new Map((await tx.select().from(positions)).map((p) => [key(p.name), p.id]));
+    const missing = [
+      ...new Map(names.filter((n) => !ids.has(key(n))).map((n) => [key(n), n])).values(),
+    ];
+    if (missing.length > 0) {
+      const added = await tx
+        .insert(positions)
+        .values(missing.map((name) => ({ name })))
+        .returning();
+      for (const position of added) ids.set(key(position.name), position.id);
+    }
+    return { created: missing, idOf: (name: string) => ids.get(key(name)) ?? '' };
+  }
+
+  async saveEquipment(companyId: string, input: EquipmentInput, id?: string): Promise<string> {
+    const [saved] = await this.database
+      .withCompany(companyId, (tx) =>
+        id
+          ? tx.update(equipment).set(input).where(eq(equipment.id, id)).returning()
+          : tx.insert(equipment).values(input).returning(),
+      )
+      .catch(explain('NAME_TAKEN'));
+    if (!saved) throw new NotFoundException();
+    return saved.id;
+  }
+
+  savePosition(
+    companyId: string,
+    { name, equipmentIds }: PositionInput,
+    id?: string,
+  ): Promise<string> {
+    return this.database
+      .withCompany(companyId, async (tx) => {
+        const [saved] = id
+          ? await tx.update(positions).set({ name }).where(eq(positions.id, id)).returning()
+          : await tx.insert(positions).values({ name }).returning();
+        if (!saved) throw new NotFoundException();
+        await this.requireEquipment(tx, equipmentIds);
+        await tx.delete(positionEquipment).where(eq(positionEquipment.positionId, saved.id));
+        if (equipmentIds.length > 0) {
+          await tx
+            .insert(positionEquipment)
+            .values(equipmentIds.map((equipmentId) => ({ positionId: saved.id, equipmentId })));
+        }
+        return saved.id;
+      })
+      .catch(explain('NAME_TAKEN'));
+  }
+
+  /** The last delivery of each thing decides, unless it was corrected. */
+  async expirations(tx: Transaction, personId?: string): Promise<Expirations> {
+    const rows = await tx
+      .select({
+        personId: deliveries.personId,
+        equipmentId: deliveryItems.equipmentId,
+        expiresOn: deliveryItems.expiresOn,
+      })
+      .from(deliveryItems)
+      .innerJoin(deliveries, eq(deliveries.id, deliveryItems.deliveryId))
+      .leftJoin(deliveryCorrections, eq(deliveryCorrections.deliveryId, deliveries.id))
+      .where(
+        and(
+          isNull(deliveryCorrections.deliveryId),
+          personId ? eq(deliveries.personId, personId) : undefined,
+        ),
+      )
+      .orderBy(deliveries.createdAt);
+    const result: Expirations = new Map();
+    for (const row of rows) {
+      const dates = result.get(row.personId) ?? new Map<string, string>();
+      result.set(row.personId, dates.set(row.equipmentId, row.expiresOn));
+    }
+    return result;
+  }
+
+  async history(tx: Transaction, personId: string): Promise<Delivery[]> {
+    const found = await tx
+      .select({
+        id: deliveries.id,
+        deliveredOn: deliveries.deliveredOn,
+        deliveredBy: deliveries.deliveredBy,
+        reason: deliveryCorrections.reason,
+        correctedBy: deliveryCorrections.correctedBy,
+      })
+      .from(deliveries)
+      .leftJoin(deliveryCorrections, eq(deliveryCorrections.deliveryId, deliveries.id))
+      .where(eq(deliveries.personId, personId))
+      .orderBy(desc(deliveries.createdAt));
+    const items = await tx
+      .select()
+      .from(deliveryItems)
+      .where(
+        inArray(
+          deliveryItems.deliveryId,
+          found.map((delivery) => delivery.id),
+        ),
+      )
+      .orderBy(deliveryItems.name);
+    return found.map(({ reason, correctedBy, ...delivery }) => ({
+      ...delivery,
+      items: items
+        .filter((item) => item.deliveryId === delivery.id)
+        .map(({ name, expiresOn }) => ({ name, expiresOn })),
+      correction: reason !== null && correctedBy !== null ? { reason, correctedBy } : null,
+    }));
+  }
+
+  async deliver(manager: Manager, input: DeliveryInput): Promise<void> {
+    const signature = await cleanSignature(Buffer.from(input.signature, 'base64'));
+    const key = `${manager.companyId}/signatures/${input.id}.png`;
+    const deliveredOn = today();
+    await this.database
+      .withCompany(manager.companyId, async (tx) => {
+        const items = await this.requireEquipment(tx, input.equipmentIds);
+        const [saved] = await tx
+          .insert(deliveries)
+          .values({
+            id: input.id,
+            personId: input.personId,
+            deliveredOn,
+            deliveredBy: manager.name,
+            signature: key,
+          })
+          .onConflictDoNothing()
+          .returning({ id: deliveries.id });
+        if (!saved) {
+          // The phone sent it again after losing the answer: the first one stands.
+          const [first] = await tx
+            .select({ personId: deliveries.personId })
+            .from(deliveries)
+            .where(eq(deliveries.id, input.id));
+          if (first?.personId !== input.personId) throw new BadRequestException();
+          return;
+        }
+        await tx.insert(deliveryItems).values(
+          items.map(({ id, name, lifeDays }) => ({
+            deliveryId: input.id,
+            equipmentId: id,
+            name,
+            expiresOn: addDays(deliveredOn, lifeDays),
+          })),
+        );
+        // Inside the transaction: without its signature, the delivery does not exist.
+        await this.files.save(key, signature, 'image/png');
+      })
+      .catch(explain('NAME_TAKEN'));
+  }
+
+  async signature(companyId: string, id: string): Promise<Buffer> {
+    const [found] = await this.database.withCompany(companyId, (tx) =>
+      tx.select({ key: deliveries.signature }).from(deliveries).where(eq(deliveries.id, id)),
+    );
+    if (!found) throw new NotFoundException();
+    return this.files.read(found.key);
+  }
+
+  async correct(manager: Manager, deliveryId: string, reason: string): Promise<void> {
+    await this.database.withCompany(manager.companyId, async (tx) => {
+      const found = await tx
+        .select({ id: deliveries.id })
+        .from(deliveries)
+        .where(eq(deliveries.id, deliveryId));
+      if (found.length === 0) throw new NotFoundException();
+      await tx
+        .insert(deliveryCorrections)
+        .values({ deliveryId, reason, correctedBy: manager.name })
+        .onConflictDoNothing();
+    });
+  }
+
+  private async requireEquipment(tx: Transaction, ids: string[]) {
+    const wanted = [...new Set(ids)];
+    const found = await tx.select().from(equipment).where(inArray(equipment.id, wanted));
+    if (found.length !== wanted.length) throw new BadRequestException();
+    return found;
+  }
+}
+
+const fields = {
+  id: equipment.id,
+  name: equipment.name,
+  picture: equipment.picture,
+  lifeDays: equipment.lifeDays,
+  doTip: equipment.doTip,
+  dontTip: equipment.dontTip,
+};
