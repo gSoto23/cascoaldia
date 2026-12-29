@@ -1,8 +1,10 @@
 import { catalogSchema, createdSchema, peopleSchema } from '@radarepp/schema';
+import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { explainError, send, useData } from './api.js';
 import { field, Form } from './Form.js';
-import { Back, Shell, Waiting } from './Shell.js';
+import { Back, FormPage, Shell, Waiting } from './Shell.js';
+import { Sign } from './signs.js';
 
 /** Adds a person, or changes one when the address has an id. */
 export function PersonForm() {
@@ -12,7 +14,12 @@ export function PersonForm() {
   const { data: list } = useData(peopleSchema, '/people');
   const person = list?.people.find((one) => one.id === id);
   const contractor = person?.kind === 'contractor';
+  const [positionId, setPosition] = useState<string>();
   const back = id ? `/personal/${id}` : '/personal';
+
+  const chosen = positionId ?? person?.position.id ?? '';
+  const position = catalog?.positions.find((one) => one.id === chosen);
+  const items = catalog?.equipment.filter(({ id }) => position?.equipmentIds.includes(id)) ?? [];
 
   if (!catalog || !list) {
     return (
@@ -24,9 +31,15 @@ export function PersonForm() {
   }
 
   return (
-    <Shell>
-      <Back to={back} />
-      <h1>{id ? 'Editar los datos' : 'Agregar a una persona'}</h1>
+    <FormPage
+      back={back}
+      title={id ? 'Editar los datos' : 'Agregar a una persona'}
+      hint={
+        contractor
+          ? 'Su empresa y sus fechas se cambian en Contratistas.'
+          : 'Al guardar vas a su expediente, para mandarle la inducción y entregarle el equipo.'
+      }
+    >
       {catalog.positions.length === 0 ? (
         <div className="part stack">
           <p>Primero hace falta al menos un puesto.</p>
@@ -62,22 +75,37 @@ export function PersonForm() {
             Nombre completo
             <input name="name" defaultValue={person?.name} minLength={3} maxLength={120} required />
           </label>
-          {!contractor && (
-            <label>
-              Número de empleado
-              <input
-                name="employeeNumber"
-                defaultValue={person?.employeeNumber ?? ''}
-                maxLength={30}
-                aria-describedby="number-help"
-                required
-              />
-              <small id="number-help">El que usa la planta. No pongás la cédula.</small>
-            </label>
-          )}
+          <div className="pair">
+            {!contractor && (
+              <label>
+                Número de empleado
+                <input
+                  name="employeeNumber"
+                  defaultValue={person?.employeeNumber ?? ''}
+                  maxLength={30}
+                  aria-describedby="number-help"
+                  required
+                />
+                <small id="number-help">El que usa la planta. No pongás la cédula.</small>
+              </label>
+            )}
+            {!contractor && (
+              <label>
+                Talla
+                <input name="size" defaultValue={person?.size ?? ''} maxLength={10} required />
+              </label>
+            )}
+          </div>
           <label>
             Puesto
-            <select name="positionId" defaultValue={person?.position.id ?? ''} required>
+            <select
+              name="positionId"
+              value={chosen}
+              onChange={(event) => {
+                setPosition(event.target.value);
+              }}
+              required
+            >
               <option value="" disabled>
                 Elegí uno
               </option>
@@ -88,14 +116,27 @@ export function PersonForm() {
               ))}
             </select>
           </label>
-          {!contractor && (
-            <label>
-              Talla
-              <input name="size" defaultValue={person?.size ?? ''} maxLength={10} required />
-            </label>
+          {position && (
+            <div className="kit" role="status">
+              {items.length > 0 ? (
+                <>
+                  <small>En ese puesto se le pide:</small>
+                  <ul>
+                    {items.map((item) => (
+                      <li key={item.id}>
+                        <Sign tone="do" show={item.picture} size={38} />
+                        {item.name}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              ) : (
+                <small className="bad">Ese puesto todavía no tiene equipo elegido.</small>
+              )}
+            </div>
           )}
         </Form>
       )}
-    </Shell>
+    </FormPage>
   );
 }

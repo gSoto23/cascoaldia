@@ -47,7 +47,12 @@ test('una encargada cierra su sesión desde el menú', async ({ page, isMobile }
   await page.goto('/');
   await enterPassword(page, company.email, company.password);
   if (isMobile) await page.getByRole('link', { name: 'Ajustes' }).click();
-  else await page.getByRole('button', { name: /^Tu cuenta/ }).click();
+  else {
+    await page.getByRole('link', { name: 'Personal' }).click();
+    await page.getByRole('link', { name: 'RadarEPP' }).click();
+    await expect(page).toHaveURL('/hoy');
+    await page.getByRole('button', { name: /^Tu cuenta/ }).click();
+  }
   await expect(page.getByText('Planta Inventada').filter({ visible: true })).toBeVisible();
   await expectNoOverflow(page);
   await page.getByRole('button', { name: 'Cerrar sesión' }).click();

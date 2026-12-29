@@ -1,6 +1,7 @@
 import type { Format } from '@radarepp/schema';
 import { useState } from 'react';
 import { download, explainError } from './api.js';
+import { Icon } from './signs.js';
 
 interface Props {
   /** Without the format, which goes at the end. */
@@ -41,7 +42,7 @@ export function Download({ path, query = '', label }: Props) {
           aria-label={`${label} en ${formats[format]}`}
           onClick={() => void take(format)}
         >
-          {formats[format]}
+          <Icon name="download" size={17} /> {formats[format]}
         </button>
       ))}
       <p role="status">{message}</p>

@@ -13,7 +13,7 @@ import { AccountSection, useAccount, Who } from './Account.js';
 import { explainError, send, useData } from './api.js';
 import { field, Form } from './Form.js';
 import { Phones } from './Phones.js';
-import { Back, Shell, Waiting } from './Shell.js';
+import { Back, FormPage, Shell, Waiting } from './Shell.js';
 import { Icon, Sign } from './signs.js';
 
 const topics = [
@@ -277,9 +277,11 @@ export function PositionForm() {
   }
   const position = catalog.positions.find((one) => one.id === id);
   return (
-    <Shell>
-      <Back to="/ajustes/puestos" />
-      <h1>{id ? 'Editar el puesto' : 'Agregar un puesto'}</h1>
+    <FormPage
+      back="/ajustes/puestos"
+      title={id ? 'Editar el puesto' : 'Agregar un puesto'}
+      hint="Lo que marqués aquí se le pide a cada persona de este puesto para dejarla pasar."
+    >
       <Form
         action="Guardar"
         onSubmit={(data) =>
@@ -290,14 +292,14 @@ export function PositionForm() {
           Nombre del puesto
           <input name="name" defaultValue={position?.name} maxLength={80} required />
         </label>
-        <fieldset>
+        <fieldset className="choices">
           <legend>¿Qué equipo necesita?</legend>
-          <ul className="list">
+          <ul>
             {catalog.equipment.map((item) => (
               <li key={item.id}>
-                <label className="line">
+                <label>
                   <Sign tone="do" show={item.picture} size={46} />
-                  <b className="grow">{item.name}</b>
+                  <b>{item.name}</b>
                   <input
                     type="checkbox"
                     name="equipment"
@@ -307,11 +309,11 @@ export function PositionForm() {
                 </label>
               </li>
             ))}
-            {catalog.equipment.length === 0 && <li className="line">Todavía no hay equipo.</li>}
+            {catalog.equipment.length === 0 && <li>Todavía no hay equipo.</li>}
           </ul>
         </fieldset>
       </Form>
-    </Shell>
+    </FormPage>
   );
 }
 
@@ -337,9 +339,11 @@ export function EquipmentForm() {
   }
   const item = catalog.equipment.find((one) => one.id === id);
   return (
-    <Shell>
-      <Back to="/ajustes/equipo" />
-      <h1>{id ? 'Editar el equipo' : 'Agregar equipo'}</h1>
+    <FormPage
+      back="/ajustes/equipo"
+      title={id ? 'Editar el equipo' : 'Agregar equipo'}
+      hint="Los consejos salen en la pantalla cuando lo entregás."
+    >
       <Form
         action="Guardar"
         onSubmit={(data) =>
@@ -404,6 +408,6 @@ export function EquipmentForm() {
           <input name="dontTip" defaultValue={item?.dontTip} maxLength={160} />
         </label>
       </Form>
-    </Shell>
+    </FormPage>
   );
 }
