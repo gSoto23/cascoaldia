@@ -8,6 +8,7 @@ import {
   primaryKey,
   text,
   unique,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 import { companyId } from '../access/schema.js';
@@ -88,6 +89,8 @@ export const contractorWorkers = pgTable(
     id: id(),
     companyId: companyId(),
     contractorId: contractorId(),
+    /** Empty only for those listed before it was asked for. */
+    idNumber: text('id_number'),
     name: text().notNull(),
     job: text().notNull(),
     personId: uuid('person_id'),
@@ -101,6 +104,9 @@ export const contractorWorkers = pgTable(
   },
   (t) => [
     index().on(t.companyId, t.contractorId),
+    uniqueIndex('contractor_workers_waiting')
+      .on(t.companyId, t.contractorId, t.idNumber)
+      .where(sql`${t.personId} is null and ${t.removedAt} is null`),
     foreignKey({
       columns: [t.companyId, t.contractorId],
       foreignColumns: [contractors.companyId, contractors.id],

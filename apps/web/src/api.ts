@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { z } from 'zod';
 
 const conflicts: Record<Conflict['code'], string> = {
-  EMPLOYEE_NUMBER_TAKEN: 'Ya hay una persona con ese número de empleado.',
+  ID_NUMBER_TAKEN: 'Ya hay una persona con esa cédula.',
   NAME_TAKEN: 'Ya existe uno con ese nombre.',
   IMAGE_REJECTED: 'No se pudo usar esa foto. Probá con otra.',
   SIGNATURE_EMPTY: 'Falta la firma.',

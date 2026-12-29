@@ -20,7 +20,7 @@ export const reportPeopleSchema = z.object({
       id: z.uuid(),
       name: z.string(),
       position: z.string(),
-      employeeNumber: z.string().nullable(),
+      idNumber: z.string().nullable(),
       active: z.boolean(),
     }),
   ),

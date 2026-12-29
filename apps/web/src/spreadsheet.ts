@@ -2,7 +2,7 @@ import { type ImportRow, importRowSchema } from '@radarepp/schema';
 import readSheets from 'read-excel-file/universal-single-thread';
 
 const columns = {
-  employeeNumber: ['numero de empleado', 'numero', 'codigo'],
+  idNumber: ['cedula', 'numero de cedula', 'identificacion', 'dimex'],
   name: ['nombre completo', 'nombre'],
   position: ['puesto'],
   size: ['talla'],
@@ -10,7 +10,7 @@ const columns = {
 type Column = keyof typeof columns;
 
 const titles: Record<Column, string> = {
-  employeeNumber: 'Número de empleado',
+  idNumber: 'Cédula',
   name: 'Nombre completo',
   position: 'Puesto',
   size: 'Talla',
@@ -51,7 +51,7 @@ export async function readPeople(file: File): Promise<{ rows: ImportRow[]; probl
       return typeof cell === 'string' || typeof cell === 'number' ? String(cell) : '';
     };
     const row = importRowSchema.safeParse({
-      employeeNumber: text('employeeNumber'),
+      idNumber: text('idNumber'),
       name: text('name'),
       position: text('position'),
       size: text('size'),
@@ -61,9 +61,9 @@ export async function readPeople(file: File): Promise<{ rows: ImportRow[]; probl
       problems.push(`Fila ${number}: revisá ${[...wrong].join(', ')}.`);
       return;
     }
-    const twin = seen.get(row.data.employeeNumber);
-    if (twin) problems.push(`Fila ${number}: repite el número de empleado de la fila ${twin}.`);
-    else seen.set(row.data.employeeNumber, number);
+    const twin = seen.get(row.data.idNumber);
+    if (twin) problems.push(`Fila ${number}: repite la cédula de la fila ${twin}.`);
+    else seen.set(row.data.idNumber, number);
     rows.push(row.data);
   });
   if (rows.length === 0 && problems.length === 0) problems.push('El archivo no tiene personas.');

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { explainError, send, useData } from './api.js';
 import { field, Form } from './Form.js';
+import { IdNumberInput } from './IdNumber.js';
 import { Back, FormPage, Shell, Waiting } from './Shell.js';
 import { Sign } from './signs.js';
 
@@ -53,7 +54,7 @@ export function PersonForm() {
           onSubmit={async (data) => {
             const input = {
               name: field(data, 'name'),
-              employeeNumber: contractor ? null : field(data, 'employeeNumber'),
+              idNumber: field(data, 'idNumber'),
               positionId: field(data, 'positionId'),
               size: contractor ? null : field(data, 'size'),
             };
@@ -76,19 +77,7 @@ export function PersonForm() {
             <input name="name" defaultValue={person?.name} minLength={3} maxLength={120} required />
           </label>
           <div className="pair">
-            {!contractor && (
-              <label>
-                Número de empleado
-                <input
-                  name="employeeNumber"
-                  defaultValue={person?.employeeNumber ?? ''}
-                  maxLength={30}
-                  aria-describedby="number-help"
-                  required
-                />
-                <small id="number-help">El que usa la planta. No pongás la cédula.</small>
-              </label>
-            )}
+            <IdNumberInput defaultValue={person?.idNumber} />
             {!contractor && (
               <label>
                 Talla

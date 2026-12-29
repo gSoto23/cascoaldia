@@ -41,7 +41,7 @@ export async function newPlant(app: NestExpressApplication, owner: pg.Client) {
     name: 'Bodega',
     equipmentIds: [helmet, gloves],
   });
-  let number = 0;
+  let number = 199_990_000;
   return {
     id,
     email,
@@ -50,7 +50,7 @@ export async function newPlant(app: NestExpressApplication, owner: pg.Client) {
     gloves,
     position,
     person: (name: string, size: string) =>
-      create('/api/people', { employeeNumber: String(++number), name, positionId: position, size }),
+      create('/api/people', { idNumber: String(++number), name, positionId: position, size }),
     async deliver(personId: string, equipmentIds: string[]) {
       const response = await browser.send('/api/deliveries', {
         id: randomUUID(),

@@ -7,6 +7,7 @@ import {
 } from '@radarepp/schema';
 import { useState } from 'react';
 import { useData } from './api.js';
+import { idNumberText } from './IdNumber.js';
 import { today as now } from './dates.js';
 import { Download } from './Download.js';
 import { plain } from './filters.js';
@@ -65,7 +66,7 @@ function OnePerson({ people }: ReportPeople) {
   const [search, setSearch] = useState('');
   const wanted = plain(search.trim());
   const found = wanted
-    ? people.filter((one) => plain(`${one.name} ${one.employeeNumber ?? ''}`).includes(wanted))
+    ? people.filter((one) => plain(`${one.name} ${idNumberText(one.idNumber)}`).includes(wanted))
     : [];
   return (
     <section className="split">
@@ -80,7 +81,7 @@ function OnePerson({ people }: ReportPeople) {
             type="search"
             aria-label="Buscar"
             autoComplete="off"
-            placeholder="Nombre o número"
+            placeholder="Nombre o cédula"
             value={search}
             onChange={(event) => {
               setSearch(event.target.value);

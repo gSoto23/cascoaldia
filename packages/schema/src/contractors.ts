@@ -1,6 +1,7 @@
 import { PAPERS, PERMIT_PROBLEMS } from '@radarepp/rules';
 import { z } from 'zod';
 import { daySchema } from './equipment.js';
+import { idNumberSchema } from './people.js';
 
 const text = (max: number) => z.string().trim().max(max);
 
@@ -59,6 +60,7 @@ export type ContractorDocument = z.infer<typeof documentSchema>;
 
 export const workerSchema = z.object({
   id: z.uuid(),
+  idNumber: z.string().nullable(),
   name: z.string(),
   job: z.string(),
   /** Without it, the person still waits for the manager. */
@@ -114,7 +116,11 @@ export type Approval = z.infer<typeof approvalSchema>;
 
 export const returnSchema = z.object({ reason: text(300).min(3) });
 
-export const workerInputSchema = z.object({ name: text(120).min(3), job: text(80).min(1) });
+export const workerInputSchema = z.object({
+  idNumber: idNumberSchema,
+  name: text(120).min(3),
+  job: text(80).min(1),
+});
 export type WorkerInput = z.infer<typeof workerInputSchema>;
 
 export const permitInputSchema = z
@@ -123,8 +129,8 @@ export const permitInputSchema = z
     endsOn: daySchema,
     areas: text(200).min(1),
     positionId: z.uuid(),
-    /** Someone who already came with another company, so their history continues. */
-    personId: z.uuid().nullable(),
+    /** Only the first time. It recognizes someone who already came, with any company. */
+    idNumber: idNumberSchema.nullable(),
   })
   .refine(({ startsOn, endsOn }) => startsOn <= endsOn);
 export type PermitInput = z.infer<typeof permitInputSchema>;

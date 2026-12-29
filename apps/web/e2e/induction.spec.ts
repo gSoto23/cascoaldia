@@ -87,7 +87,7 @@ test('una persona no pasa, hace su inducción sola en su celular, recibe su equi
     await expect(heading(page, 'Puestos')).toBeVisible();
     await page.goto('/personal/nueva');
     await page.getByLabel('Nombre completo').fill('Ana Inventada');
-    await page.getByLabel('Número de empleado').fill('1');
+    await page.getByLabel('Cédula').fill('1-9999-0001');
     await page.getByLabel('Puesto').selectOption({ label: 'Bodega' });
     await page.getByLabel('Talla').fill('M');
     await page.getByRole('button', { name: 'Guardar' }).click();

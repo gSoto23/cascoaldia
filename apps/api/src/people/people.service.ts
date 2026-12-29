@@ -1,6 +1,13 @@
-import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import type {
   CheckInput,
+  Conflict,
   ImportResult,
   ImportRow,
   People,
@@ -8,7 +15,7 @@ import type {
   PersonInput,
   ReportPeople,
 } from '@radarepp/schema';
-import { and, eq, inArray, type SQL, sql } from 'drizzle-orm';
+import { and, eq, inArray, or, type SQL, sql } from 'drizzle-orm';
 import { randomBytes, randomUUID } from 'node:crypto';
 import type { Manager } from '../access/access.service.js';
 import { Database, type Transaction } from '../db/database.js';
@@ -58,6 +65,7 @@ export class PeopleService {
     });
   }
 
+  /** Adding someone who left brings the same person back, with their history. */
   async save(companyId: string, input: PersonInput, id?: string): Promise<string> {
     const [saved] = await this.database
       .withCompany(companyId, (tx) =>
@@ -66,31 +74,47 @@ export class PeopleService {
           : tx
               .insert(people)
               .values({ ...input, badgeCode: newBadgeCode() })
+              .onConflictDoUpdate({
+                target: [people.companyId, people.idNumber],
+                set: { ...input, kind: 'plant', active: true },
+                setWhere: eq(people.active, false),
+              })
               .returning(),
       )
-      .catch(explain('EMPLOYEE_NUMBER_TAKEN'));
+      .catch(explain('ID_NUMBER_TAKEN'));
+    if (!saved && !id) throw idNumberTaken();
     if (!saved) throw new NotFoundException();
     return saved.id;
   }
 
   /**
    * For the contractors module, inside its own transaction. Creates the person, or gives the
-   * position to someone who already came. Undefined when that is not an active contractor.
+   * position to whoever has that cédula. Refuses it for someone who works for the plant.
    */
   async placeContractor(
     tx: Transaction,
-    { id, name, positionId }: { id: string | null; name: string; positionId: string },
-  ): Promise<string | undefined> {
-    const [saved] = await (id
-      ? tx
-          .update(people)
-          .set({ positionId })
-          .where(and(activePerson(id), eq(people.kind, 'contractor')))
-          .returning({ id: people.id })
-      : tx
-          .insert(people)
-          .values({ kind: 'contractor', name, positionId, badgeCode: newBadgeCode() })
-          .returning({ id: people.id }));
+    person: { idNumber: string; name: string; positionId: string },
+  ): Promise<string> {
+    const [saved] = await tx
+      .insert(people)
+      .values({ ...person, kind: 'contractor', badgeCode: newBadgeCode() })
+      .onConflictDoUpdate({
+        target: [people.companyId, people.idNumber],
+        set: { kind: 'contractor', positionId: person.positionId, active: true },
+        setWhere: or(eq(people.kind, 'contractor'), eq(people.active, false)),
+      })
+      .returning({ id: people.id });
+    if (!saved) throw idNumberTaken();
+    return saved.id;
+  }
+
+  /** Undefined when that is not an active contractor. */
+  async moveContractor(tx: Transaction, id: string, positionId: string) {
+    const [saved] = await tx
+      .update(people)
+      .set({ positionId })
+      .where(and(activePerson(id), eq(people.kind, 'contractor')))
+      .returning({ id: people.id });
     return saved?.id;
   }
 
@@ -126,11 +150,11 @@ export class PeopleService {
       const found = await tx.select().from(people).orderBy(people.name);
       const names = new Map((await this.equipment.positions(tx)).map((p) => [p.id, p.name]));
       return {
-        people: found.map(({ id, name, positionId, employeeNumber, active }) => ({
+        people: found.map(({ id, name, positionId, idNumber, active }) => ({
           id,
           name,
           position: names.get(positionId) ?? '',
-          employeeNumber,
+          idNumber,
           active,
         })),
       };
@@ -181,11 +205,12 @@ export class PeopleService {
           })),
         )
         .onConflictDoUpdate({
-          target: [people.companyId, people.employeeNumber],
+          target: [people.companyId, people.idNumber],
           set: {
             name: sql`excluded.name`,
             positionId: sql`excluded.position_id`,
             size: sql`excluded.size`,
+            kind: 'plant',
             active: true,
           },
         })
@@ -263,7 +288,7 @@ export class PeopleService {
       return {
         id: person.id,
         kind: person.kind,
-        employeeNumber: person.employeeNumber,
+        idNumber: person.idNumber,
         name: person.name,
         size: person.size,
         badgeCode: person.badgeCode,
@@ -282,5 +307,7 @@ export class PeopleService {
     return this.files.remove(Object.values(photoKeys(companyId, photoId)));
   }
 }
+
+const idNumberTaken = () => new ConflictException({ code: 'ID_NUMBER_TAKEN' } satisfies Conflict);
 
 const activePerson = (id: string) => and(eq(people.id, id), eq(people.active, true));

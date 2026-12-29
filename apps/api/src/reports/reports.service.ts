@@ -9,6 +9,7 @@ import {
   type ReportPeople,
   reasonText,
   requirementName,
+  writtenIdNumber,
 } from '@radarepp/schema';
 import { AccessService, type Manager } from '../access/access.service.js';
 import { ContractorsService } from '../contractors/contractors.service.js';
@@ -94,8 +95,8 @@ export class ReportsService {
         ['Nombre', person.name],
         ['Tipo', contractor ? 'Contratista' : 'Empleado de planta'],
         ['Puesto', person.position.name],
-        ...(person.employeeNumber
-          ? ([['Número de empleado', person.employeeNumber]] as [string, string][])
+        ...(person.idNumber
+          ? ([['Cédula', writtenIdNumber(person.idNumber)]] as [string, string][])
           : []),
         ...(person.size ? ([['Talla', person.size]] as [string, string][]) : []),
         [

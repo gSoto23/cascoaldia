@@ -1,13 +1,21 @@
-import { catalogSchema, contractorDetailSchema, peopleSchema } from '@radarepp/schema';
+import {
+  catalogSchema,
+  contractorDetailSchema,
+  idNumberSchema,
+  peopleSchema,
+} from '@radarepp/schema';
+import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { explainError, send, useData } from './api.js';
 import { field, Form } from './Form.js';
+import { IdNumberInput } from './IdNumber.js';
 import { Back, Shell, Waiting } from './Shell.js';
 
 /** Lets one person of a contractor in, between two dates. */
 export function Permit() {
   const { id = '', workerId } = useParams();
   const navigate = useNavigate();
+  const [written, setWritten] = useState<string>();
   const { data: detail, error, reload } = useData(contractorDetailSchema, `/contractors/${id}`);
   const { data: catalog } = useData(catalogSchema, '/catalog');
   const { data: list } = useData(peopleSchema, '/people');
@@ -23,8 +31,8 @@ export function Permit() {
     );
   }
 
-  const here = new Set(detail.workers.map((one) => one.personId));
-  const known = list.people.filter((one) => one.kind === 'contractor' && !here.has(one.id));
+  const typed = idNumberSchema.safeParse(written ?? worker.idNumber ?? '').data;
+  const known = typed ? list.people.find((one) => one.idNumber === typed) : undefined;
   const person = list.people.find((one) => one.id === worker.personId);
 
   return (
@@ -50,7 +58,7 @@ export function Permit() {
               endsOn: field(data, 'endsOn'),
               areas: field(data, 'areas'),
               positionId: field(data, 'positionId'),
-              personId: field(data, 'personId') || null,
+              idNumber: worker.personId ? null : field(data, 'idNumber'),
             };
             if (input.endsOn < input.startsOn) return 'La salida va después de la entrada.';
             try {
@@ -62,19 +70,17 @@ export function Permit() {
             }
           }}
         >
-          {!worker.personId && known.length > 0 && (
-            <label>
-              ¿Ya vino antes, con otra empresa?
-              <select name="personId" defaultValue="" aria-describedby="known-help">
-                <option value="">No, es la primera vez</option>
-                {known.map((one) => (
-                  <option key={one.id} value={one.id}>
-                    {one.name}
-                  </option>
-                ))}
-              </select>
-              <small id="known-help">Así conserva su carné y su historial.</small>
-            </label>
+          {!worker.personId && (
+            <>
+              <IdNumberInput defaultValue={worker.idNumber} onChange={setWritten} />
+              {known && (
+                <p role="status">
+                  {known.kind === 'contractor'
+                    ? `Ya vino antes: ${known.name}. Conserva su carné y su historial.`
+                    : `Es la cédula de ${known.name}, que trabaja en la planta.`}
+                </p>
+              )}
+            </>
           )}
           <label>
             Primer día

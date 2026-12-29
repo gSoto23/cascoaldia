@@ -104,10 +104,10 @@ const needs: Record<string, string[]> = {
 };
 
 const staff = [
-  ['101', 'Daniela Rojas Mora', 'Operario de producción', 'M'],
-  ['102', 'Luis Araya Vega', 'Montacarguista', 'XL'],
-  ['103', 'Andrés Quesada Soto', 'Mantenimiento', 'M'],
-  ['104', 'Sofía Brenes Castro', 'Bodega', 'S'],
+  ['199990101', 'Daniela Rojas Mora', 'Operario de producción', 'M'],
+  ['199990102', 'Luis Araya Vega', 'Montacarguista', 'XL'],
+  ['199990103', 'Andrés Quesada Soto', 'Mantenimiento', 'M'],
+  ['199990104', 'Sofía Brenes Castro', 'Bodega', 'S'],
 ] as const;
 
 /** Only for an empty plant, so what someone changed while trying it stays. */
@@ -141,9 +141,9 @@ async function seedPlant(db: NodePgDatabase, companyId: string): Promise<void> {
       ),
     );
   await db.insert(people).values(
-    staff.map(([employeeNumber, name, position, size]) => ({
+    staff.map(([idNumber, name, position, size]) => ({
       companyId,
-      employeeNumber,
+      idNumber,
       name,
       size,
       positionId: jobs.find((job) => job.name === position)?.id ?? '',
@@ -177,6 +177,7 @@ async function seedContractor(db: NodePgDatabase, companyId: string): Promise<vo
     .values({
       companyId,
       kind: 'contractor',
+      idNumber: '199990201',
       name: 'Esteban Vargas Cruz',
       positionId: position.id,
       badgeCode: randomBytes(16).toString('base64url'),
@@ -187,6 +188,7 @@ async function seedContractor(db: NodePgDatabase, companyId: string): Promise<vo
   await db.insert(contractorWorkers).values([
     {
       ...worker,
+      idNumber: person.idNumber,
       name: person.name,
       personId: person.id,
       startsOn: today(),
@@ -194,7 +196,7 @@ async function seedContractor(db: NodePgDatabase, companyId: string): Promise<vo
       areas: 'Taller',
       authorizedBy: 'Karla Méndez',
     },
-    { ...worker, name: 'Paola Jiménez Mora' },
+    { ...worker, idNumber: '199990202', name: 'Paola Jiménez Mora' },
   ]);
 }
 

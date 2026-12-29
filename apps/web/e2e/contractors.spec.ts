@@ -80,8 +80,12 @@ test('una póliza vencida detiene a la gente de la empresa, y renovarla la habil
     await guest.goto(address);
     await expect(guest.getByRole('heading', { name: 'Taller Inventado' })).toBeVisible();
     await sendDocument(guest, 'Subir', pdf);
-    for (const name of ['Ana Inventada', 'Beto Inventado']) {
+    for (const [name, id] of [
+      ['Ana Inventada', '1-9999-0001'],
+      ['Beto Inventado', '199990002'],
+    ] as const) {
       await guest.getByLabel('Nombre completo').fill(name);
+      await guest.getByLabel('Cédula').fill(id);
       await guest.getByLabel('¿Qué trabajo hace?').fill('Soldadura');
       await guest.getByRole('button', { name: 'Agregar a la lista' }).click();
       await expect(guest.getByText(name)).toBeVisible();
@@ -93,6 +97,7 @@ test('una póliza vencida detiene a la gente de la empresa, y renovarla la habil
     await page.reload();
     for (let i = 0; i < 2; i++) {
       await page.getByRole('link', { name: 'Autorizar' }).first().click();
+      await expect(page.getByLabel('Cédula')).toHaveValue(/^1-9999-000[12]$/);
       await page.getByLabel('Último día').fill(nextYear);
       await page.getByLabel('¿A qué áreas entra?').fill('Taller');
       await page.getByLabel('Puesto').selectOption({ label: 'Soldadura' });

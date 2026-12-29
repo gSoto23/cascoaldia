@@ -1,0 +1,2 @@
+ALTER TABLE "contractor_workers" ADD COLUMN "id_number" text;--> statement-breakpoint
+CREATE UNIQUE INDEX "contractor_workers_waiting" ON "contractor_workers" USING btree ("company_id","contractor_id","id_number") WHERE "contractor_workers"."person_id" is null and "contractor_workers"."removed_at" is null;

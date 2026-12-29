@@ -2,13 +2,21 @@ import { z } from 'zod';
 import { daySchema, deliverySchema } from './equipment.js';
 import { attemptSchema } from './induction.js';
 
-const employeeNumber = z.string().trim().min(1).max(30);
+/** A cédula has 9 digits, and a foreigner's document up to 12. Kept without dashes. */
+export const idNumberSchema = z
+  .string()
+  .transform((written) => written.replace(/[\s-]/g, '').replace(/^0(?=\d{9}$)/, ''))
+  .pipe(z.string().regex(/^[1-9]\d{8,11}$/));
+
+/** As people read a cédula: 1-9999-0101. */
+export const writtenIdNumber = (id: string) => id.replace(/^(\d)(\d{4})(\d{4})$/, '$1-$2-$3');
+
 const name = z.string().trim().min(3).max(120);
 const size = z.string().trim().min(1).max(10);
 
-/** The plant gives its own people a number and a size. Contractors have neither. */
+/** Only the plant's own people have a size: contractors bring their equipment. */
 export const personInputSchema = z.object({
-  employeeNumber: employeeNumber.nullable(),
+  idNumber: idNumberSchema,
   name,
   positionId: z.uuid(),
   size: size.nullable(),
@@ -17,7 +25,7 @@ export type PersonInput = z.infer<typeof personInputSchema>;
 
 /** One row of the spreadsheet. The position comes by name. */
 export const importRowSchema = z.object({
-  employeeNumber,
+  idNumber: idNumberSchema,
   name,
   position: z.string().trim().min(1).max(80),
   size,
@@ -26,7 +34,7 @@ export type ImportRow = z.infer<typeof importRowSchema>;
 
 export const importSchema = z
   .object({ rows: z.array(importRowSchema).min(1).max(2000) })
-  .refine(({ rows }) => new Set(rows.map((r) => r.employeeNumber)).size === rows.length);
+  .refine(({ rows }) => new Set(rows.map((r) => r.idNumber)).size === rows.length);
 
 export const importResultSchema = z.object({
   created: z.int(),
@@ -38,7 +46,8 @@ export type ImportResult = z.infer<typeof importResultSchema>;
 export const personSchema = z.object({
   id: z.uuid(),
   kind: z.enum(['plant', 'contractor']),
-  employeeNumber: z.string().nullable(),
+  /** Empty only for contractors who came before it was asked for. */
+  idNumber: z.string().nullable(),
   name: z.string(),
   size: z.string().nullable(),
   badgeCode: z.string(),
@@ -68,7 +77,7 @@ export const createdSchema = z.object({ id: z.uuid() });
 /** Refusals the screens explain. */
 export const conflictSchema = z.object({
   code: z.enum([
-    'EMPLOYEE_NUMBER_TAKEN',
+    'ID_NUMBER_TAKEN',
     'NAME_TAKEN',
     'IMAGE_REJECTED',
     'SIGNATURE_EMPTY',
