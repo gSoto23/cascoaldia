@@ -1,0 +1,44 @@
+import type { Me } from '@casco/schema';
+import { useLayoutEffect } from 'react';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router';
+import { Badges } from './Badge.js';
+import { ChoosePerson, Deliver } from './Deliver.js';
+import { ImportPeople } from './ImportPeople.js';
+import { People } from './People.js';
+import { PersonForm } from './PersonForm.js';
+import { PersonPage } from './PersonPage.js';
+import { EquipmentForm, PositionForm, Settings } from './Settings.js';
+
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+  return null;
+}
+
+/** Everything the manager sees after signing in. */
+export function Manager({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
+  return (
+    <BrowserRouter>
+      <ScrollToTop />
+      <Routes>
+        <Route path="/personal" element={<People />} />
+        <Route path="/personal/nueva" element={<PersonForm />} />
+        <Route path="/personal/carga" element={<ImportPeople />} />
+        <Route path="/personal/carnes" element={<Badges me={me} />} />
+        <Route path="/personal/:id" element={<PersonPage />} />
+        <Route path="/personal/:id/editar" element={<PersonForm />} />
+        <Route path="/personal/:id/carne" element={<Badges me={me} />} />
+        <Route path="/entregar" element={<ChoosePerson />} />
+        <Route path="/entregar/:id" element={<Deliver />} />
+        <Route path="/ajustes" element={<Settings me={me} onSignOut={onSignOut} />} />
+        <Route path="/ajustes/puestos/nuevo" element={<PositionForm />} />
+        <Route path="/ajustes/puestos/:id" element={<PositionForm />} />
+        <Route path="/ajustes/equipo/nuevo" element={<EquipmentForm />} />
+        <Route path="/ajustes/equipo/:id" element={<EquipmentForm />} />
+        <Route path="*" element={<Navigate to="/personal" replace />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}

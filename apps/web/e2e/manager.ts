@@ -1,0 +1,60 @@
+import { expect, type Page } from '@playwright/test';
+import { drizzle } from 'drizzle-orm/node-postgres';
+import { randomBytes, randomUUID } from 'node:crypto';
+import pg from 'pg';
+import { createManager } from '../../api/src/db/seed.js';
+import { totp } from '../../api/test/totp.js';
+
+/** An invented company of its own for each journey, deleted at the end. */
+export async function newCompany(name: string) {
+  const { DB_PORT = '', DB_OWNER_PASSWORD = '' } = process.env;
+  const owner = new pg.Client({
+    connectionString: `postgres://casco_owner:${DB_OWNER_PASSWORD}@127.0.0.1:${DB_PORT}/casco`,
+  });
+  await owner.connect();
+  // Repeated runs share one network address, and would add up to the sign-in limit.
+  await owner.query('delete from auth.rate_limit');
+  const companyId = randomUUID();
+  const email = `${companyId}@planta-ejemplo.test`;
+  const password = randomBytes(12).toString('hex');
+  await owner.query('insert into companies (id, name) values ($1, $2)', [companyId, name]);
+  await createManager(drizzle(owner), { name: 'Karla Méndez', email, password, companyId });
+
+  return {
+    email,
+    password,
+    async remove() {
+      await owner.query('delete from companies where id = $1', [companyId]);
+      await owner.query('delete from auth.user where email = $1', [email]);
+      await owner.end();
+    },
+  };
+}
+
+export async function enterPassword(page: Page, email: string, password: string) {
+  await page.getByLabel('Correo').fill(email);
+  await page.getByLabel('Contraseña').fill(password);
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+}
+
+/** Turns on the second step the first time, and returns the address of the codes. */
+export async function setUpSecondStep(page: Page, password: string): Promise<string> {
+  await expect(page.getByRole('heading', { name: 'Protegé tu cuenta' })).toBeVisible();
+  await page.getByLabel('Confirmá tu contraseña').fill(password);
+  await page.getByRole('button', { name: 'Empezar' }).click();
+  await expect(page.getByAltText('Código QR para tu aplicación de códigos')).toBeVisible();
+  const uri = await page.getByRole('link', { name: 'Abrir mi aplicación' }).getAttribute('href');
+  await page.getByLabel('Código de 6 números').fill(totp(uri ?? ''));
+  await page.getByRole('button', { name: 'Confirmar' }).click();
+  await expect(page.getByRole('heading', { name: 'Guardá estos códigos' })).toBeVisible();
+  await page.getByRole('button', { name: 'Ya los guardé' }).click();
+  return uri ?? '';
+}
+
+/** Nothing may push the page sideways on a phone. */
+export async function expectNoOverflow(page: Page) {
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBe(0);
+}

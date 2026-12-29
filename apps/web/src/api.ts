@@ -1,0 +1,75 @@
+import { type Conflict, conflictSchema } from '@casco/schema';
+import { useCallback, useEffect, useState } from 'react';
+import type { z } from 'zod';
+
+const conflicts: Record<Conflict['code'], string> = {
+  EMPLOYEE_NUMBER_TAKEN: 'Ya hay una persona con ese número de empleado.',
+  NAME_TAKEN: 'Ya existe uno con ese nombre.',
+  IMAGE_REJECTED: 'No se pudo usar esa foto. Probá con otra.',
+  SIGNATURE_EMPTY: 'Falta la firma.',
+};
+
+/** Its message is ready to show. */
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+export function explainError(error: unknown): string {
+  if (error instanceof ApiError) return error.message;
+  return 'No hay conexión con el servidor. Intentá de nuevo.';
+}
+
+async function call(path: string, init?: RequestInit): Promise<Response> {
+  const response = await fetch(`/api${path}`, init);
+  if (response.ok) return response;
+  // The session ended: the start of the app asks to sign in again.
+  if (response.status === 401 || response.status === 403) location.reload();
+  if (response.status === 409) {
+    const { code } = conflictSchema.parse(await response.json());
+    throw new ApiError(409, conflicts[code]);
+  }
+  throw new ApiError(
+    response.status,
+    response.status === 404 ? 'Eso ya no existe.' : 'No se pudo guardar. Revisá los datos.',
+  );
+}
+
+export async function read<T extends z.ZodType>(schema: T, path: string): Promise<z.output<T>> {
+  return schema.parse(await (await call(path)).json());
+}
+
+/** A file travels as it is, and everything else as JSON. */
+export function send(path: string, body: unknown, method = 'POST'): Promise<Response> {
+  const file = body instanceof Blob;
+  return call(path, {
+    method,
+    headers: { 'content-type': file ? body.type : 'application/json' },
+    body: file ? body : JSON.stringify(body),
+  });
+}
+
+type Loaded<T> = { data: T; error?: never } | { data?: never; error: string } | undefined;
+
+/** Reads when the screen opens, and again with `reload`. `schema` must be a constant. */
+export function useData<T extends z.ZodType>(schema: T, path: string) {
+  const [state, setState] = useState<Loaded<z.output<T>>>();
+  const reload = useCallback(
+    () =>
+      read(schema, path).then(
+        (data) => {
+          setState({ data });
+        },
+        (error: unknown) => {
+          setState({ error: explainError(error) });
+        },
+      ),
+    [schema, path],
+  );
+  useEffect(() => void reload(), [reload]);
+  return { data: state?.data, error: state?.error, reload };
+}

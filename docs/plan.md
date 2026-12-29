@@ -408,3 +408,22 @@ Se agregan al plan conforme se construye. El texto de arriba es la copia del pla
 | Cuentas de Google y Microsoft | Se unen a una persona registrada solo con correo verificado por el proveedor | Una organización de Microsoft puede escribir un correo ajeno en una cuenta suya |
 | Empresa del encargado | Una por persona, en `managers` | Es lo que pide el plan; si un cliente necesita más, se cambia la llave de la tabla |
 | `packages/rules` | Se crea en la fase 5 | Ninguna función la usa todavía |
+
+### Fase 2
+
+| Tema | Decisión | Por qué |
+| --- | --- | --- |
+| Archivos privados | Se leen solo por una ruta que revisa sesión y empresa; no hay enlaces directos | Es más estricto que el enlace de pocos minutos del plan: un enlace copiado no abre nada |
+| Almacenamiento local | versitygw, que habla el mismo idioma que los archivos de Lightsail | El código es el mismo en local y en AWS; solo cambia la dirección |
+| Entregas | La aplicación puede agregarlas, no cambiarlas ni borrarlas | La regla está en los permisos de la base. Un error se registra como corrección y la entrega deja de contar |
+| Entrega repetida | El celular elige el identificador | Si se pierde la respuesta y se envía otra vez, queda una sola |
+| Referencias entre tablas | Llevan siempre la empresa | PostgreSQL no aplica la seguridad por fila al revisar referencias |
+| Persona | Se identifica con el número de empleado, sin cédula | El sistema no la necesita. Al recargar el Excel, conserva carné e historial |
+| Excel | Se lee en el navegador y se envían solo las filas | El archivo original nunca sale de la computadora |
+| Persona que se va | Sale de la lista, se borra la foto y se anula el carné; sus entregas se conservan | La foto se guarda solo mientras la persona esté activa |
+| Vencimiento | Fecha de entrega más la vida útil de ese día | Cambiar la vida útil no altera lo que ya se firmó |
+| Calidad de la foto | La pantalla dice cómo tomarla; todavía no se revisa sola | Detectar la cara necesita la cámara de la fase 7 |
+
+Dependencias nuevas: `@aws-sdk/client-s3` guarda los archivos; `sharp` vuelve a crear cada imagen; `react-router` da una dirección a cada pantalla y hace funcionar el botón de volver; `read-excel-file` lee el Excel.
+
+La firma pesa unos 3 KB, menos que los 10 KB estimados. El peso de las fotos falta confirmarlo con fotos reales: las de prueba son de ruido.

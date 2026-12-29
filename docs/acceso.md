@@ -17,7 +17,7 @@ La primera vez, cada cuenta configura su segundo paso con una aplicación de có
 - Con contraseña, el segundo paso es obligatorio y no se puede apagar.
 - Con Google o Microsoft no se pide otro paso: lo pone esa cuenta.
 - Una cuenta externa entra solo si el correo ya está registrado y el proveedor lo da por verificado.
-- La sesión vence a las 12 horas sin uso. Se pueden cerrar las demás desde la pantalla de inicio.
+- La sesión vence a las 12 horas sin uso. Se pueden cerrar las demás desde Ajustes.
 - Límites: 10 intentos de contraseña cada 5 minutos y 20 consultas del segundo paso por minuto, por dirección de red; 10 códigos malos seguidos bloquean la cuenta 15 minutos.
 
 ## Encender Google

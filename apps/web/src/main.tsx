@@ -1,3 +1,5 @@
+// First, before any definition exists.
+import './zod.js';
 import '@fontsource-variable/figtree';
 import './styles.css';
 import { StrictMode } from 'react';

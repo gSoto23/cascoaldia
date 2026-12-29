@@ -1,0 +1,257 @@
+import { type Catalog, catalogSchema, type Me, type Picture, pictureSchema } from '@casco/schema';
+import { useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router';
+import { auth } from './access.js';
+import { explainError, send, useData } from './api.js';
+import { field, Form } from './Form.js';
+import { Back, Shell, Waiting } from './Shell.js';
+import { Sign } from './signs.js';
+
+export function Settings({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
+  const { data: catalog, error, reload } = useData(catalogSchema, '/catalog');
+
+  return (
+    <Shell>
+      <h1>Ajustes</h1>
+      {catalog ? <CatalogLists catalog={catalog} /> : <Waiting error={error} onRetry={reload} />}
+      <Account me={me} onSignOut={onSignOut} />
+    </Shell>
+  );
+}
+
+function CatalogLists({ catalog }: { catalog: Catalog }) {
+  const names = (ids: string[]) =>
+    catalog.equipment
+      .filter((item) => ids.includes(item.id))
+      .map((item) => item.name)
+      .join(', ');
+  return (
+    <>
+      <div className="row spread">
+        <h2>Puestos</h2>
+        <Link className="link" to="/ajustes/puestos/nuevo">
+          Agregar
+        </Link>
+      </div>
+      <ul className="card list">
+        {catalog.positions.map((position) => (
+          <li key={position.id}>
+            <Link className="line" to={`/ajustes/puestos/${position.id}`}>
+              <span className="grow">
+                <b>{position.name}</b>
+                {position.equipmentIds.length > 0 ? (
+                  <small>{names(position.equipmentIds)}</small>
+                ) : (
+                  <small className="bad">Sin equipo</small>
+                )}
+              </span>
+            </Link>
+          </li>
+        ))}
+        {catalog.positions.length === 0 && <li className="line">Todavía no hay puestos.</li>}
+      </ul>
+      <div className="row spread">
+        <h2>Equipo de protección</h2>
+        <Link className="link" to="/ajustes/equipo/nuevo">
+          Agregar
+        </Link>
+      </div>
+      <ul className="card list">
+        {catalog.equipment.map((item) => (
+          <li key={item.id}>
+            <Link className="line" to={`/ajustes/equipo/${item.id}`}>
+              <Sign tone="do" show={item.picture} size={46} />
+              <span className="grow">
+                <b>{item.name}</b>
+                <small>Se cambia cada {item.lifeDays} días</small>
+              </span>
+            </Link>
+          </li>
+        ))}
+        {catalog.equipment.length === 0 && <li className="line">Todavía no hay equipo.</li>}
+      </ul>
+    </>
+  );
+}
+
+function Account({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
+  const [message, setMessage] = useState('');
+
+  async function closeOthers() {
+    const { error } = await auth.revokeOtherSessions();
+    setMessage(error ? 'No se pudo. Intentá de nuevo.' : 'Listo: solo queda abierta esta sesión.');
+  }
+
+  return (
+    <>
+      <h2>Tu cuenta</h2>
+      <div className="card stack">
+        <span>
+          <b>{me.name}</b>
+          <p>{me.email}</p>
+          <p>{me.company.name}</p>
+        </span>
+        <p>¿Dejaste tu cuenta abierta en otro celular o computadora? Cerrala desde aquí.</p>
+        <button className="pill gray" onClick={() => void closeOthers()}>
+          Cerrar las otras sesiones
+        </button>
+        <p role="status">{message}</p>
+        <button className="pill" onClick={onSignOut}>
+          Salir
+        </button>
+      </div>
+    </>
+  );
+}
+
+/** Loads the catalog and opens the thing in the address, or an empty form for a new one. */
+function useEditing() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const loaded = useData(catalogSchema, '/catalog');
+  const save = async (path: string, input: unknown) => {
+    try {
+      await send(id ? `${path}/${id}` : path, input, id ? 'PUT' : 'POST');
+      await navigate('/ajustes');
+      return undefined;
+    } catch (problem) {
+      return explainError(problem);
+    }
+  };
+  return { ...loaded, id, save };
+}
+
+export function PositionForm() {
+  const { data: catalog, error, reload, id, save } = useEditing();
+  if (!catalog) {
+    return (
+      <Shell>
+        <Back to="/ajustes" />
+        <Waiting error={error} onRetry={reload} />
+      </Shell>
+    );
+  }
+  const position = catalog.positions.find((one) => one.id === id);
+  return (
+    <Shell>
+      <Back to="/ajustes" />
+      <h1>{id ? 'Editar el puesto' : 'Agregar un puesto'}</h1>
+      <Form
+        action="Guardar"
+        onSubmit={(data) =>
+          save('/positions', { name: field(data, 'name'), equipmentIds: data.getAll('equipment') })
+        }
+      >
+        <label>
+          Nombre del puesto
+          <input name="name" defaultValue={position?.name} maxLength={80} required />
+        </label>
+        <fieldset>
+          <legend>¿Qué equipo necesita?</legend>
+          <ul className="card list">
+            {catalog.equipment.map((item) => (
+              <li key={item.id}>
+                <label className="line">
+                  <Sign tone="do" show={item.picture} size={46} />
+                  <b className="grow">{item.name}</b>
+                  <input
+                    type="checkbox"
+                    name="equipment"
+                    value={item.id}
+                    defaultChecked={position?.equipmentIds.includes(item.id)}
+                  />
+                </label>
+              </li>
+            ))}
+            {catalog.equipment.length === 0 && <li className="line">Todavía no hay equipo.</li>}
+          </ul>
+        </fieldset>
+      </Form>
+    </Shell>
+  );
+}
+
+const pictureNames: Record<Picture, string> = {
+  helmet: 'Casco',
+  glasses: 'Lentes',
+  gloves: 'Guantes',
+  shoes: 'Zapatos',
+  earplugs: 'Tapones',
+  vest: 'Chaleco',
+  other: 'Otro',
+};
+
+export function EquipmentForm() {
+  const { data: catalog, error, reload, id, save } = useEditing();
+  if (!catalog) {
+    return (
+      <Shell>
+        <Back to="/ajustes" />
+        <Waiting error={error} onRetry={reload} />
+      </Shell>
+    );
+  }
+  const item = catalog.equipment.find((one) => one.id === id);
+  return (
+    <Shell>
+      <Back to="/ajustes" />
+      <h1>{id ? 'Editar el equipo' : 'Agregar equipo'}</h1>
+      <Form
+        action="Guardar"
+        onSubmit={(data) =>
+          save('/equipment', {
+            name: field(data, 'name'),
+            picture: field(data, 'picture'),
+            lifeDays: Number(field(data, 'lifeDays')),
+            doTip: field(data, 'doTip'),
+            dontTip: field(data, 'dontTip'),
+          })
+        }
+      >
+        <label>
+          Nombre
+          <input name="name" defaultValue={item?.name} maxLength={80} required />
+        </label>
+        <fieldset>
+          <legend>Dibujo</legend>
+          <div className="pictures">
+            {pictureSchema.options.map((picture) => (
+              <label key={picture}>
+                <input
+                  type="radio"
+                  name="picture"
+                  value={picture}
+                  defaultChecked={picture === (item?.picture ?? 'helmet')}
+                />
+                <Sign tone="do" show={picture} size={62} />
+                {pictureNames[picture]}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <label>
+          ¿Cada cuántos días se cambia?
+          <input
+            name="lifeDays"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={3650}
+            defaultValue={item?.lifeDays}
+            aria-describedby="life-help"
+            required
+          />
+          <small id="life-help">Las entregas ya firmadas conservan su fecha.</small>
+        </label>
+        <label>
+          Qué hacer, al entregarlo
+          <input name="doTip" defaultValue={item?.doTip} maxLength={160} />
+        </label>
+        <label>
+          Qué no hacer
+          <input name="dontTip" defaultValue={item?.dontTip} maxLength={160} />
+        </label>
+      </Form>
+    </Shell>
+  );
+}
