@@ -5,10 +5,10 @@ import {
   type EntryReason,
   type GatePerson,
   LIST_HOURS,
+  reasonText,
 } from '@casco/schema';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Photo } from '../Photo.js';
-import { reasonText } from '../reasons.js';
 import { Sign } from '../signs.js';
 import { fingerprint } from './fingerprint.js';
 import type { List } from './Gate.js';
@@ -171,7 +171,7 @@ function Verdict({ result, children }: { result: Result; children: ReactNode }) 
   const unsure = entry.reasons.some(({ code }) => code === 'not_confirmed');
   const tone = entry.passed ? 'go' : unsure ? 'warn' : 'stop';
   return (
-    <main className={`verdict ${tone}`} aria-live="assertive">
+    <main className={`decision ${tone}`} aria-live="assertive">
       <div className="answer">
         <Sign
           tone={tone}

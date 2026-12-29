@@ -15,7 +15,7 @@ export const states = {
 };
 export type State = keyof typeof states;
 
-const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+export const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 interface Input {
   people: Person[];

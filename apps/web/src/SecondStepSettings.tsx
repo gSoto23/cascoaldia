@@ -13,7 +13,9 @@ export function SecondStepSettings({ me, onChange }: { me: Me; onChange: () => v
     await navigate('/ajustes');
   };
 
-  if (!me.secondStep) return <SetUpSecondStep onDone={() => void finish()} />;
+  if (!me.secondStep) {
+    return <SetUpSecondStep back={<Back to="/ajustes" />} onDone={() => void finish()} />;
+  }
   return (
     <Shell>
       <Back to="/ajustes" />

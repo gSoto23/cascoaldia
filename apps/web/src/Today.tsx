@@ -5,6 +5,7 @@ import {
   coursesSchema,
   type Entries,
   entriesSchema,
+  ordersSchema,
   peopleSchema,
   type Permits,
   permitsSchema,
@@ -28,9 +29,10 @@ export function Today() {
   const { data: permits } = useData(permitsSchema, '/permits');
   const { data: courses } = useData(coursesSchema, '/courses');
   const { data: companies } = useData(contractorsSchema, '/contractors');
+  const { data: orders } = useData(ordersSchema, '/orders?days=30');
   const { data: log } = useData(entriesSchema, '/entries');
 
-  if (!data || !catalog || !permits || !companies || !courses || !log) {
+  if (!data || !catalog || !permits || !companies || !courses || !log || !orders) {
     return (
       <Shell wide>
         <h1>Hoy</h1>
@@ -102,8 +104,17 @@ export function Today() {
                 >
                   Por revisar
                 </Task>
+                <Task
+                  tone="do"
+                  count={orders.needs
+                    .flatMap((one) => one.sizes)
+                    .reduce((sum, one) => sum + one.needed, 0)}
+                  to="/pedidos"
+                >
+                  Por pedir
+                </Task>
                 <Task tone="stop" count={stopped} to="/contratistas">
-                  Empresas detenidas
+                  Empresas
                 </Task>
                 <Task tone="stop" count={stoppedToday(log.entries)} to="/ingresos?ver=no">
                   No pasaron hoy

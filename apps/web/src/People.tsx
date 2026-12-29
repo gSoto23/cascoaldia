@@ -77,6 +77,7 @@ function Ready({ data: { today, people }, catalog, permits }: ReadyProps) {
           {bar}
           <PeopleList people={found} today={today} catalog={catalog} permits={permits} />
           <div className="links">
+            <Link to="/pedidos">Pedidos de equipo</Link>
             <Link to="/personal/carga">Cargar desde Excel</Link>
             <Link to="/personal/carnes">Imprimir los carnés</Link>
           </div>

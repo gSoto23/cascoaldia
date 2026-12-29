@@ -4,14 +4,16 @@ import {
   permitsSchema,
   personDetailSchema,
   type Picture,
+  problemText,
 } from '@casco/schema';
 import { type ChangeEvent, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { explainError, send, useData } from './api.js';
 import { QrCode } from './Badge.js';
 import { Confirm } from './Confirm.js';
-import { problemText, needsInduction, stoppedBy } from './standing.js';
+import { needsInduction, stoppedBy } from './standing.js';
 import { written } from './dates.js';
+import { Download } from './Download.js';
 import { ExpirationSign, ExpirationText, isMissing, overall, withNames } from './expiration.js';
 import { field, Form } from './Form.js';
 import { PersonInduction } from './PersonInduction.js';
@@ -239,6 +241,16 @@ export function PersonPage() {
               ))}
             </section>
           )}
+
+          <section className="part stack">
+            <h2>Historial</h2>
+            <p>
+              {contractor
+                ? 'Inducciones, equipo revisado, autorizaciones e ingresos.'
+                : 'Inducciones, entregas con su firma e ingresos.'}
+            </p>
+            <Download path={`people/${id}`} label={`Historial de ${person.name}`} />
+          </section>
 
           <div className="links">
             <Link to={`/personal/${id}/editar`}>Editar los datos</Link>

@@ -1,30 +1,7 @@
 import { decide } from '@casco/rules';
-import {
-  type Permits,
-  type Person,
-  type Requirement,
-  type RequirementState,
-  type WorkerProblem,
-} from '@casco/schema';
+import { type Permits, type Person, requirementName, type RequirementState } from '@casco/schema';
 import type { ReactNode } from 'react';
 import { expiration, ExpirationSign, ExpirationText } from './expiration.js';
-
-export const requirementName: Record<Requirement, string> = {
-  work_risk: 'Póliza de riesgos del trabajo',
-  liability: 'Póliza de responsabilidad civil',
-  ccss: 'Patrono al día con la CCSS',
-  payroll: 'Planilla de la CCSS',
-};
-
-export const problemText: Record<WorkerProblem, string> = {
-  work_risk: 'Su empresa no tiene vigente la póliza de riesgos del trabajo.',
-  liability: 'Su empresa no tiene vigente la póliza de responsabilidad civil.',
-  ccss: 'Su empresa no ha demostrado estar al día con la CCSS.',
-  payroll: 'Su empresa no tiene vigente la planilla de la CCSS.',
-  not_on_payroll: 'No aparece en la planilla de su empresa.',
-  not_started: 'Su autorización todavía no empieza.',
-  ended: 'Su autorización terminó.',
-};
 
 /** What stops a contractor, in few words. One good permit is enough for someone with two. */
 export function stoppedBy(person: Person, permits: Permits['permits']): string | undefined {
