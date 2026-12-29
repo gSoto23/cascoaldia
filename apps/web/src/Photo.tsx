@@ -36,10 +36,21 @@ export function Photo({ person, size, full, eager }: Props) {
 
 /** Cuts and shrinks it here, so the original never leaves the phone. */
 export async function shrinkPhoto(file: File): Promise<Blob> {
+  return draw(await createImageBitmap(file), 800, 1000);
+}
+
+/** Keeps the whole sheet, large enough to read it. */
+export async function shrinkSheet(file: File): Promise<Blob> {
   const image = await createImageBitmap(file);
+  const scale = Math.min(1, 2200 / Math.max(image.width, image.height));
+  return draw(image, Math.round(image.width * scale), Math.round(image.height * scale));
+}
+
+/** Fills the canvas with the image, and cuts what does not fit. */
+function draw(image: ImageBitmap, canvasWidth: number, canvasHeight: number): Promise<Blob> {
   const canvas = document.createElement('canvas');
-  canvas.width = 800;
-  canvas.height = 1000;
+  canvas.width = canvasWidth;
+  canvas.height = canvasHeight;
   const scale = Math.max(canvas.width / image.width, canvas.height / image.height);
   const [width, height] = [image.width * scale, image.height * scale];
   canvas

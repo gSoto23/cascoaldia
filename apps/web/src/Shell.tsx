@@ -13,6 +13,10 @@ export function Shell({ children }: { children: ReactNode }) {
         <NavLink to="/personal">
           <Icon name="person" size={26} /> Personal
         </NavLink>
+        {/* On a phone, the way in is at the top of the people. */}
+        <NavLink to="/contratistas" className="wide">
+          <Icon name="document" size={26} /> Contratistas
+        </NavLink>
         <NavLink to="/entregar" className="center">
           <Sign tone="do" show="gloves" size={76} /> <span>Entregar equipo</span>
         </NavLink>

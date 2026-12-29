@@ -427,3 +427,24 @@ Se agregan al plan conforme se construye. El texto de arriba es la copia del pla
 Dependencias nuevas: `@aws-sdk/client-s3` guarda los archivos; `sharp` vuelve a crear cada imagen; `react-router` da una dirección a cada pantalla y hace funcionar el botón de volver; `read-excel-file` lee el Excel.
 
 La firma pesa unos 3 KB, menos que los 10 KB estimados. El peso de las fotos falta confirmarlo con fotos reales: las de prueba son de ruido.
+
+### Fase 3
+
+| Tema | Decisión | Por qué |
+| --- | --- | --- |
+| Requisitos | Se eligen por empresa contratista y empiezan apagados | Es lo que pide el plan: pólizas y CCSS son opcionales |
+| Documento vigente | Cuenta el aprobado que vence más tarde, hasta el final de su último día | Una renovación pendiente no habilita a nadie, y una devuelta no quita la que está vigente |
+| Fecha de vencimiento | La escribe la empresa y la confirma el encargado al aprobar | Quien aprueba es quien leyó el documento |
+| Estado de cada persona | Se calcula al consultarlo; no se guarda | Un vencimiento detiene a todos sin que nadie tenga que correr nada |
+| Enlace de la empresa | Dura 30 días, uno por empresa; crear otro apaga el anterior. Solo se guarda su huella | Si alguien ve la base, no obtiene un enlace que sirva |
+| Secreto del enlace | Va después del `#` y viaja en un encabezado | No queda en los registros del servidor ni en el historial de otros sitios |
+| Qué ve la empresa | Sus documentos, los motivos de devolución y su gente. Las áreas y la planta, no | Es lo que dice el plan sobre su acceso |
+| Lista de la empresa | Solo nombre y trabajo, sin cédula. La persona existe en la planta cuando el encargado la autoriza | Nadie de afuera agrega personas a la planta por su cuenta |
+| Cambio de empresa | Es la misma persona con otra autorización | Conserva carné e historial. Si trabaja para dos, pasa con una que esté al día |
+| Planilla | El encargado marca quiénes aparecen | El sistema no lee el PDF. A quien se autoriza después se le puede marcar en la misma planilla |
+| Equipo del contratista | El encargado lo verifica hasta una fecha, sin firma | Lo trae su empresa. La base sigue exigiendo firma en las entregas de la planta |
+| PDF de afuera | Solo se descarga, nunca se abre dentro del sistema | Un PDF ajeno puede traer contenido activo. Las fotos se vuelven a crear, como en la fase 2 |
+| Documentos revisados | La aplicación no puede borrarlos | Quedan con quién los revisó y el motivo |
+| Avisos | Se ven en pantalla desde 30 días antes, para los dos | El correo depende de AWS, que todavía no se crea |
+
+Sin dependencias nuevas.

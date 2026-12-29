@@ -2,7 +2,7 @@ import type { Picture } from '@casco/schema';
 import type { ReactNode } from 'react';
 
 /** Blue circle: something to do. Green square: go. Red octagon: stop. Yellow triangle: attention. */
-type Tone = 'do' | 'go' | 'stop' | 'warn';
+export type Tone = 'do' | 'go' | 'stop' | 'warn';
 
 const shapes: Record<Tone, ReactNode> = {
   do: (
@@ -126,6 +126,12 @@ const pictures = {
     <>
       <circle cx="50" cy="29" r="17" fill={color} />
       <path d="M16 88c1-24 14-36 34-36s33 12 34 36z" fill={color} />
+    </>
+  ),
+  document: (color: string, hole: string) => (
+    <>
+      <path d="M22 10h38l20 20v60H22z" fill={color} />
+      <path d="M36 44h30M36 58h30M36 72h18" stroke={hole} strokeWidth="5.5" strokeLinecap="round" />
     </>
   ),
   settings: (color: string, hole: string) => (
