@@ -62,6 +62,8 @@ test('una póliza vencida detiene a la gente de la empresa, y renovarla la habil
     await expect(page.getByRole('heading', { name: 'Ajustes' })).toBeVisible();
 
     await page.getByRole('link', { name: 'Contratistas' }).click();
+    // Settings also has links to add things, so wait until it is gone.
+    await expect(page.getByRole('heading', { name: 'Contratistas', level: 1 })).toBeVisible();
     await page.getByRole('link', { name: 'Agregar' }).click();
     await page.getByLabel('Razón social').fill('Taller Inventado');
     await page.getByLabel(policy).check();
