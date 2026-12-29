@@ -8,9 +8,9 @@ import { Photo } from './Photo.js';
 import { Back, Shell, Waiting } from './Shell.js';
 
 /** Holds only the random code: nothing about the person. */
-export function QrCode({ code }: { code: string }) {
+export function QrCode({ code, alt = 'Código QR del carné' }: { code: string; alt?: string }) {
   const source = useMemo(() => `data:image/svg+xml,${encodeURIComponent(renderSVG(code))}`, [code]);
-  return <img className="qr" src={source} alt="Código QR del carné" />;
+  return <img className="qr" src={source} alt={alt} />;
 }
 
 function Badge({ person, company }: { person: Person; company: string }) {

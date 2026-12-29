@@ -28,6 +28,9 @@ export function Shell({ wide, action, children }: ShellProps) {
         <NavLink to="/contratistas">
           <Icon name="barrier" /> Contratistas
         </NavLink>
+        <NavLink to="/ingresos">
+          <Icon name="document" /> Ingresos
+        </NavLink>
         <NavLink to="/ajustes">
           <Icon name="settings" /> Ajustes
         </NavLink>

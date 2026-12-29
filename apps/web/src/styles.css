@@ -356,7 +356,7 @@ body:has(.shell, .solo) {
   left: 0;
   width: 100%;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   padding-bottom: env(safe-area-inset-bottom);
   border-top: 1px solid var(--line);
   background: #fff;
@@ -1264,6 +1264,229 @@ select {
 
 .pictures label:has(:focus-visible) {
   outline: 3px solid var(--ink);
+}
+
+/* Entries, as the manager sees them */
+.log {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.log input {
+  width: auto;
+}
+
+.entries .line {
+  align-items: flex-start;
+}
+
+.entries time {
+  flex: none;
+  width: 5.2em;
+  padding-top: 5px;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.entries a {
+  color: inherit;
+}
+
+.pairing {
+  display: grid;
+  place-items: center;
+}
+
+.pairing .qr {
+  width: min(320px, 100%);
+}
+
+/* The gate: reads at two meters and under the sun */
+body:has(.gate) {
+  background: var(--ink);
+}
+
+.gate {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 16px;
+  max-width: 720px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
+  color: #fff;
+}
+
+.gate h1 {
+  font-size: 30px;
+}
+
+.gate header p {
+  font-size: 19px;
+}
+
+.gate footer {
+  display: grid;
+  gap: 8px;
+}
+
+.gate .link {
+  color: var(--lime);
+}
+
+.gate :focus-visible {
+  outline-color: #fff;
+}
+
+.camera {
+  position: relative;
+  align-self: center;
+  width: min(100%, 62dvh);
+  aspect-ratio: 1;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 28px;
+  background: #000;
+}
+
+.camera video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Where to put the badge. */
+.camera:not(.off)::after {
+  content: '';
+  position: absolute;
+  inset: 16%;
+  border: 5px solid var(--lime);
+  border-radius: 24px;
+}
+
+.camera.off {
+  display: grid;
+  align-content: center;
+  gap: 18px;
+  padding: 24px;
+}
+
+.old {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 700;
+}
+
+.old svg {
+  flex: none;
+}
+
+.verdict {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-height: 100dvh;
+}
+
+.verdict .answer {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 10px;
+  min-height: 42dvh;
+  padding: 20px;
+  color: #fff;
+}
+
+.verdict .answer svg {
+  flex: none;
+  /* The sign has the color of the background. */
+  padding: 6px;
+  border-radius: 34px;
+  background: #fff;
+}
+
+.verdict .answer h1 {
+  font-size: clamp(60px, 21vw, 130px);
+}
+
+.verdict.go .answer {
+  background: var(--green);
+}
+
+.verdict.stop .answer {
+  background: var(--red);
+}
+
+.verdict.warn .answer {
+  background: var(--yellow);
+  color: var(--ink);
+}
+
+.verdict .facts {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
+  background: #fff;
+}
+
+body:has(.verdict) {
+  background: #fff;
+}
+
+.verdict .who {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0;
+  background: none;
+}
+
+.verdict .who .photo {
+  width: 132px;
+  height: 132px;
+}
+
+.verdict h2 {
+  font-size: 30px;
+}
+
+.verdict ul {
+  display: grid;
+  gap: 6px;
+  padding: 0;
+  list-style: none;
+  color: #b3140a;
+  font-size: 21px;
+  font-weight: 700;
+}
+
+/* A phone lying down has the answer on one side. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .verdict {
+    grid-template: 1fr / 2fr 3fr;
+  }
+
+  .verdict .answer h1 {
+    font-size: 8.4vw;
+  }
+
+  .gate {
+    grid-template: auto 1fr / 1fr auto;
+    max-width: none;
+  }
+
+  .gate .camera {
+    grid-area: 1 / 2 / span 3;
+    width: 84dvh;
+  }
 }
 
 /* Badges have the size of a bank card, on the screen and on paper. */

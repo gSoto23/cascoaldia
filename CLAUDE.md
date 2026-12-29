@@ -15,6 +15,7 @@ Reglas de trabajo para Claude en este repositorio. El plan completo está en `do
 - TypeScript estricto. Código, nombres y comentarios en inglés.
 - Los controladores no tienen reglas de negocio; los servicios sí. Sin repositorios genéricos ni clases base.
 - Cada módulo es dueño de sus tablas. Los demás lo usan solo por su interfaz pública.
+- Quién pasa lo decide solo `packages/rules`, sin dependencias. Un caso nuevo va en `packages/rules/test/cases.ts`.
 - Los datos que cruzan entre web y servidor se definen una vez, con Zod, en `packages/schema`.
 
 ## Interfaz
