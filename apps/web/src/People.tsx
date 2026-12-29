@@ -28,7 +28,7 @@ export function People() {
     return <Ready data={data} catalog={catalog} permits={permits.permits} />;
   }
   return (
-    <Shell wide open>
+    <Shell wide>
       <h1>Personal</h1>
       <Waiting error={error} onRetry={reload} />
     </Shell>
@@ -45,7 +45,7 @@ function Ready({ data: { today, people }, catalog, permits }: ReadyProps) {
   const { found, state = '', bar, choose } = useFilters({ people, today, catalog, permits });
 
   return (
-    <Shell wide open>
+    <Shell wide>
       <div className="row spread">
         <h1>Personal</h1>
         <Link className="pill main small" to="/personal/nueva">
@@ -53,7 +53,7 @@ function Ready({ data: { today, people }, catalog, permits }: ReadyProps) {
         </Link>
       </div>
       {people.length === 0 ? (
-        <div className="card stack">
+        <div className="part stack">
           <p>Todavía no hay nadie. Cargá tu lista desde Excel o agregá a la primera persona.</p>
           <Link className="pill main" to="/personal/carga">
             Cargar desde Excel

@@ -53,7 +53,7 @@ export function ImportPeople() {
           {updated > 0 && ` y ${count(updated)} con datos actualizados`}.
         </p>
         {newPositions.length > 0 && (
-          <div className="card stack">
+          <div className="part stack">
             <p className="row">
               <Sign tone="warn" show="exclamation" size={40} />
               Se crearon puestos sin equipo. Elegí qué necesita cada uno.
@@ -78,7 +78,7 @@ export function ImportPeople() {
         <Back to="/personal" />
         <h1>{count(rows.length)}</h1>
         <p>Así se leyeron las primeras filas. Si están bien, cargalas.</p>
-        <ul className="card list">
+        <ul className="list">
           {rows.slice(0, 5).map((row) => (
             <li className="line" key={row.employeeNumber}>
               <span className="grow">
@@ -125,7 +125,7 @@ export function ImportPeople() {
       </p>
       <p>Si alguien ya está, se actualizan sus datos y conserva su carné y sus entregas.</p>
       {state.problems.length > 0 && (
-        <div className="card stack" role="alert">
+        <div className="part stack" role="alert">
           <b className="bad">No se cargó nada. Corregí el archivo:</b>
           <ul className="problems">
             {state.problems.slice(0, 20).map((problem) => (

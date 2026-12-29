@@ -28,7 +28,7 @@ export function PersonForm() {
       <Back to={back} />
       <h1>{id ? 'Editar los datos' : 'Agregar a una persona'}</h1>
       {catalog.positions.length === 0 ? (
-        <div className="card stack">
+        <div className="part stack">
           <p>Primero hace falta al menos un puesto.</p>
           <Link className="pill main" to="/ajustes/puestos/nuevo">
             Crear un puesto

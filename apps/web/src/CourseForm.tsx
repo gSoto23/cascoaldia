@@ -29,7 +29,7 @@ export function CourseForm() {
   const { data, error, reload } = useData(coursesSchema, '/courses');
   if (!data) {
     return (
-      <Shell open>
+      <Shell>
         <Back to="/ajustes" />
         <Waiting error={error} onRetry={reload} />
       </Shell>
@@ -131,7 +131,7 @@ function Editor({ audience, own, plant }: EditorProps) {
   });
 
   return (
-    <Shell open>
+    <Shell>
       <Back to="/ajustes" />
       <h1>{audience === 'plant' ? 'Inducción de la planta' : 'Inducción de contratistas'}</h1>
       <p className="muted">

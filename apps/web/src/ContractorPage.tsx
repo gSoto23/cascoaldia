@@ -38,33 +38,37 @@ export function ContractorPage() {
   const pending = documents.filter((document) => document.status === 'pending');
 
   return (
-    <Shell>
+    <Shell wide>
       <Back to="/contratistas" />
       <h1>{contractor.name}</h1>
       {contractor.legalId && <p className="muted">Cédula jurídica {contractor.legalId}</p>}
       {stopped && (
-        <p className="card row">
+        <p className="part row">
           <Sign tone="stop" show="cross" size={52} />
           <b className="grow">Nadie de esta empresa pasa hasta que sus documentos estén al día.</b>
         </p>
       )}
-      {pending.map((document) => (
-        <Review key={document.id} document={document} workers={workers} reload={reload} />
-      ))}
-      <Requirements detail={detail} reload={reload} />
-      <Workers detail={detail} reload={reload} />
-      <AccessLink detail={detail} reload={reload} />
-      <section className="card stack">
-        <h2>Contacto</h2>
-        <p>
-          {[contractor.contactName, contractor.contactEmail, contractor.contactPhone]
-            .filter(Boolean)
-            .join(', ') || 'Sin datos de contacto.'}
-        </p>
-        <Link className="link" to={`/contratistas/${id}/editar`}>
-          Editar la empresa y lo que se le pide
-        </Link>
-      </section>
+      <div className="sections">
+        <div>
+          {pending.map((document) => (
+            <Review key={document.id} document={document} workers={workers} reload={reload} />
+          ))}
+          <Requirements detail={detail} reload={reload} />
+          <AccessLink detail={detail} reload={reload} />
+          <section className="part stack">
+            <h2>Contacto</h2>
+            <p>
+              {[contractor.contactName, contractor.contactEmail, contractor.contactPhone]
+                .filter(Boolean)
+                .join(', ') || 'Sin datos de contacto.'}
+            </p>
+            <Link className="link" to={`/contratistas/${id}/editar`}>
+              Editar la empresa y lo que se le pide
+            </Link>
+          </section>
+        </div>
+        <Workers detail={detail} reload={reload} />
+      </div>
     </Shell>
   );
 }
@@ -92,7 +96,7 @@ function Review({ document, workers, reload }: ReviewProps) {
   };
 
   return (
-    <section className="card stack" aria-label={`Revisar: ${requirementName[kind]}`}>
+    <section className="part stack" aria-label={`Revisar: ${requirementName[kind]}`}>
       <div className="row">
         <Sign tone="do" show="document" size={56} />
         <span className="grow">
@@ -179,7 +183,8 @@ function Requirements({ detail, reload }: SectionProps) {
   const missing = workers.some((worker) => worker.problems.includes('not_on_payroll'));
 
   return (
-    <section className="card list" aria-label="Documentos">
+    <section className="list" aria-label="Documentos">
+      <h2>Documentos</h2>
       {requirements.map((requirement) => {
         const { kind, state, expiresOn } = requirement;
         const current = documents.find(
@@ -253,7 +258,7 @@ function Workers({ detail, reload }: SectionProps) {
   const [removing, setRemoving] = useState<Worker>();
   const [message, setMessage] = useState('');
   return (
-    <section className="card stack" aria-label="Su gente">
+    <section className="stack" aria-label="Su gente">
       <h2>Su gente</h2>
       <div className="entries">
         {workers.map((worker) => (
@@ -357,7 +362,7 @@ export function WorkerForm({ path, onSaved }: { path: string; onSaved: () => Pro
 
 function AccessLink({ detail, reload }: SectionProps) {
   return (
-    <section className="card stack" aria-label="Enlace para la empresa">
+    <section className="part stack" aria-label="Enlace para la empresa">
       <h2>Enlace para la empresa</h2>
       <ShareLink
         path={`/contractors/${detail.contractor.id}/link`}

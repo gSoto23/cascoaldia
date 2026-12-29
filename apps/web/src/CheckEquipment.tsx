@@ -48,7 +48,7 @@ export function CheckEquipment() {
           }
         }}
       >
-        <ul className="card list">
+        <ul className="list">
           {withNames(person, catalog).map((item) => (
             <li key={item.id}>
               <label className="line">

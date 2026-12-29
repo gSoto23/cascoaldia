@@ -35,7 +35,7 @@ export function Permit() {
         {worker.job}, {detail.contractor.name}
       </p>
       {catalog.positions.length === 0 ? (
-        <div className="card stack">
+        <div className="part stack">
           <p>Primero hace falta al menos un puesto, para saber qué equipo necesita.</p>
           <Link className="pill main" to="/ajustes/puestos/nuevo">
             Crear un puesto

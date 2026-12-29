@@ -23,7 +23,7 @@ export function PersonInduction({ detail, reload }: Props) {
   const path = `/people/${person.id}/induction-link`;
 
   return (
-    <section className="card stack" aria-label="Inducción">
+    <section className="part stack" aria-label="Inducción">
       <div className="row">
         <ExpirationSign expiresOn={expiresOn} today={today} size={40} missing="Sin hacer" />
         <span className="grow">
@@ -92,7 +92,7 @@ export function AttemptPage() {
   } = useData(attemptDetailSchema, `/induction-attempts/${id}`);
   if (!attempt) {
     return (
-      <Shell open>
+      <Shell>
         <Back to="/personal" />
         <Waiting error={error} onRetry={reload} />
       </Shell>
@@ -100,7 +100,7 @@ export function AttemptPage() {
   }
   const { person, correction, questions } = attempt;
   return (
-    <Shell open>
+    <Shell>
       <Back to={`/personal/${person.id}`} />
       <h1>{result(attempt)}</h1>
       <p className="muted">

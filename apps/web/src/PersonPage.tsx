@@ -137,7 +137,7 @@ export function PersonPage() {
           </ul>
         </div>
         <div className="details">
-          <section className="card stack">
+          <section className="part stack">
             <div className="row verdict">
               <Sign {...verdict.sign} size={52} />
               <h2>{verdict.text}</h2>
@@ -160,7 +160,7 @@ export function PersonPage() {
           <PersonInduction detail={data} reload={reload} />
 
           {contractor && (
-            <section className="card stack">
+            <section className="part stack">
               <h2>Autorización</h2>
               {permits.map((permit) => (
                 <div key={permit.contractor.id}>
@@ -181,7 +181,7 @@ export function PersonPage() {
             </section>
           )}
 
-          <section className="card row">
+          <section className="part row">
             <Photo person={person} size={104} full eager />
             <span className="grow stack">
               <label className="pill gray small upload">
@@ -195,7 +195,7 @@ export function PersonPage() {
             </span>
           </section>
 
-          <section className="card row">
+          <section className="part row">
             <QrCode code={person.badgeCode} />
             <span className="grow">
               <b>Carné</b>
@@ -227,7 +227,7 @@ export function PersonPage() {
           )}
 
           {deliveries.length > 0 && (
-            <section className="card stack">
+            <section className="part stack">
               <h2>{contractor ? 'Equipo revisado' : 'Entregas firmadas'}</h2>
               {deliveries.map((delivery) => (
                 <SignedDelivery

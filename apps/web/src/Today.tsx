@@ -29,7 +29,7 @@ export function Today() {
 
   if (!data || !catalog || !permits || !companies || !courses) {
     return (
-      <Shell wide open>
+      <Shell wide>
         <h1>Hoy</h1>
         <Waiting error={error} onRetry={reload} />
       </Shell>
@@ -50,7 +50,7 @@ export function Today() {
   );
 
   return (
-    <Shell wide open action={people.length > 0 && deliver}>
+    <Shell wide action={people.length > 0 && deliver}>
       <header className="hero">
         <p>{writtenLong(today)}</p>
         {people.length > 0 ? (

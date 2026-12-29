@@ -214,11 +214,19 @@ textarea {
   background: #fff;
 }
 
-.card b {
+/* A piece of a screen, apart from the others by a line. */
+.part {
+  padding: 20px 0;
+  border-top: 1px solid var(--line);
+}
+
+.card b,
+.part b {
   font-size: 19px;
 }
 
-.card p {
+.card p,
+.part p {
   color: var(--gray);
   overflow-wrap: anywhere;
 }
@@ -319,7 +327,17 @@ a.link {
   text-decoration: none;
 }
 
-/* The signed-in frame */
+/* The signed-in frame, and what a company sees: white, with lines instead of boxes. */
+body:has(.shell, .solo) {
+  background: #fff;
+}
+
+.shell .card,
+.solo .card,
+.shell .round {
+  background: var(--background);
+}
+
 .page {
   display: grid;
   gap: 16px;
@@ -625,7 +643,7 @@ textarea {
   resize: vertical;
 }
 
-.open .pictures label:has(:checked) {
+.pictures label:has(:checked) {
   background: var(--background);
 }
 
@@ -634,16 +652,6 @@ textarea {
   gap: 8px;
   padding: 16px 0;
   border-top: 1px solid var(--line);
-}
-
-/* Screens with lines instead of cards */
-body:has(.open) {
-  background: #fff;
-}
-
-.open .search,
-.open .chips button:not([aria-pressed='true']) {
-  background: var(--background);
 }
 
 /* Today */
@@ -725,10 +733,14 @@ body:has(.open) {
   min-width: 0;
 }
 
+/* Always one line. A phone slides it, up to the border of the screen. */
 .tasks div {
   display: flex;
-  flex-wrap: wrap;
   gap: 8px;
+  margin: 0 -16px;
+  padding: 4px 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
 .task {
@@ -761,7 +773,7 @@ body:has(.open) {
   color: #fff;
 }
 
-/* Settings */
+/* Settings, and other screens with two columns on a computer */
 .sections {
   display: grid;
   gap: 34px;
@@ -775,11 +787,13 @@ body:has(.open) {
   margin-top: 14px;
 }
 
-.open .list {
+.list {
   padding: 0;
+  list-style: none;
 }
 
-.open .list li {
+.list li,
+.list .entry {
   border-top: 1px solid var(--line);
 }
 
@@ -797,15 +811,6 @@ body:has(.open) {
 /* Lists */
 .computer-only {
   display: none;
-}
-
-.list {
-  padding: 2px 18px;
-  list-style: none;
-}
-
-.list li + li {
-  border-top: 1px solid var(--line);
 }
 
 .line {
@@ -945,7 +950,7 @@ body:has(.open) {
   gap: 10px;
   height: 54px;
   border-radius: 18px;
-  background: #fff;
+  background: var(--background);
   padding: 0 18px;
 }
 
@@ -1010,7 +1015,7 @@ select {
   padding: 0 15px;
   border: 0;
   border-radius: 14px;
-  background: #fff;
+  background: var(--background);
   color: inherit;
   font: inherit;
   font-size: 16px;
@@ -1051,6 +1056,18 @@ select {
   align-content: start;
 }
 
+.details {
+  gap: 0;
+}
+
+.details > .part:first-child {
+  border-top: 0;
+}
+
+.details > .card {
+  margin-bottom: 20px;
+}
+
 .stage {
   position: relative;
   display: grid;
@@ -1058,7 +1075,7 @@ select {
   min-height: 440px;
   margin: 0 -16px;
   overflow: hidden;
-  background: linear-gradient(transparent 82%, #cfd7d4 82%);
+  background: linear-gradient(var(--background) 82%, #cfd7d4 82%);
 }
 
 .stage .worker {
@@ -1242,7 +1259,6 @@ select {
 }
 
 .pictures label:has(:checked) {
-  background: #fff;
   outline: 3px solid var(--ink);
 }
 
@@ -1549,13 +1565,9 @@ select {
     padding-top: 8px;
   }
 
-  /* Always one line. If the numbers grow a lot, it slides. */
   .tasks div {
-    flex-wrap: nowrap;
     margin: 0 -4px;
     padding: 4px;
-    overflow-x: auto;
-    scrollbar-width: none;
   }
 
   .task {
@@ -1658,15 +1670,20 @@ select {
 
   .person {
     grid-template-columns: 1fr 1fr;
+    gap: 48px;
+  }
+
+  .details > .part:first-child {
+    padding-top: 0;
   }
 
   .stage {
     position: sticky;
     top: 18px;
     height: min(720px, calc(100dvh - 180px));
-    margin: 0;
-    border-radius: 32px;
-    background: linear-gradient(#d2dbd7 82%, #bfcac5 82%);
+    /* Up to the border of the window. */
+    margin: 0 0 0 calc(-1 * max(40px, 50vw - 620px));
+    background: linear-gradient(var(--background) 82%, #cfd7d4 82%);
   }
 
   .stage .worker {

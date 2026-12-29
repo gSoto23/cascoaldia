@@ -18,7 +18,7 @@ export function Settings({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
   const { data: catalog, error, reload } = useData(catalogSchema, '/catalog');
 
   return (
-    <Shell wide open>
+    <Shell wide>
       <h1>Ajustes</h1>
       <div className="sections">
         {catalog ? <CatalogLists catalog={catalog} /> : <Waiting error={error} onRetry={reload} />}
@@ -204,7 +204,7 @@ export function PositionForm() {
   const { data: catalog, error, reload, id, save } = useEditing();
   if (!catalog) {
     return (
-      <Shell open>
+      <Shell>
         <Back to="/ajustes" />
         <Waiting error={error} onRetry={reload} />
       </Shell>
@@ -212,7 +212,7 @@ export function PositionForm() {
   }
   const position = catalog.positions.find((one) => one.id === id);
   return (
-    <Shell open>
+    <Shell>
       <Back to="/ajustes" />
       <h1>{id ? 'Editar el puesto' : 'Agregar un puesto'}</h1>
       <Form
@@ -264,7 +264,7 @@ export function EquipmentForm() {
   const { data: catalog, error, reload, id, save } = useEditing();
   if (!catalog) {
     return (
-      <Shell open>
+      <Shell>
         <Back to="/ajustes" />
         <Waiting error={error} onRetry={reload} />
       </Shell>
@@ -272,7 +272,7 @@ export function EquipmentForm() {
   }
   const item = catalog.equipment.find((one) => one.id === id);
   return (
-    <Shell open>
+    <Shell>
       <Back to="/ajustes" />
       <h1>{id ? 'Editar el equipo' : 'Agregar equipo'}</h1>
       <Form

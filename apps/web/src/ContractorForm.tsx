@@ -80,7 +80,7 @@ function Fields({ id, contractor }: { id?: string; contractor?: ContractorInput 
         </label>
         <fieldset>
           <legend>¿Qué le pedís para dejar pasar a su gente?</legend>
-          <ul className="card list">
+          <ul className="list">
             {REQUIREMENTS.map((kind) => (
               <li key={kind}>
                 <label className="line">
