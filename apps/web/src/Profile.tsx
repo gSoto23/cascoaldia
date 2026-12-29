@@ -1,0 +1,451 @@
+import {
+  invitedSchema,
+  phoneTokenSchema,
+  type Profile as Data,
+  profileSchema,
+  TERMS_VERSION,
+  writtenPhone,
+} from '@radarepp/schema';
+import { type ChangeEvent, type ReactNode, useEffect, useState } from 'react';
+import { ApiError, explainError, send, useData } from './api.js';
+import { QrCode } from './Badge.js';
+import { Course } from './Course.js';
+import { expiration, ExpirationSign, ExpirationText } from './expiration.js';
+import { EmergencyInputs, emergencyOf } from './EmergencyInputs.js';
+import { field, Form } from './Form.js';
+import { IdNumberInput } from './IdNumber.js';
+import { Logo, Mark } from './Logo.js';
+import { initials, shrinkPhoto } from './Photo.js';
+import {
+  currentPlant,
+  endLoan,
+  forgetToken,
+  keepPlant,
+  keepToken,
+  lentFrom,
+  plantOf,
+  profileToken,
+} from './profile-token.js';
+import { Screen } from './signs.js';
+import { Terms } from './Terms.js';
+
+/** All a worker sees. The first time it opens with a link, and then with their cédula and PIN. */
+export function Profile() {
+  const [link, setLink] = useState(() => location.hash.slice(1));
+  const [entered, setEntered] = useState(() => profileToken() !== '');
+  const [note, setNote] = useState('');
+
+  /** The link served its purpose: the address stays without it, ready to be kept. */
+  function closeLink() {
+    keepPlant(plantOf(link));
+    history.replaceState(null, '', `/perfil?planta=${plantOf(link)}`);
+    setLink('');
+  }
+  function enter(token: string) {
+    keepToken(token);
+    setNote('');
+    setEntered(true);
+  }
+
+  if (link) {
+    return (
+      <NewPin
+        onDone={(token) => {
+          closeLink();
+          enter(token);
+        }}
+        onUsed={() => {
+          closeLink();
+          setNote(
+            'Ese enlace ya se usó o venció. Si ya tenés PIN, entrá con él. Si no, pedí otro.',
+          );
+        }}
+      />
+    );
+  }
+  if (!entered) return <SignIn note={note} onDone={enter} />;
+  return (
+    <Own
+      onSignOut={(why) => {
+        forgetToken();
+        setNote(why);
+        setEntered(false);
+      }}
+    />
+  );
+}
+
+/** Small and centered: these are for a phone. */
+function Page({ children }: { children: ReactNode }) {
+  return (
+    <main className="profile">
+      <header className="row">
+        <Logo />
+        {lentFrom() && (
+          <a className="pill gray small" href={lentFrom() ?? ''} onClick={endLoan}>
+            Volver al expediente
+          </a>
+        )}
+      </header>
+      {children}
+    </main>
+  );
+}
+
+function PinInput({ name, label, isNew }: { name: string; label: string; isNew?: boolean }) {
+  return (
+    <label>
+      {label}
+      <input
+        className="pin"
+        name={name}
+        type="password"
+        inputMode="numeric"
+        pattern="[0-9]{4}"
+        title="Son 4 números"
+        maxLength={4}
+        autoComplete={isNew ? 'new-password' : 'current-password'}
+        required
+      />
+    </label>
+  );
+}
+
+function NewPin({ onDone, onUsed }: { onDone: (token: string) => void; onUsed: () => void }) {
+  const { data, error, status, reload } = useData(invitedSchema, '/worker-access');
+  const used = status === 401;
+  useEffect(() => {
+    if (used) onUsed();
+  }, [used, onUsed]);
+
+  if (error) return used ? null : <Failed error={error} onRetry={reload} />;
+  if (!data) return null;
+  return (
+    <Page>
+      <h1>Hola, {data.name.split(' ')[0]}</h1>
+      <p className="big">
+        Creá un PIN de 4 números para entrar a tu perfil de {data.plant}. Si ya tenías uno, este lo
+        cambia.
+      </p>
+      <Form
+        action="Crear mi PIN"
+        onSubmit={async (form) => {
+          const pin = field(form, 'pin');
+          if (pin !== field(form, 'again')) return 'Los dos PIN no son iguales.';
+          try {
+            const response = await send('/worker-access/pin', { pin });
+            onDone(phoneTokenSchema.parse(await response.json()).token);
+            return undefined;
+          } catch (problem) {
+            return explainError(problem);
+          }
+        }}
+      >
+        <PinInput name="pin" label="PIN nuevo" isNew />
+        <PinInput name="again" label="Repetilo" isNew />
+      </Form>
+      <p className="muted">
+        No le digás tu PIN a nadie. ¿No sos {data.name}? Avisale a la persona encargada.
+      </p>
+    </Page>
+  );
+}
+
+function SignIn({ note, onDone }: { note: string; onDone: (token: string) => void }) {
+  const plant = currentPlant();
+  if (!plant) {
+    return (
+      <Screen scene="lock">
+        <h1>Falta saber cuál es tu planta</h1>
+        <p className="big">Abrí el enlace o escaneá el código que te dio la persona encargada.</p>
+      </Screen>
+    );
+  }
+  return (
+    <Page>
+      <h1>Tu perfil</h1>
+      {note && (
+        <p className="big" role="status">
+          {note}
+        </p>
+      )}
+      <Form
+        action="Entrar"
+        onSubmit={async (form) => {
+          try {
+            const input = { plant, idNumber: field(form, 'idNumber'), pin: field(form, 'pin') };
+            const response = await send('/profile/sign-in', input);
+            onDone(phoneTokenSchema.parse(await response.json()).token);
+            return undefined;
+          } catch (problem) {
+            return problem instanceof ApiError && problem.status === 401
+              ? 'La cédula o el PIN no coinciden. Después de 5 intentos hay que pedir un enlace nuevo.'
+              : explainError(problem);
+          }
+        }}
+      >
+        <IdNumberInput />
+        <PinInput name="pin" label="PIN" />
+      </Form>
+      <p className="muted">
+        ¿Es la primera vez, o se te olvidó el PIN? Pedile un enlace a la persona encargada.
+      </p>
+    </Page>
+  );
+}
+
+function Failed({ error, onRetry }: { error: string; onRetry: () => Promise<void> }) {
+  return (
+    <Screen scene="warning">
+      <h1>No se pudo abrir</h1>
+      <p>{error}</p>
+      <button className="pill" onClick={() => void onRetry()}>
+        Intentar de nuevo
+      </button>
+    </Screen>
+  );
+}
+
+function Own({ onSignOut }: { onSignOut: (why: string) => void }) {
+  const { data, error, status, reload } = useData(profileSchema, '/profile');
+  const [taking, setTaking] = useState(false);
+  const [changing, setChanging] = useState(false);
+  const ended = status === 401;
+  useEffect(() => {
+    if (ended) onSignOut('Entrá otra vez con tu cédula y tu PIN.');
+  }, [ended, onSignOut]);
+
+  if (error) return ended ? null : <Failed error={error} onRetry={reload} />;
+  if (!data) return null;
+  const { plant, name, own } = data;
+
+  if (!own) {
+    return (
+      <Page>
+        <h1>Antes de empezar</h1>
+        <Terms plant={plant} />
+        <Form
+          action="Entrar a mi perfil"
+          onSubmit={async () => {
+            try {
+              await send('/profile/terms', { version: TERMS_VERSION });
+              await reload();
+              return undefined;
+            } catch (problem) {
+              return explainError(problem);
+            }
+          }}
+        >
+          <label className="accept">
+            <input type="checkbox" required />
+            <span>Leí y acepto los términos y condiciones.</span>
+          </label>
+        </Form>
+      </Page>
+    );
+  }
+
+  const saveEmergency = async (form: FormData) => {
+    const emergency = emergencyOf(form);
+    if (typeof emergency === 'string') return emergency;
+    try {
+      await send('/profile/emergency', emergency, 'PUT');
+      await reload();
+      setChanging(false);
+      return undefined;
+    } catch (problem) {
+      return explainError(problem);
+    }
+  };
+  if (!own.emergency) {
+    return (
+      <Page>
+        <h1>¿A quién llamamos si te pasa algo?</h1>
+        <p className="big">Lo ve solo la persona encargada, y lo podés cambiar después.</p>
+        <Form action="Guardar" onSubmit={saveEmergency}>
+          <EmergencyInputs emergency={null} required />
+        </Form>
+      </Page>
+    );
+  }
+
+  const { today, course, expiresOn } = own;
+  if (taking && course) {
+    return (
+      <Course
+        course={course}
+        onClose={() => {
+          setTaking(false);
+          void reload();
+        }}
+      />
+    );
+  }
+
+  return (
+    <Page>
+      <article className="pass" aria-label="Tu carné">
+        <header>
+          <Mark />
+          <b>{plant}</b>
+        </header>
+        <div className="row">
+          <OwnPhoto name={name} photoId={own.photoId} />
+          <span className="grow">
+            <h1>{name}</h1>
+            <small>
+              {own.position}
+              {own.kind === 'contractor' && ', contratista'}
+            </small>
+          </span>
+        </div>
+        <QrCode code={own.badgeCode} />
+        <p>Mostrale este código al guarda.</p>
+      </article>
+
+      <section className="part stack">
+        <h2>Tus cursos</h2>
+        <div className="row">
+          <ExpirationSign expiresOn={expiresOn} today={today} size={40} missing="Sin hacer" />
+          <span className="grow">
+            <b>Inducción</b>
+            <ExpirationText expiresOn={expiresOn} today={today} missing="Sin hacer" />
+          </span>
+        </div>
+        {expiration(expiresOn, today) !== 'good' &&
+          (course ? (
+            <button
+              className="pill main"
+              onClick={() => {
+                setTaking(true);
+              }}
+            >
+              Hacer la inducción
+            </button>
+          ) : (
+            <p>{plant} todavía no la ha publicado. Avisale a la persona encargada.</p>
+          ))}
+      </section>
+
+      <PhotoSection photo={own.photo} onChange={reload} />
+
+      <section className="part stack">
+        {changing ? (
+          <Form action="Guardar" onSubmit={saveEmergency}>
+            <EmergencyInputs emergency={own.emergency} required />
+          </Form>
+        ) : (
+          <>
+            <h2>Contacto de emergencia</h2>
+            <p>
+              {own.emergency.name}, {writtenPhone(own.emergency.phone)}
+            </p>
+            <button
+              className="link"
+              onClick={() => {
+                setChanging(true);
+              }}
+            >
+              Cambiarlo
+            </button>
+          </>
+        )}
+      </section>
+
+      <section className="part">
+        <button
+          className="link"
+          onClick={() => {
+            send('/profile', undefined, 'DELETE').then(
+              () => {
+                onSignOut('');
+              },
+              () => {
+                onSignOut('');
+              },
+            );
+          }}
+        >
+          Salir de mi perfil en este celular
+        </button>
+      </section>
+    </Page>
+  );
+}
+
+/** An image cannot carry the token of the phone, so it is brought first. */
+function OwnPhoto({ name, photoId }: { name: string; photoId: string | null }) {
+  const [source, setSource] = useState('');
+  useEffect(() => {
+    if (!photoId) return undefined;
+    let address = '';
+    let closed = false;
+    fetchPhoto().then(
+      (blob) => {
+        if (closed) return;
+        address = URL.createObjectURL(blob);
+        setSource(address);
+      },
+      // The initials stay.
+      () => undefined,
+    );
+    return () => {
+      closed = true;
+      URL.revokeObjectURL(address);
+    };
+  }, [photoId]);
+  const style = { width: 96, height: 96, fontSize: 36 };
+  return photoId && source ? (
+    <img className="photo" style={style} src={source} alt="Tu foto" />
+  ) : (
+    <span className="photo" style={style} aria-hidden="true">
+      {initials(name)}
+    </span>
+  );
+}
+
+const fetchPhoto = async () => (await send('/profile/photo', undefined, 'GET')).blob();
+
+type Photo = NonNullable<Data['own']>['photo'];
+
+const photoText: Record<Photo, string> = {
+  none: 'Todavía no tenés. Tomala de frente, con buena luz, sin casco ni lentes oscuros.',
+  waiting: 'Ya la mandaste. Falta que la persona encargada la apruebe.',
+  refused: 'La última no sirvió. Tomala de frente, con buena luz, sin casco ni lentes oscuros.',
+  approved: 'Es la que ve el guarda. Si mandás otra, primero la aprueba la persona encargada.',
+};
+
+function PhotoSection({ photo, onChange }: { photo: Photo; onChange: () => Promise<void> }) {
+  const [message, setMessage] = useState('');
+
+  async function change(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    setMessage('Mandando la foto…');
+    try {
+      const small = await shrinkPhoto(file).catch(() => undefined);
+      if (!small) {
+        setMessage('No se pudo abrir esa foto. Probá con otra.');
+        return;
+      }
+      await send('/profile/photo', small, 'PUT');
+      setMessage('');
+      await onChange();
+    } catch (problem) {
+      setMessage(explainError(problem));
+    }
+  }
+
+  return (
+    <section className="part stack">
+      <h2>Tu foto</h2>
+      <p>{photoText[photo]}</p>
+      <label className="pill gray upload">
+        {photo === 'none' ? 'Agregar mi foto' : 'Mandar otra foto'}
+        <input type="file" accept="image/*" onChange={(event) => void change(event)} />
+      </label>
+      <p role="status">{message}</p>
+    </section>
+  );
+}

@@ -51,7 +51,13 @@ async function newPlant() {
   const position = await create('/api/positions', { name: 'Bodega', equipmentIds: [helmet] });
   let number = 199_990_000;
   const addPerson = (name: string) =>
-    create('/api/people', { idNumber: String(++number), name, positionId: position, size: 'M' });
+    create('/api/people', {
+      idNumber: String(++number),
+      name,
+      positionId: position,
+      size: 'M',
+      emergency: null,
+    });
   const [ana, beto] = [await addPerson('Ana Uno'), await addPerson('Beto Dos')];
 
   const pair = async (name = 'Portería principal') =>

@@ -1,7 +1,6 @@
 import { Inject, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import type { AttemptDetail, ExamInput, ExamResult, WorkerAccess } from '@radarepp/schema';
 import { and, eq, gt } from 'drizzle-orm';
-import { AccessService } from '../access/access.service.js';
 import { Database, type Transaction } from '../db/database.js';
 import { newToken, readToken } from '../link-token.js';
 import { PeopleService } from '../people/people.service.js';
@@ -17,14 +16,13 @@ export interface WorkerHolder {
   personId: string;
 }
 
-/** The personal link: what a person does without an account. */
+/** The personal link, and what a person learns and answers. */
 @Injectable()
 export class WorkerService {
   constructor(
     @Inject(Database) private readonly database: Database,
     @Inject(PeopleService) private readonly people: PeopleService,
     @Inject(InductionService) private readonly induction: InductionService,
-    @Inject(AccessService) private readonly access: AccessService,
   ) {}
 
   /** A new link replaces the previous one, which stops working. */
@@ -42,9 +40,7 @@ export class WorkerService {
   }
 
   async removeLink(companyId: string, personId: string): Promise<void> {
-    await this.database.withCompany(companyId, (tx) =>
-      tx.delete(inductionLinks).where(eq(inductionLinks.personId, personId)),
-    );
+    await this.database.withCompany(companyId, (tx) => this.induction.removeLink(tx, personId));
   }
 
   async openLink(token: string): Promise<WorkerHolder> {
@@ -63,34 +59,38 @@ export class WorkerService {
     return { companyId, personId: link.personId };
   }
 
+  /** Inside the transaction that saves the PIN: of two at once, only one finds it. */
+  async useLink(tx: Transaction, personId: string): Promise<boolean> {
+    const used = await tx
+      .delete(inductionLinks)
+      .where(eq(inductionLinks.personId, personId))
+      .returning({ personId: inductionLinks.personId });
+    return used.length > 0;
+  }
+
   /** Written field by field: the right answers never leave. */
-  describe(holder: WorkerHolder): Promise<WorkerAccess> {
-    return this.database.withCompany(holder.companyId, async (tx) => {
-      const person = await this.holder(tx, holder);
-      const plant = await this.access.company(tx);
-      const course = await this.induction.courseFor(tx, person.kind);
-      const expirations = await this.induction.expirations(tx, person.id);
-      return {
-        today: today(),
-        plant: plant?.name ?? '',
-        name: person.name,
-        position: person.position,
-        expiresOn: expirations.get(person.id) ?? null,
-        course: course
-          ? {
-              versionId: course.id,
-              lessons: course.content.lessons,
-              questions: course.content.questions.map(({ text, options }) => ({ text, options })),
-              minCorrect: course.content.minCorrect,
-            }
-          : null,
-      };
-    });
+  async describe(tx: Transaction, personId: string): Promise<WorkerAccess> {
+    const person = await this.holder(tx, personId);
+    const course = await this.induction.courseFor(tx, person.kind);
+    const expirations = await this.induction.expirations(tx, person.id);
+    return {
+      today: today(),
+      position: person.position,
+      expiresOn: expirations.get(person.id) ?? null,
+      course: course
+        ? {
+            versionId: course.id,
+            lessons: course.content.lessons,
+            questions: course.content.questions.map(({ text, options }) => ({ text, options })),
+            minCorrect: course.content.minCorrect,
+          }
+        : null,
+    };
   }
 
   takeExam(holder: WorkerHolder, input: ExamInput): Promise<ExamResult> {
     return this.database.withCompany(holder.companyId, async (tx) => {
-      const person = await this.holder(tx, holder);
+      const person = await this.holder(tx, holder.personId);
       return this.induction.record(tx, person.id, person.kind, input);
     });
   }
@@ -105,7 +105,7 @@ export class WorkerService {
   }
 
   /** The link of someone who left stops working. */
-  private async holder(tx: Transaction, { personId }: WorkerHolder) {
+  private async holder(tx: Transaction, personId: string) {
     const person = await this.people.active(tx, personId);
     if (!person) throw new UnauthorizedException();
     return person;

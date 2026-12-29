@@ -4,7 +4,7 @@ import { z } from 'zod';
 export const meSchema = z.object({
   name: z.string(),
   email: z.string(),
-  company: z.object({ name: z.string() }),
+  company: z.object({ id: z.uuid(), name: z.string() }),
   /** Whether this person turned it on. */
   secondStep: z.boolean(),
 });

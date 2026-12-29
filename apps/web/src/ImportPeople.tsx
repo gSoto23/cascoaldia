@@ -126,7 +126,8 @@ export function ImportPeople() {
       <h1>Cargar desde Excel</h1>
       <p>
         La primera fila lleva estos títulos: <b>Cédula</b>, <b>Nombre completo</b>, <b>Puesto</b> y{' '}
-        <b>Talla</b>. La cédula puede ir con guiones o sin ellos.
+        <b>Talla</b>. La cédula puede ir con guiones o sin ellos. Si los tenés, agregá{' '}
+        <b>Contacto de emergencia</b> y <b>Teléfono de emergencia</b>.
       </p>
       <p>Si alguien ya está, se actualizan sus datos y conserva su carné y sus entregas.</p>
       {state.problems.length > 0 && (

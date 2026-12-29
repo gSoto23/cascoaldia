@@ -515,6 +515,11 @@ Sin dependencias nuevas.
 | --- | --- | --- |
 | Entrada | Cédula y un PIN de 4 números, que la persona crea la primera vez con el enlace que le da el encargado. Después su celular lo recuerda | La cédula sola es fácil de conseguir: otro podría mostrar el carné o hacer el curso |
 | Permiso | La persona acepta los términos y condiciones, y queda guardada la versión y la fecha. El texto lo aprueba el abogado | Gerardo confirmó que ya tiene la autorización legal |
+| Enlace | Sirve una vez, para crear el PIN. Uno nuevo cambia el PIN y saca a los celulares que tenía | Quien encuentre un enlace viejo no puede entrar |
+| Clave del PIN | El PIN se guarda mezclado con `AUTH_SECRET`. Si esa clave cambia, cada persona crea su PIN de nuevo | Con solo la base robada no se pueden adivinar |
+| Intentos | Cinco PIN equivocados y solo un enlace nuevo lo abre. El celular que ya estaba adentro sigue. Desde una misma red, 20 fallos cada 15 minutos | Cuatro números se adivinan si nadie cuenta |
+| Celular | Recuerda a la persona 90 días. Prestado por el encargado, la olvida al volver al expediente | No hay que escribir el PIN cada día |
+| Contacto de emergencia | Nombre y teléfono. Lo pide el perfil la primera vez, y también lo escribe el encargado o viene en el Excel. Se borra cuando la persona se va | Es un dato de otra persona: lo ve solo el encargado |
 | Foto | La sube la persona y la aprueba el encargado antes de que la vea el guarda | Una foto cambiada dejaría entrar a otro con ese carné |
 | Cédula | No se imprime en el carné ni llega al celular del guarda. Se guarda sin guiones | El guarda no la necesita |
 

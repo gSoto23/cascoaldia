@@ -1,0 +1,261 @@
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import {
+  linkSchema,
+  LINK_HEADER,
+  peopleSchema,
+  personDetailSchema,
+  phoneTokenSchema,
+  profileSchema,
+  TERMS_VERSION,
+} from '@radarepp/schema';
+import { randomUUID } from 'node:crypto';
+import pg from 'pg';
+import sharp from 'sharp';
+import { afterAll, beforeAll, expect, inject, test } from 'vitest';
+import { createApp } from '../src/app.js';
+import { Browser, testEnv } from './browser.js';
+import { newPlant } from './plant.js';
+
+const owner = new pg.Client({ connectionString: inject('ownerUrl') });
+let app: NestExpressApplication;
+
+const PIN = '2580';
+
+beforeAll(async () => {
+  await owner.connect();
+  app = await createApp(testEnv());
+  await app.listen(0, '127.0.0.1');
+});
+
+afterAll(async () => {
+  await app.close();
+  await owner.end();
+});
+
+const phone = async (token = '') => {
+  const browser = new Browser(await app.getUrl(), '');
+  browser.headers = { [LINK_HEADER]: token };
+  return browser;
+};
+const portrait = (background = '#c98') =>
+  sharp({ create: { width: 800, height: 1000, channels: 3, background } })
+    .jpeg()
+    .toBuffer();
+
+/** A plant with Ana, who has cédula 1-9999-0001. */
+async function start() {
+  const plant = await newPlant(app, owner);
+  const ana = await plant.person('Ana Mora', 'M');
+  const path = `/api/people/${ana}`;
+  const link = async (path = `/api/people/${ana}/induction-link`) =>
+    phone(linkSchema.parse(await (await plant.browser.send(path, {})).json()).token);
+  /** Ana with her profile open. */
+  const enter = async ({ terms = true } = {}) => {
+    const response = await (await link()).send('/api/worker-access/pin', { pin: PIN });
+    const own = await phone(phoneTokenSchema.parse(await response.json()).token);
+    if (terms) await own.send('/api/profile/terms', { version: TERMS_VERSION });
+    return own;
+  };
+  const signIn = async (change: object = {}, from?: Browser) =>
+    (from ?? (await phone())).send('/api/profile/sign-in', {
+      plant: plant.id,
+      idNumber: '1-9999-0001',
+      pin: PIN,
+      ...change,
+    });
+  const detail = async () =>
+    personDetailSchema.parse(await (await plant.browser.send(path)).json());
+  return { ...plant, ana, path, link, enter, signIn, detail };
+}
+
+const status = async (browser: Browser, path = '/api/profile') => (await browser.send(path)).status;
+const read = async (browser: Browser) =>
+  profileSchema.parse(await (await browser.send('/api/profile')).json());
+
+test('the link makes a PIN once, and then the cédula and the PIN open the profile', async () => {
+  const { link, signIn, detail } = await start();
+  expect((await detail()).hasPin).toBe(false);
+  expect((await signIn()).status).toBe(401);
+
+  const invited = await link();
+  expect(await (await invited.send('/api/worker-access')).json()).toEqual({
+    plant: 'Planta Inventada',
+    name: 'Ana Mora',
+  });
+  const create = async (pin: string) =>
+    (await invited.send('/api/worker-access/pin', { pin })).status;
+  for (const easy of ['0000', '1234', '9876', '9999', '0001']) {
+    expect([easy, await create(easy)]).toEqual([easy, 409]);
+  }
+  for (const wrong of ['', '123', '12345', 'abcd']) expect(await create(wrong)).toBe(400);
+  expect(await create(PIN)).toBe(200);
+  expect(await create('1470')).toBe(401);
+
+  const response = await signIn();
+  expect(response.status).toBe(200);
+  const { token } = phoneTokenSchema.parse(await response.json());
+  expect((await read(await phone(token))).name).toBe('Ana Mora');
+  expect(await detail()).toMatchObject({ hasPin: true, inductionLinkExpiresOn: null });
+});
+
+test('five wrong PINs block it, also for the right one, until there is a new link', async () => {
+  const { enter, signIn } = await start();
+  const remembered = await enter();
+  // A good one starts the count again.
+  for (let i = 0; i < 4; i++) expect((await signIn({ pin: '1111' })).status).toBe(401);
+  expect((await signIn()).status).toBe(200);
+  const tries = await Promise.all(Array.from({ length: 8 }, () => signIn({ pin: '1111' })));
+  expect(new Set(tries.map((one) => one.status))).toEqual(new Set([401]));
+  expect((await signIn()).status).toBe(401);
+  // Whoever tries PINs does not throw out the person.
+  expect(await status(remembered)).toBe(200);
+
+  await enter();
+  expect((await signIn()).status).toBe(200);
+  expect(await status(remembered)).toBe(401);
+});
+
+test('one network address cannot try a PIN on everybody', async () => {
+  const { signIn } = await start();
+  const stranger = await phone();
+  const attempt = async (i: number) =>
+    (await signIn({ idNumber: String(199_995_000 + i) }, stranger)).status;
+  for (let i = 0; i < 20; i++) expect(await attempt(i)).toBe(401);
+  expect(await attempt(20)).toBe(429);
+  // The rest of the plant goes on.
+  expect((await signIn()).status).toBe(401);
+});
+
+test('nothing opens before accepting the terms, and what was accepted stays written', async () => {
+  const { id, ana, enter } = await start();
+  const own = await enter({ terms: false });
+  expect(await read(own)).toEqual({ plant: 'Planta Inventada', name: 'Ana Mora', own: null });
+  expect(await status(own, '/api/profile/photo')).toBe(403);
+  expect((await own.send('/api/profile/photo', await portrait(), 'PUT')).status).toBe(403);
+  const rosa = { name: 'Rosa Mora', phone: '0000-0001' };
+  const contact = async () => (await own.send('/api/profile/emergency', rosa, 'PUT')).status;
+  expect(await contact()).toBe(403);
+  const exam = { id: randomUUID(), versionId: randomUUID(), answers: [0] };
+  expect((await own.send('/api/profile/exams', exam)).status).toBe(403);
+  expect((await own.send('/api/profile/terms', { version: 'otra' })).status).toBe(400);
+
+  const accept = () => own.send('/api/profile/terms', { version: TERMS_VERSION });
+  expect([(await accept()).status, (await accept()).status]).toEqual([204, 204]);
+  expect((await read(own)).own).toMatchObject({ position: 'Bodega', emergency: null });
+  expect(await contact()).toBe(204);
+  expect((await read(own)).own?.emergency).toEqual({ name: 'Rosa Mora', phone: '00000001' });
+  const { rows } = await owner.query(
+    'select person_id, version from worker_terms where company_id = $1',
+    [id],
+  );
+  expect(rows).toEqual([{ person_id: ana, version: TERMS_VERSION }]);
+});
+
+test('shows the same badge the gate reads, and nothing about anyone else', async () => {
+  const { enter, detail, person } = await start();
+  await person('Beto Dos', 'M');
+  const own = await enter();
+  expect((await read(own)).own).toMatchObject({
+    badgeCode: (await detail()).person.badgeCode,
+    kind: 'plant',
+    photo: 'none',
+    course: null,
+  });
+  const text = await (await own.send('/api/profile')).text();
+  for (const secret of ['Beto', '199990001', 'pinHash']) expect(text).not.toContain(secret);
+  for (const path of ['/api/people', '/api/worker-access', '/api/gate-access/list', '/api/me']) {
+    expect([path, await status(own, path)]).toEqual([path, 401]);
+  }
+});
+
+test('a photo waits for the manager, and the gate only knows the approved one', async () => {
+  const { browser, path, enter, detail } = await start();
+  const own = await enter();
+  const send = async (color: string) =>
+    (await own.send('/api/profile/photo', await portrait(color), 'PUT')).status;
+  const photo = async () => (await read(own)).own?.photo;
+  const review = async (photoId: string | null, good: boolean) =>
+    (
+      await browser.send(
+        `${path}/photos/${photoId ?? ''}${good ? '/approval' : ''}`,
+        good ? {} : undefined,
+        good ? 'POST' : 'DELETE',
+      )
+    ).status;
+
+  expect(await send('#c98')).toBe(204);
+  const first = (await detail()).person;
+  expect(first.photoId).toBeNull();
+  expect(await photo()).toBe('waiting');
+  expect(await status(own, '/api/profile/photo')).toBe(404);
+  expect(await status(browser, `${path}/photos/${first.proposedPhotoId ?? ''}`)).toBe(200);
+
+  // The person sent another while the manager was looking at the first.
+  expect(await send('#abc')).toBe(204);
+  expect(await review(first.proposedPhotoId, true)).toBe(404);
+  const second = (await detail()).person.proposedPhotoId;
+  expect(await review(second, true)).toBe(204);
+  expect((await detail()).person).toMatchObject({ photoId: second, proposedPhotoId: null });
+  expect(await photo()).toBe('approved');
+  expect(await status(own, '/api/profile/photo')).toBe(200);
+
+  // A refused one leaves the approved one in its place.
+  expect(await send('#123')).toBe(204);
+  expect(await review((await detail()).person.proposedPhotoId, false)).toBe(204);
+  expect((await detail()).person).toMatchObject({ photoId: second, proposedPhotoId: null });
+  expect(await photo()).toBe('refused');
+  expect(await status(own, '/api/profile/photo')).toBe(200);
+});
+
+test('leaving the phone, the plant or the link closes the profile', async () => {
+  const { id, browser, path, link, enter, signIn } = await start();
+  const own = await enter();
+  expect((await own.send('/api/profile', undefined, 'DELETE')).status).toBe(204);
+  expect(await status(own)).toBe(401);
+
+  const old = await link();
+  const current = await link();
+  expect(await status(old, '/api/worker-access')).toBe(401);
+  await owner.query(
+    `update induction_links set expires_at = now() - interval '1 minute' where company_id = $1`,
+    [id],
+  );
+  expect(await status(current, '/api/worker-access')).toBe(401);
+  const last = await link();
+  await browser.send(`${path}/induction-link`, undefined, 'DELETE');
+  expect(await status(last, '/api/worker-access')).toBe(401);
+
+  const again = await enter();
+  const waiting = await link();
+  await browser.send(`${path}/leave`, {});
+  expect(await status(again)).toBe(401);
+  // Coming back to work does not bring back the PIN, the phone or the link.
+  const { people } = peopleSchema.parse(await (await browser.send('/api/people')).json());
+  expect(people).toEqual([]);
+  await owner.query('update people set active = true where company_id = $1', [id]);
+  expect(await status(again)).toBe(401);
+  expect(await status(waiting, '/api/worker-access')).toBe(401);
+  expect((await signIn()).status).toBe(401);
+});
+
+test('nothing crosses to another plant, and the database holds no secret', async () => {
+  const [one, two] = [await start(), await start()];
+  const own = await one.enter();
+  // The same cédula exists there, with no PIN.
+  expect((await one.signIn({ plant: two.id })).status).toBe(401);
+  const secret = own.headers[LINK_HEADER]?.split('.')[1] ?? '';
+  expect(await status(await phone(`${two.id}.${secret}`))).toBe(401);
+  expect((await two.browser.send(`${one.path}/induction-link`, {})).status).toBe(404);
+
+  await own.send('/api/profile/photo', await portrait(), 'PUT');
+  const photo = `${one.path}/photos/${(await one.detail()).person.proposedPhotoId ?? ''}`;
+  expect(await status(two.browser, photo)).toBe(404);
+  expect((await two.browser.send(`${photo}/approval`, {})).status).toBe(404);
+  expect((await two.browser.send(photo, undefined, 'DELETE')).status).toBe(404);
+
+  const { rows } = await owner.query(
+    'select pin_hash, token_hash from worker_pins join worker_phones using (person_id)',
+  );
+  expect(JSON.stringify(rows)).not.toContain(secret);
+  expect(JSON.stringify(rows)).not.toContain(`"${PIN}"`);
+});

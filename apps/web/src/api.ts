@@ -1,9 +1,11 @@
 import { type Conflict, conflictSchema, LINK_HEADER } from '@radarepp/schema';
 import { useCallback, useEffect, useState } from 'react';
 import type { z } from 'zod';
+import { profileToken } from './profile-token.js';
 
 const conflicts: Record<Conflict['code'], string> = {
   ID_NUMBER_TAKEN: 'Ya hay una persona con esa cédula.',
+  PIN_TOO_EASY: 'Ese PIN es muy fácil de adivinar. Probá con otro.',
   NAME_TAKEN: 'Ya existe uno con ese nombre.',
   IMAGE_REJECTED: 'No se pudo usar esa foto. Probá con otra.',
   SIGNATURE_EMPTY: 'Falta la firma.',
@@ -33,12 +35,18 @@ export function explainError(error: unknown): string {
 async function call(path: string, init?: RequestInit): Promise<Response> {
   const headers = new Headers(init?.headers);
   const withLink = /^\/(contractor|worker)-access/.test(path);
+  const ofWorker = /^\/profile\b/.test(path);
   // After the `#`, so the browser never sends it with the address.
   if (withLink) headers.set(LINK_HEADER, location.hash.slice(1));
+  if (ofWorker) headers.set(LINK_HEADER, profileToken());
   const response = await fetch(`/api${path}`, { ...init, headers });
   if (response.ok) return response;
   if (response.status === 401 && withLink) {
     throw new ApiError(401, 'Este enlace ya no sirve. Pedí otro a la planta.');
+  }
+  if (response.status === 401 && ofWorker) throw new ApiError(401, 'Hay que entrar otra vez.');
+  if (response.status === 429) {
+    throw new ApiError(429, 'Hubo muchos intentos. Esperá 15 minutos y probá otra vez.');
   }
   // The session ended: the start of the app asks to sign in again.
   if (response.status === 401 || response.status === 403) location.reload();
@@ -85,7 +93,10 @@ export async function download(path: string): Promise<void> {
   }, 60_000);
 }
 
-type Loaded<T> = { data: T; error?: never } | { data?: never; error: string } | undefined;
+type Loaded<T> =
+  | { data: T; error?: never; status?: never }
+  | { data?: never; error: string; status?: number | undefined }
+  | undefined;
 
 /** Reads when the screen opens, and again with `reload`. `schema` must be a constant. */
 export function useData<T extends z.ZodType>(schema: T, path: string) {
@@ -97,11 +108,12 @@ export function useData<T extends z.ZodType>(schema: T, path: string) {
           setState({ data });
         },
         (error: unknown) => {
-          setState({ error: explainError(error) });
+          const status = error instanceof ApiError ? error.status : undefined;
+          setState({ error: explainError(error), status });
         },
       ),
     [schema, path],
   );
   useEffect(() => void reload(), [reload]);
-  return { data: state?.data, error: state?.error, reload };
+  return { data: state?.data, error: state?.error, status: state?.status, reload };
 }

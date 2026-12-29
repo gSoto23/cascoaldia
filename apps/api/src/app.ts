@@ -26,7 +26,6 @@ import { PhonesService } from './gate/phones.service.js';
 import { HealthController } from './health.controller.js';
 import { InductionController } from './induction/induction.controller.js';
 import { InductionService } from './induction/induction.service.js';
-import { WorkerAccessController } from './induction/worker-access.controller.js';
 import { WorkerGuard } from './induction/worker.guard.js';
 import { WorkerService } from './induction/worker.service.js';
 import { MailService } from './mail.service.js';
@@ -34,6 +33,14 @@ import { OrdersController } from './orders/orders.controller.js';
 import { OrdersService } from './orders/orders.service.js';
 import { PeopleController } from './people/people.controller.js';
 import { PeopleService } from './people/people.service.js';
+import { WorkerPhoneGuard } from './profile/phone.guard.js';
+import { PinsService } from './profile/pins.service.js';
+import {
+  ProfileController,
+  ProfileSignInController,
+  WorkerAccessController,
+} from './profile/profile.controller.js';
+import { ProfileService } from './profile/profile.service.js';
 import { ReportsController } from './reports/reports.controller.js';
 import { ReportsService } from './reports/reports.service.js';
 
@@ -51,6 +58,8 @@ class AppModule {
         ContractorAccessController,
         InductionController,
         WorkerAccessController,
+        ProfileSignInController,
+        ProfileController,
         GatePhonesController,
         EntriesController,
         GateConnectController,
@@ -67,11 +76,14 @@ class AppModule {
         AccessService,
         EquipmentService,
         InductionService,
+        PinsService,
         PeopleService,
         ContractorsService,
         LinkGuard,
         WorkerService,
         WorkerGuard,
+        ProfileService,
+        WorkerPhoneGuard,
         PhonesService,
         NoticesService,
         GateService,

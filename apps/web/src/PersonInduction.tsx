@@ -5,19 +5,14 @@ import { explainError, send, useData } from './api.js';
 import { written } from './dates.js';
 import { expiration, ExpirationSign, ExpirationText } from './expiration.js';
 import { field, Form } from './Form.js';
-import { createLink, ShareLink } from './ShareLink.js';
+import { lend } from './profile-token.js';
+import { createLink } from './ShareLink.js';
 import { Back, Shell, Waiting } from './Shell.js';
 import { Sign } from './signs.js';
-import { RETURN_TO } from './WorkerAccess.js';
 
-interface Props {
-  detail: PersonDetail;
-  reload: () => Promise<void>;
-}
-
-/** Until when it is good, every exam, and the link to take it when it is needed. */
-export function PersonInduction({ detail, reload }: Props) {
-  const { person, today, inductions, inductionLinkExpiresOn } = detail;
+/** Until when it is good, and every exam. */
+export function PersonInduction({ detail }: { detail: PersonDetail }) {
+  const { person, today, inductions } = detail;
   const { inductionExpiresOn: expiresOn } = person;
   const [message, setMessage] = useState('');
   const path = `/people/${person.id}/induction-link`;
@@ -32,33 +27,22 @@ export function PersonInduction({ detail, reload }: Props) {
         </span>
       </div>
       {expiration(expiresOn, today) !== 'good' && (
-        <>
-          <ShareLink
-            path={path}
-            page="/induccion"
-            label={`Mandáselo solo a ${person.name}`}
-            expiresOn={inductionLinkExpiresOn}
-            onChange={reload}
-          >
-            Mandale un enlace: hace las lecciones y el examen en su celular, sin cuenta.
-          </ShareLink>
-          <button
-            className="link"
-            onClick={() => {
-              createLink(path, '/induccion').then(
-                (address) => {
-                  sessionStorage.setItem(RETURN_TO, `/personal/${person.id}`);
-                  location.href = address;
-                },
-                (problem: unknown) => {
-                  setMessage(explainError(problem));
-                },
-              );
-            }}
-          >
-            Hacerla ahora en este celular
-          </button>
-        </>
+        <button
+          className="link"
+          onClick={() => {
+            createLink(path, '/perfil').then(
+              (address) => {
+                lend(`/personal/${person.id}`);
+                location.href = address;
+              },
+              (problem: unknown) => {
+                setMessage(explainError(problem));
+              },
+            );
+          }}
+        >
+          Hacerla ahora en este celular
+        </button>
       )}
       <p className="error" role="alert">
         {message}

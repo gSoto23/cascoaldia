@@ -79,11 +79,9 @@ export const attemptDetailSchema = attemptSchema.extend({
 });
 export type AttemptDetail = z.infer<typeof attemptDetailSchema>;
 
-/** What someone sees with their personal link: their own things, without the right answers. */
+/** The course someone has to take, without the right answers. */
 export const workerAccessSchema = z.object({
   today: daySchema,
-  plant: z.string(),
-  name: z.string(),
   position: z.string(),
   expiresOn: daySchema.nullable(),
   course: z

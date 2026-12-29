@@ -14,12 +14,28 @@ export const writtenIdNumber = (id: string) => id.replace(/^(\d)(\d{4})(\d{4})$/
 const name = z.string().trim().min(3).max(120);
 const size = z.string().trim().min(1).max(10);
 
+/** Who to call if something happens to them. */
+export const emergencySchema = z.object({
+  name: z.string().trim().min(2).max(120),
+  /** Kept without spaces or dashes. Outside Costa Rica it starts with a `+`. */
+  phone: z
+    .string()
+    .transform((written) => written.replace(/[\s().-]/g, ''))
+    .pipe(z.string().regex(/^\+?\d{8,15}$/)),
+});
+export type Emergency = z.infer<typeof emergencySchema>;
+
+/** As people read a phone: 8888-0000. */
+export const writtenPhone = (phone: string) => phone.replace(/^(\d{4})(\d{4})$/, '$1-$2');
+
 /** Only the plant's own people have a size: contractors bring their equipment. */
 export const personInputSchema = z.object({
   idNumber: idNumberSchema,
   name,
   positionId: z.uuid(),
   size: size.nullable(),
+  /** Empty until the manager or the person writes it. */
+  emergency: emergencySchema.nullable(),
 });
 export type PersonInput = z.infer<typeof personInputSchema>;
 
@@ -29,6 +45,8 @@ export const importRowSchema = z.object({
   name,
   position: z.string().trim().min(1).max(80),
   size,
+  /** Optional in the file: empty leaves the one that was there. */
+  emergency: emergencySchema.nullable(),
 });
 export type ImportRow = z.infer<typeof importRowSchema>;
 
@@ -50,8 +68,11 @@ export const personSchema = z.object({
   idNumber: z.string().nullable(),
   name: z.string(),
   size: z.string().nullable(),
+  emergency: emergencySchema.nullable(),
   badgeCode: z.string(),
   photoId: z.uuid().nullable(),
+  /** The person sent it, and it waits for the manager. The gate never sees it. */
+  proposedPhotoId: z.uuid().nullable(),
   position: z.object({ id: z.uuid(), name: z.string() }),
   /** What the position needs. Without a date, it was never delivered. */
   equipment: z.array(z.object({ id: z.uuid(), expiresOn: daySchema.nullable() })),
@@ -69,6 +90,8 @@ export const personDetailSchema = z.object({
   deliveries: z.array(deliverySchema),
   inductions: z.array(attemptSchema),
   inductionLinkExpiresOn: daySchema.nullable(),
+  /** Whether they already chose a PIN for their profile. */
+  hasPin: z.boolean(),
 });
 export type PersonDetail = z.infer<typeof personDetailSchema>;
 
@@ -79,6 +102,7 @@ export const conflictSchema = z.object({
   code: z.enum([
     'ID_NUMBER_TAKEN',
     'NAME_TAKEN',
+    'PIN_TOO_EASY',
     'IMAGE_REJECTED',
     'SIGNATURE_EMPTY',
     'DOCUMENT_REJECTED',

@@ -1,0 +1,137 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Inject,
+  Post,
+  Put,
+  Req,
+  StreamableFile,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  type Emergency,
+  emergencySchema,
+  type ExamInput,
+  examInputSchema,
+  type ExamResult,
+  newPinSchema,
+  type Profile,
+  type ProfileSignIn,
+  profileSignInSchema,
+  termsInputSchema,
+} from '@radarepp/schema';
+import type { Request } from 'express';
+import { Public } from '../access/access.guard.js';
+import { readFile } from '../files/body.js';
+import { CurrentWorker, WorkerGuard } from '../induction/worker.guard.js';
+import type { WorkerHolder } from '../induction/worker.service.js';
+import { Validate } from '../validate.js';
+import { CurrentWorkerPhone, WorkerPhoneGuard } from './phone.guard.js';
+import { PinsService, type WorkerPhone } from './pins.service.js';
+import { ProfileService } from './profile.service.js';
+import { SignInLimit } from './sign-in-limit.js';
+
+/** Public because there is no PIN yet: the personal link takes its place, once. */
+@Public()
+@UseGuards(WorkerGuard)
+@Controller('worker-access')
+export class WorkerAccessController {
+  constructor(@Inject(ProfileService) private readonly profiles: ProfileService) {}
+
+  @Get()
+  invited(@CurrentWorker() holder: WorkerHolder) {
+    return this.profiles.invited(holder);
+  }
+
+  @Post('pin')
+  @HttpCode(200)
+  createPin(
+    @CurrentWorker() holder: WorkerHolder,
+    @Body(new Validate(newPinSchema)) { pin }: { pin: string },
+  ) {
+    return this.profiles.createPin(holder, pin);
+  }
+}
+
+/** Public because it is the entrance of the workers, who have no account. */
+@Public()
+@Controller('profile/sign-in')
+export class ProfileSignInController {
+  private readonly limit = new SignInLimit();
+
+  constructor(@Inject(ProfileService) private readonly profiles: ProfileService) {}
+
+  @Post()
+  @HttpCode(200)
+  signIn(@Req() request: Request, @Body(new Validate(profileSignInSchema)) input: ProfileSignIn) {
+    return this.limit.run(request, () => this.profiles.signIn(input));
+  }
+}
+
+/** Public because a worker has no account: the token of the phone takes its place. */
+@Public()
+@UseGuards(WorkerPhoneGuard)
+@Controller('profile')
+export class ProfileController {
+  constructor(
+    @Inject(ProfileService) private readonly profiles: ProfileService,
+    @Inject(PinsService) private readonly pins: PinsService,
+  ) {}
+
+  @Get()
+  describe(@CurrentWorkerPhone() phone: WorkerPhone): Promise<Profile> {
+    return this.profiles.describe(phone);
+  }
+
+  @Delete()
+  @HttpCode(204)
+  signOut(@CurrentWorkerPhone() phone: WorkerPhone): Promise<void> {
+    return this.pins.disconnect(phone);
+  }
+
+  /** The version comes back, so nobody accepts a text they did not see. */
+  @Post('terms')
+  @HttpCode(204)
+  async acceptTerms(
+    @CurrentWorkerPhone() phone: WorkerPhone,
+    @Body(new Validate(termsInputSchema)) { version }: { version: string },
+  ): Promise<void> {
+    await this.profiles.acceptTerms(phone, version);
+  }
+
+  @Put('emergency')
+  @HttpCode(204)
+  setEmergency(
+    @CurrentWorkerPhone() phone: WorkerPhone,
+    @Body(new Validate(emergencySchema)) input: Emergency,
+  ): Promise<void> {
+    return this.profiles.setEmergency(phone, input);
+  }
+
+  @Post('exams')
+  @HttpCode(200)
+  takeExam(
+    @CurrentWorkerPhone() phone: WorkerPhone,
+    @Body(new Validate(examInputSchema)) input: ExamInput,
+  ): Promise<ExamResult> {
+    return this.profiles.takeExam(phone, input);
+  }
+
+  @Get('photo')
+  async photo(@CurrentWorkerPhone() phone: WorkerPhone): Promise<StreamableFile> {
+    return new StreamableFile(await this.profiles.photo(phone), { type: 'image/jpeg' });
+  }
+
+  /** The body is the JPEG itself. It waits for the manager. */
+  @Put('photo')
+  @HttpCode(204)
+  async proposePhoto(
+    @CurrentWorkerPhone() phone: WorkerPhone,
+    @Req() request: Request,
+  ): Promise<void> {
+    await this.profiles.proposePhoto(phone, await readFile(request, 2));
+  }
+}

@@ -8,12 +8,14 @@ import { App } from './App.js';
 import { ContractorAccess } from './ContractorAccess.js';
 import { Gate } from './gate/Gate.js';
 import { NewPassword } from './Recover.js';
-import { WorkerAccess } from './WorkerAccess.js';
+import { Profile } from './Profile.js';
 
 /** These open from a link that carries its own permission, with or without a session. */
 const screens: Record<string, ReactNode> = {
   '/empresa': <ContractorAccess />,
-  '/induccion': <WorkerAccess />,
+  '/perfil': <Profile />,
+  // Links that were sent before there was a profile.
+  '/induccion': <Profile />,
   '/clave': <NewPassword />,
   '/porteria': <Gate />,
 };

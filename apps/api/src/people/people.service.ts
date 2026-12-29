@@ -8,6 +8,7 @@ import {
 import type {
   CheckInput,
   Conflict,
+  Emergency,
   ImportResult,
   ImportRow,
   People,
@@ -24,6 +25,7 @@ import { EquipmentService } from '../equipment/equipment.service.js';
 import { InductionService } from '../induction/induction.service.js';
 import { FilesService } from '../files/files.service.js';
 import { cleanPhoto } from '../files/images.js';
+import { PinsService } from '../profile/pins.service.js';
 import { today } from '../today.js';
 import { people } from './schema.js';
 
@@ -42,6 +44,7 @@ export class PeopleService {
     @Inject(EquipmentService) private readonly equipment: EquipmentService,
     @Inject(InductionService) private readonly induction: InductionService,
     @Inject(FilesService) private readonly files: FilesService,
+    @Inject(PinsService) private readonly pins: PinsService,
   ) {}
 
   list(companyId: string): Promise<People> {
@@ -61,12 +64,14 @@ export class PeopleService {
         deliveries: await this.equipment.history(tx, id),
         inductions: await this.induction.history(tx, id),
         inductionLinkExpiresOn: await this.induction.linkExpiration(tx, id),
+        hasPin: await this.pins.has(tx, id),
       };
     });
   }
 
   /** Adding someone who left brings the same person back, with their history. */
-  async save(companyId: string, input: PersonInput, id?: string): Promise<string> {
+  async save(companyId: string, { emergency, ...data }: PersonInput, id?: string): Promise<string> {
+    const input = { ...data, ...emergencyColumns(emergency) };
     const [saved] = await this.database
       .withCompany(companyId, (tx) =>
         id
@@ -140,8 +145,25 @@ export class PeopleService {
   async record(tx: Transaction, id: string) {
     const [person] = await this.read(tx, eq(people.id, id), id);
     if (!person) throw new NotFoundException();
-    const [row] = await tx.select({ active: people.active }).from(people).where(eq(people.id, id));
-    return { ...person, active: row?.active ?? false };
+    const [row] = await tx
+      .select({ active: people.active, photoRefused: people.photoRefused })
+      .from(people)
+      .where(eq(people.id, id));
+    return { ...person, active: row?.active ?? false, photoRefused: row?.photoRefused ?? false };
+  }
+
+  async setEmergency(companyId: string, id: string, emergency: Emergency): Promise<void> {
+    await this.database.withCompany(companyId, (tx) =>
+      tx.update(people).set(emergencyColumns(emergency)).where(activePerson(id)),
+    );
+  }
+
+  async byIdNumber(tx: Transaction, idNumber: string): Promise<string | undefined> {
+    const [person] = await tx
+      .select({ id: people.id })
+      .from(people)
+      .where(and(eq(people.idNumber, idNumber), eq(people.active, true)));
+    return person?.id;
   }
 
   /** Everyone with a history, also those who left. */
@@ -198,8 +220,9 @@ export class PeopleService {
       const saved = await tx
         .insert(people)
         .values(
-          rows.map(({ position, ...row }) => ({
+          rows.map(({ position, emergency, ...row }) => ({
             ...row,
+            ...emergencyColumns(emergency),
             positionId: positions.idOf(position),
             badgeCode: newBadgeCode(),
           })),
@@ -211,6 +234,8 @@ export class PeopleService {
             positionId: sql`excluded.position_id`,
             size: sql`excluded.size`,
             kind: 'plant',
+            emergencyName: sql`coalesce(excluded.emergency_name, ${people.emergencyName})`,
+            emergencyPhone: sql`coalesce(excluded.emergency_phone, ${people.emergencyPhone})`,
             active: true,
           },
         })
@@ -221,23 +246,41 @@ export class PeopleService {
     });
   }
 
+  /** The manager's own choice. It leaves nothing waiting. */
   async setPhoto(companyId: string, id: string, input: Buffer): Promise<void> {
-    const { full, small } = await cleanPhoto(input);
-    const photoId = randomUUID();
-    const previous = await this.database.withCompany(companyId, async (tx) => {
-      const [person] = await tx
-        .select({ photoId: people.photoId })
-        .from(people)
-        .where(activePerson(id))
-        .for('update');
-      if (!person) throw new NotFoundException();
-      const keys = photoKeys(companyId, photoId);
-      await this.files.save(keys.full, full, 'image/jpeg');
-      await this.files.save(keys.small, small, 'image/webp');
-      await tx.update(people).set({ photoId }).where(eq(people.id, id));
-      return person.photoId;
+    await this.changePhotos(companyId, id, async () => ({
+      photoId: await this.savePhoto(companyId, input),
+      proposedPhotoId: null,
+      photoRefused: false,
+    }));
+  }
+
+  /** From the person. Another one takes the place of the one that was waiting. */
+  async proposePhoto(companyId: string, id: string, input: Buffer): Promise<void> {
+    await this.changePhotos(companyId, id, async () => ({
+      proposedPhotoId: await this.savePhoto(companyId, input),
+      photoRefused: false,
+    }));
+  }
+
+  /** With the id of the one the manager saw: the person may have sent another meanwhile. */
+  async reviewPhoto(companyId: string, id: string, photoId: string, good: boolean): Promise<void> {
+    await this.changePhotos(companyId, id, (person) => {
+      if (person.proposedPhotoId !== photoId) throw new NotFoundException();
+      return {
+        proposedPhotoId: null,
+        photoRefused: !good,
+        ...(good ? { photoId } : {}),
+      };
     });
-    if (previous) await this.removePhoto(companyId, previous);
+  }
+
+  async proposedPhoto(companyId: string, id: string, photoId: string): Promise<Buffer> {
+    const found = await this.database.withCompany(companyId, (tx) =>
+      tx.$count(people, and(activePerson(id), eq(people.proposedPhotoId, photoId))),
+    );
+    if (found === 0) throw new NotFoundException();
+    return this.files.read(photoKeys(companyId, photoId).full);
   }
 
   async photo(companyId: string, id: string, size: 'full' | 'small'): Promise<Buffer> {
@@ -261,20 +304,49 @@ export class PeopleService {
 
   /** The person stops working here: the photo goes, the signed deliveries stay. */
   async leave(companyId: string, id: string): Promise<void> {
-    const photoId = await this.database.withCompany(companyId, async (tx) => {
-      const [person] = await tx
-        .select({ photoId: people.photoId })
-        .from(people)
-        .where(activePerson(id))
-        .for('update');
-      if (!person) throw new NotFoundException();
-      await tx
-        .update(people)
-        .set({ active: false, photoId: null, badgeCode: newBadgeCode() })
-        .where(eq(people.id, id));
-      return person.photoId;
+    await this.changePhotos(companyId, id, async (_, tx) => {
+      await this.pins.close(tx, id);
+      await this.induction.removeLink(tx, id);
+      return {
+        active: false,
+        emergencyName: null,
+        emergencyPhone: null,
+        photoId: null,
+        proposedPhotoId: null,
+        photoRefused: false,
+        badgeCode: newBadgeCode(),
+      };
     });
-    if (photoId) await this.removePhoto(companyId, photoId);
+  }
+
+  private async savePhoto(companyId: string, input: Buffer): Promise<string> {
+    const { full, small } = await cleanPhoto(input);
+    const photoId = randomUUID();
+    const keys = photoKeys(companyId, photoId);
+    await this.files.save(keys.full, full, 'image/jpeg');
+    await this.files.save(keys.small, small, 'image/webp');
+    return photoId;
+  }
+
+  /** Changes someone still here, and then removes the files nobody uses any more. */
+  private async changePhotos(
+    companyId: string,
+    id: string,
+    change: (
+      person: typeof people.$inferSelect,
+      tx: Transaction,
+    ) => Partial<typeof people.$inferInsert> | Promise<Partial<typeof people.$inferInsert>>,
+  ): Promise<void> {
+    const unused = await this.database.withCompany(companyId, async (tx) => {
+      const [before] = await tx.select().from(people).where(activePerson(id)).for('update');
+      if (!before) throw new NotFoundException();
+      const after = { ...before, ...(await change(before, tx)) };
+      await tx.update(people).set(after).where(eq(people.id, id));
+      return [before.photoId, before.proposedPhotoId].filter(
+        (old) => old !== null && old !== after.photoId && old !== after.proposedPhotoId,
+      );
+    });
+    for (const old of unused) if (old) await this.removePhoto(companyId, old);
   }
 
   private async read(tx: Transaction, where?: SQL, id?: string): Promise<People['people']> {
@@ -291,8 +363,13 @@ export class PeopleService {
         idNumber: person.idNumber,
         name: person.name,
         size: person.size,
+        emergency:
+          person.emergencyName && person.emergencyPhone
+            ? { name: person.emergencyName, phone: person.emergencyPhone }
+            : null,
         badgeCode: person.badgeCode,
         photoId: person.photoId,
+        proposedPhotoId: person.proposedPhotoId,
         position: { id: person.positionId, name: position?.name ?? '' },
         equipment: (position?.equipmentIds ?? []).map((equipmentId) => ({
           id: equipmentId,
@@ -307,6 +384,11 @@ export class PeopleService {
     return this.files.remove(Object.values(photoKeys(companyId, photoId)));
   }
 }
+
+const emergencyColumns = (emergency: Emergency | null) => ({
+  emergencyName: emergency?.name ?? null,
+  emergencyPhone: emergency?.phone ?? null,
+});
 
 const idNumberTaken = () => new ConflictException({ code: 'ID_NUMBER_TAKEN' } satisfies Conflict);
 

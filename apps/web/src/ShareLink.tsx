@@ -7,7 +7,7 @@ interface Props {
   /** Creates it with POST and turns it off with DELETE. */
   path: string;
   /** The screen it opens. */
-  page: '/empresa' | '/induccion';
+  page: '/empresa' | '/perfil';
   label: string;
   expiresOn: string | null;
   onChange: () => Promise<void>;

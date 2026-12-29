@@ -6,5 +6,6 @@ export * from './gate.js';
 export * from './induction.js';
 export * from './orders.js';
 export * from './people.js';
+export * from './profile.js';
 export * from './reports.js';
 export * from './texts.js';

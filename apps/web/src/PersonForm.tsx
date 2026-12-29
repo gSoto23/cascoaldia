@@ -2,6 +2,7 @@ import { catalogSchema, createdSchema, peopleSchema } from '@radarepp/schema';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { explainError, send, useData } from './api.js';
+import { EmergencyInputs, emergencyOf } from './EmergencyInputs.js';
 import { field, Form } from './Form.js';
 import { IdNumberInput } from './IdNumber.js';
 import { Back, FormPage, Shell, Waiting } from './Shell.js';
@@ -52,7 +53,10 @@ export function PersonForm() {
         <Form
           action="Guardar"
           onSubmit={async (data) => {
+            const emergency = emergencyOf(data);
+            if (typeof emergency === 'string') return emergency;
             const input = {
+              emergency,
               name: field(data, 'name'),
               idNumber: field(data, 'idNumber'),
               positionId: field(data, 'positionId'),
@@ -124,6 +128,7 @@ export function PersonForm() {
               )}
             </div>
           )}
+          <EmergencyInputs emergency={person?.emergency} />
         </Form>
       )}
     </FormPage>

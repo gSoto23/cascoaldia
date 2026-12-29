@@ -6,6 +6,7 @@ import {
   type Picture,
   problemText,
   writtenIdNumber,
+  writtenPhone,
 } from '@radarepp/schema';
 import { type ChangeEvent, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -19,6 +20,7 @@ import { ExpirationSign, ExpirationText, isMissing, overall, withNames } from '.
 import { field, Form } from './Form.js';
 import { PersonInduction } from './PersonInduction.js';
 import { Photo, shrinkPhoto } from './Photo.js';
+import { ShareLink } from './ShareLink.js';
 import { Back, Shell, Waiting } from './Shell.js';
 import { Sign, type SignProps } from './signs.js';
 import { type Outfit, Worker } from './Worker.js';
@@ -50,6 +52,7 @@ export function PersonPage() {
   const { person, today, deliveries } = data;
   const state = overall(person, today);
   const contractor = person.kind === 'contractor';
+  const proposed = `/people/${id}/photos/${person.proposedPhotoId ?? ''}`;
   const missing = contractor ? 'Sin revisar' : 'Sin entregar';
   const permits = allPermits.permits.filter((permit) => permit.personId === id);
   const stopped = stoppedBy(person, permits);
@@ -186,7 +189,46 @@ export function PersonPage() {
           </section>
         )}
 
-        <PersonInduction detail={data} reload={reload} />
+        <div>
+          <PersonInduction detail={data} />
+
+          <section className="part stack" aria-label="Contacto de emergencia">
+            <h2>Contacto de emergencia</h2>
+            {person.emergency ? (
+              <p>
+                {person.emergency.name}
+                <a className="link" href={`tel:${person.emergency.phone}`}>
+                  {writtenPhone(person.emergency.phone)}
+                </a>
+              </p>
+            ) : (
+              <>
+                <p className="bad">Falta. Se le pide al entrar a su perfil.</p>
+                <Link className="link" to={`/personal/${id}/editar`}>
+                  Agregarlo
+                </Link>
+              </>
+            )}
+          </section>
+        </div>
+
+        <section className="part stack" aria-label="Su perfil">
+          <h2>Su perfil</h2>
+          <p>
+            {data.hasPin
+              ? 'Ya creó su PIN. Si lo olvidó, mandale otro enlace.'
+              : 'Todavía no ha creado su PIN.'}
+          </p>
+          <ShareLink
+            path={`/people/${id}/induction-link`}
+            page="/perfil"
+            label={`Mandáselo solo a ${person.name}`}
+            expiresOn={data.inductionLinkExpiresOn}
+            onChange={reload}
+          >
+            En su celular ve su carné, hace sus cursos y manda su foto.
+          </ShareLink>
+        </section>
 
         <section className="part stack">
           <h2>Foto y carné</h2>
@@ -203,6 +245,31 @@ export function PersonPage() {
               <p role="status">{message}</p>
             </span>
           </div>
+          {person.proposedPhotoId && (
+            <div className="row proposed">
+              <img
+                className="photo"
+                src={`/api/people/${id}/photos/${person.proposedPhotoId}`}
+                alt={`La foto que mandó ${person.name}`}
+              />
+              <span className="grow stack">
+                <b>Mandó esta foto</b>
+                <small>Confirmá que es esa persona y que se le ve bien la cara.</small>
+                <button
+                  className="pill main small"
+                  onClick={() => void run(() => send(`${proposed}/approval`, {}))}
+                >
+                  Usar esta foto
+                </button>
+                <button
+                  className="link"
+                  onClick={() => void run(() => send(proposed, undefined, 'DELETE'))}
+                >
+                  No sirve
+                </button>
+              </span>
+            </div>
+          )}
           <div className="row">
             <QrCode code={person.badgeCode} />
             <span className="grow">
