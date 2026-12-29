@@ -12,6 +12,8 @@ const envSchema = z.object({
   FILES_ENDPOINT: z.string().default(''),
   FILES_KEY: z.string().default(''),
   FILES_SECRET: z.string().default(''),
+  SMTP_URL: z.url(),
+  MAIL_FROM: z.string().min(1),
   GOOGLE_CLIENT_ID: z.string().default(''),
   GOOGLE_CLIENT_SECRET: z.string().default(''),
   MICROSOFT_CLIENT_ID: z.string().default(''),

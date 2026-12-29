@@ -6,13 +6,17 @@ import { Icon } from './signs.js';
 interface ShellProps {
   /** For tables and drawings: uses the whole width of a computer. */
   wide?: boolean;
+  /** White, with lines instead of cards. */
+  open?: boolean;
+  /** At the end of the menu, only on a computer. */
+  action?: ReactNode;
   children: ReactNode;
 }
 
 /** The menu: at the bottom of a phone, on top on a computer. */
-export function Shell({ wide, children }: ShellProps) {
+export function Shell({ wide, open, action, children }: ShellProps) {
   return (
-    <div className="shell">
+    <div className={`shell ${open ? 'open' : ''}`}>
       <nav className="menu" aria-label="Principal">
         <span className="brand">
           <Logo />
@@ -29,6 +33,7 @@ export function Shell({ wide, children }: ShellProps) {
         <NavLink to="/ajustes">
           <Icon name="settings" /> Ajustes
         </NavLink>
+        {action && <span className="action">{action}</span>}
       </nav>
       <main className={`page ${wide ? 'wide' : ''}`}>{children}</main>
     </div>

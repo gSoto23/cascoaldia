@@ -13,6 +13,7 @@ import type { IncomingHttpHeaders } from 'node:http';
 import pg from 'pg';
 import { Database, type Transaction } from '../db/database.js';
 import { ENV, type Env } from '../env.js';
+import { MailService } from '../mail.service.js';
 import { type Auth, createAuth } from './auth.js';
 import { companies, managers } from './schema.js';
 
@@ -34,10 +35,11 @@ export class AccessService implements OnApplicationShutdown {
   constructor(
     @Inject(ENV) env: Env,
     @Inject(Database) private readonly database: Database,
+    @Inject(MailService) mail: MailService,
   ) {
     this.pool = new pg.Pool({ connectionString: env.AUTH_DATABASE_URL });
     this.db = drizzle(this.pool);
-    this.auth = createAuth(env, this.db);
+    this.auth = createAuth(env, this.db, mail);
     this.providers = {
       google: env.GOOGLE_CLIENT_ID !== '',
       microsoft: env.MICROSOFT_CLIENT_ID !== '',

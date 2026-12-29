@@ -17,7 +17,7 @@ export function Today() {
 
   if (!data || !catalog || !permits || !companies) {
     return (
-      <Shell wide>
+      <Shell wide open>
         <h1>Hoy</h1>
         <Waiting error={error} onRetry={reload} />
       </Shell>
@@ -33,25 +33,40 @@ export function Today() {
   const unknown = count('unknown');
   const stopped = contractors.filter((one) => standing(one.requirements, today) === 'stop').length;
 
+  const deliver = (
+    <Link className="pill main small" to="/entregar">
+      Entregar equipo
+    </Link>
+  );
+
   return (
-    <Shell wide>
-      <div className="today">
-        <section className="hero">
-          <p>{writtenLong(today)}</p>
-          {people.length > 0 ? (
+    <Shell wide open action={people.length > 0 && deliver}>
+      <header className="hero">
+        <p>{writtenLong(today)}</p>
+        {people.length > 0 ? (
+          <>
             <h1>
-              <strong>{ready.length}</strong> de {people.length} personas están al día
+              {ready.length} de {people.length} personas están al día
             </h1>
-          ) : (
+            <Progress ready={ready.length} unknown={unknown} total={people.length} />
+          </>
+        ) : (
+          <>
             <h1>Empezá por la lista de tu gente</h1>
-          )}
-          <Worker outfit={{ helmet: 'worn', vest: 'worn', gloves: 'worn', shoes: 'worn' }} />
-          <Link className="pill" to={people.length > 0 ? '/entregar' : '/personal/carga'}>
-            {people.length > 0 ? 'Entregar equipo' : 'Cargar desde Excel'}
+            <Link className="pill" to="/personal/carga">
+              Cargar desde Excel
+            </Link>
+          </>
+        )}
+        <Worker outfit={{ helmet: 'worn', vest: 'worn', gloves: 'worn', shoes: 'worn' }} />
+      </header>
+      {people.length > 0 && (
+        <div className="today">
+          <Link className="pill phone-only" to="/entregar">
+            Entregar equipo
           </Link>
-        </section>
-        {people.length > 0 && (
-          <div className="tasks">
+          <section>
+            <h2>Por hacer</h2>
             <Task tone="stop" count={count('missing')} to="/personal?ver=missing">
               Les falta equipo
             </Task>
@@ -75,26 +90,50 @@ export function Today() {
                 Con un puesto sin equipo elegido
               </Task>
             )}
-          </div>
-        )}
-        {waiting.length > 0 && (
-          <section className="stack">
-            <div className="row spread">
-              <h2>Pendientes</h2>
-              <Link className="link" to="/personal">
-                Ver a todos
-              </Link>
-            </div>
-            <PeopleList
-              people={waiting.slice(0, 6)}
-              today={today}
-              catalog={catalog}
-              permits={permits.permits}
-            />
           </section>
-        )}
-      </div>
+          {waiting.length > 0 && (
+            <section>
+              <h2>Quién está pendiente</h2>
+              <PeopleList
+                people={waiting.slice(0, 6)}
+                today={today}
+                catalog={catalog}
+                permits={permits.permits}
+                pending
+              />
+              <Link className="link" to="/personal">
+                Ver a las {people.length} personas
+              </Link>
+            </section>
+          )}
+        </div>
+      )}
     </Shell>
+  );
+}
+
+interface ProgressProps {
+  ready: number;
+  /** Their position asks for nothing yet. */
+  unknown: number;
+  total: number;
+}
+
+/** A small plant gets one piece for each person, and a big one a piece for each group. */
+function Progress({ ready, unknown, total }: ProgressProps) {
+  const groups = [
+    ['go', ready],
+    ['warn', unknown],
+    ['stop', total - ready - unknown],
+  ] as const;
+  return (
+    <div className="progress" aria-hidden="true">
+      {groups.flatMap(([tone, count]) =>
+        total <= 40
+          ? Array.from({ length: count }, (_, i) => <i key={`${tone}${i}`} className={tone} />)
+          : count > 0 && <i key={tone} className={tone} style={{ flexGrow: count }} />,
+      )}
+    </div>
   );
 }
 
@@ -121,8 +160,8 @@ const shown = { stop: 'cross', do: 'document', warn: 'exclamation', go: 'check' 
 function Task({ tone, count, to, children }: TaskProps) {
   const now = count > 0 ? tone : 'go';
   return (
-    <Link className="card task" to={to}>
-      <Sign tone={now} show={shown[now]} size={48} />
+    <Link className="task" to={to}>
+      <Sign tone={now} show={shown[now]} size={34} />
       <span>{children}</span>
       <b>{count}</b>
     </Link>

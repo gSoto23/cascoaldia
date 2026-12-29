@@ -28,7 +28,7 @@ export function People() {
 
   if (!data || !catalog || !permits) {
     return (
-      <Shell wide>
+      <Shell wide open>
         <h1>Personal</h1>
         <Waiting error={error} onRetry={reload} />
       </Shell>
@@ -49,7 +49,7 @@ export function People() {
   );
 
   return (
-    <Shell wide>
+    <Shell wide open>
       <div className="row spread">
         <h1>Personal</h1>
         <Link className="pill main small" to="/personal/nueva">

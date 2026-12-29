@@ -16,6 +16,7 @@ import { EquipmentController } from './equipment/equipment.controller.js';
 import { EquipmentService } from './equipment/equipment.service.js';
 import { FilesService } from './files/files.service.js';
 import { HealthController } from './health.controller.js';
+import { MailService } from './mail.service.js';
 import { PeopleController } from './people/people.controller.js';
 import { PeopleService } from './people/people.service.js';
 
@@ -36,6 +37,7 @@ class AppModule {
         { provide: ENV, useValue: env },
         Database,
         FilesService,
+        MailService,
         AccessService,
         EquipmentService,
         PeopleService,

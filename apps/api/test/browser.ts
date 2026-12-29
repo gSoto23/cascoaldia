@@ -16,6 +16,8 @@ export const testEnv = (): Env => ({
   AUTH_DATABASE_URL: inject('authUrl'),
   AUTH_SECRET: randomBytes(24).toString('hex'),
   ...inject('files'),
+  SMTP_URL: inject('smtpUrl'),
+  MAIL_FROM: 'Casco al Día <avisos@casco-al-dia.test>',
   GOOGLE_CLIENT_ID: 'google-test',
   GOOGLE_CLIENT_SECRET: 'not-a-secret',
   MICROSOFT_CLIENT_ID: 'microsoft-test',

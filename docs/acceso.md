@@ -17,8 +17,9 @@ Con el correo y la contraseña alcanza. El segundo paso es opcional y se enciend
 - El segundo paso es opcional para cada encargado y empieza apagado. Al encenderlo se cierran las sesiones que no lo usaron; para apagarlo se pide la contraseña.
 - Con Google o Microsoft no se pide otro paso: lo pone esa cuenta.
 - Una cuenta externa entra solo si el correo ya está registrado y el proveedor lo da por verificado.
+- Quien olvida su contraseña pide un enlace en la entrada. En local llega a http://localhost:54331, el buzón de prueba: ningún mensaje sale de la computadora.
 - La sesión vence a las 12 horas sin uso. Se pueden cerrar las demás desde Ajustes.
-- Límites: 10 intentos de contraseña cada 5 minutos y 20 consultas del segundo paso por minuto, por dirección de red; 10 códigos malos seguidos bloquean la cuenta 15 minutos.
+- Límites: 10 intentos de contraseña cada 5 minutos, 5 enlaces para recuperarla cada 5 minutos y 20 consultas del segundo paso por minuto, por dirección de red; 10 códigos malos seguidos bloquean la cuenta 15 minutos.
 
 ## Encender Google
 

@@ -2,7 +2,9 @@ import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { twoFactor } from 'better-auth/plugins/two-factor';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
+import { Logger } from '@nestjs/common';
 import type { Env } from '../env.js';
+import type { Mail, MailService } from '../mail.service.js';
 import * as schema from './schema.js';
 
 const HOUR = 60 * 60;
@@ -14,7 +16,7 @@ const secondStepPaths = new Set([
   '/callback/:id',
 ]);
 
-export function createAuth(env: Env, db: NodePgDatabase) {
+export function createAuth(env: Env, db: NodePgDatabase, mail: MailService) {
   return betterAuth({
     appName: 'Casco al Día',
     baseURL: env.APP_URL,
@@ -23,7 +25,22 @@ export function createAuth(env: Env, db: NodePgDatabase) {
     advanced: { database: { generateId: 'uuid' } },
 
     // Accounts are created for people, never by them.
-    emailAndPassword: { enabled: true, disableSignUp: true, minPasswordLength: 12 },
+    emailAndPassword: {
+      enabled: true,
+      disableSignUp: true,
+      minPasswordLength: 12,
+      resetPasswordTokenExpiresIn: HOUR,
+      revokeSessionsOnPasswordReset: true,
+      // eslint-disable-next-line @typescript-eslint/require-await -- the type asks for a promise
+      sendResetPassword: async ({ user, token }) => {
+        // Nobody waits for it: a slower answer would tell that the account exists.
+        mail.send(resetMail(env.APP_URL, user, token)).catch((error: unknown) => {
+          new Logger('Mail').error(error);
+        });
+      },
+    },
+    // The database keeps only the fingerprint of the link.
+    verification: { storeIdentifier: 'hashed' },
     socialProviders: {
       ...(env.GOOGLE_CLIENT_ID && {
         google: {
@@ -75,10 +92,27 @@ export function createAuth(env: Env, db: NodePgDatabase) {
       // Per network address, which a whole office shares. Wrong codes also lock the account.
       customRules: {
         '/sign-in/email': { window: 300, max: 10 },
+        '/request-password-reset': { window: 300, max: 5 },
         '/two-factor/*': { window: 60, max: 20 },
       },
     },
   });
 }
+
+/** The token goes after the `#`, so it stays out of the server's records. */
+const resetMail = (url: string, user: { email: string; name: string }, token: string): Mail => ({
+  to: user.email,
+  subject: 'Poné una contraseña nueva en Casco al Día',
+  text: `Hola, ${user.name}:
+
+Abrí este enlace para poner una contraseña nueva. Sirve por una hora y una sola vez:
+
+${url}/clave#${token}
+
+Si no lo pediste, no hagás nada: tu contraseña sigue igual.
+
+Casco al Día
+`,
+});
 
 export type Auth = ReturnType<typeof createAuth>;

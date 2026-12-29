@@ -23,6 +23,8 @@ declare module 'vitest' {
     appUrl: string;
     authUrl: string;
     files: FilesEnv;
+    smtpUrl: string;
+    mailUrl: string;
   }
 }
 
@@ -62,6 +64,8 @@ export default async function setup(project: TestProject): Promise<() => Promise
   });
   await s3.send(new CreateBucketCommand({ Bucket }));
   project.provide('files', files);
+  project.provide('smtpUrl', `smtp://127.0.0.1:${process.env.SMTP_PORT ?? ''}`);
+  project.provide('mailUrl', `http://127.0.0.1:${process.env.MAIL_PORT ?? ''}`);
 
   return async () => {
     const { Contents = [] } = await s3.send(new ListObjectsV2Command({ Bucket }));
