@@ -61,6 +61,8 @@ Nadie pasa contraseñas ni claves por chat.
 
 En GitHub: Actions, «Publicar en stage», Run workflow. Solo publica `main`, y solo si esa versión pasó todas las revisiones.
 
+La primera vez que se crea un paquete de imágenes, GitHub puede rechazarlo con «denied». Repetir el trabajo que falló lo resuelve.
+
 Si la versión nueva no responde en 90 segundos, vuelve sola la anterior. La base no vuelve: cada migración tiene que servir también con la versión anterior.
 
 ## Primer ingreso
