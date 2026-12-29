@@ -1,7 +1,13 @@
-import { type Attempt, attemptDetailSchema, type PersonDetail } from '@radarepp/schema';
+import {
+  type Attempt,
+  attemptDetailSchema,
+  type ExtraCourse,
+  type PersonDetail,
+} from '@radarepp/schema';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { explainError, send, useData } from './api.js';
+import { CourseSign, CourseText } from './courses.js';
 import { written } from './dates.js';
 import { expiration, ExpirationSign, ExpirationText } from './expiration.js';
 import { field, Form } from './Form.js';
@@ -10,23 +16,84 @@ import { createLink } from './ShareLink.js';
 import { Back, Shell, Waiting } from './Shell.js';
 import { Sign } from './signs.js';
 
-/** Until when it is good, and every exam. */
-export function PersonInduction({ detail }: { detail: PersonDetail }) {
-  const { person, today, inductions } = detail;
+interface Props {
+  detail: PersonDetail;
+  /** The ones of the plant, to give another. */
+  courses: ExtraCourse[];
+  onChange: () => Promise<void>;
+}
+
+/** The induction, the courses this person has to take, and every exam. */
+export function PersonCourses({ detail, courses, onChange }: Props) {
+  const { person, today, exams } = detail;
   const { inductionExpiresOn: expiresOn } = person;
   const [message, setMessage] = useState('');
   const path = `/people/${person.id}/induction-link`;
+  const others = courses.filter(
+    ({ id, published }) => published && !person.courses.some((one) => one.id === id),
+  );
+  const pending = [expiresOn, ...person.courses.map((course) => course.expiresOn)].some(
+    (day) => expiration(day, today) !== 'good',
+  );
+
+  async function change(courseId: string, method: 'PUT' | 'DELETE') {
+    setMessage('');
+    try {
+      await send(`/people/${person.id}/courses/${courseId}`, undefined, method);
+      await onChange();
+    } catch (problem) {
+      setMessage(explainError(problem));
+    }
+  }
 
   return (
-    <section className="part stack" aria-label="Inducción">
+    <section className="part stack" aria-label="Inducción y cursos">
+      <h2>Inducción y cursos</h2>
       <div className="row">
         <ExpirationSign expiresOn={expiresOn} today={today} size={40} missing="Sin hacer" />
         <span className="grow">
-          <h2>Inducción</h2>
+          <b>Inducción</b>
           <ExpirationText expiresOn={expiresOn} today={today} missing="Sin hacer" />
         </span>
       </div>
-      {expiration(expiresOn, today) !== 'good' && (
+      {person.courses.map((course) => (
+        <div className="row" key={course.id}>
+          <CourseSign course={course} today={today} size={40} />
+          <span className="grow">
+            <b>{course.name}</b>
+            <CourseText course={course} today={today} />
+            {!course.required && <small>No detiene el ingreso</small>}
+          </span>
+          {course.own && (
+            <button
+              className="link"
+              aria-label={`Quitar: ${course.name}`}
+              onClick={() => void change(course.id, 'DELETE')}
+            >
+              Quitar
+            </button>
+          )}
+        </div>
+      ))}
+      {others.length > 0 && (
+        <label>
+          Asignarle otro curso
+          <select
+            value=""
+            onChange={(event) => {
+              void change(event.target.value, 'PUT');
+            }}
+          >
+            <option value="">Elegí uno</option>
+            {others.map(({ id, name }) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {pending && (
         <button
           className="link"
           onClick={() => {
@@ -41,17 +108,19 @@ export function PersonInduction({ detail }: { detail: PersonDetail }) {
             );
           }}
         >
-          Hacerla ahora en este celular
+          Hacer lo pendiente en este celular
         </button>
       )}
       <p className="error" role="alert">
         {message}
       </p>
-      {inductions.map((attempt) => (
+      {exams.map((attempt) => (
         <article className="delivery row" key={attempt.id}>
           <span className={`grow ${attempt.correction ? 'struck' : ''}`}>
             <b>{result(attempt)}</b>
-            <small>{written(attempt.takenOn)}</small>
+            <small>
+              {attempt.course?.name ?? 'Inducción'}, {written(attempt.takenOn)}
+            </small>
             {attempt.correction && <small className="bad">No cuenta</small>}
           </span>
           <Link className="link" to={`/inducciones/${attempt.id}`}>
@@ -88,7 +157,8 @@ export function AttemptPage() {
       <Back to={`/personal/${person.id}`} />
       <h1>{result(attempt)}</h1>
       <p className="muted">
-        {person.name}, {written(attempt.takenOn)}. Contestó la versión {attempt.version}.
+        {person.name}, {attempt.course?.name ?? 'inducción'}, {written(attempt.takenOn)}. Contestó
+        la versión {attempt.version}.
       </p>
       <ol className="answers">
         {questions.map(({ text, options, answer, chosen }, i) => (

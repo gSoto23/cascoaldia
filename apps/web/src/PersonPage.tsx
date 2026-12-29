@@ -1,5 +1,6 @@
 import {
   catalogSchema,
+  coursesSchema,
   type Delivery,
   permitsSchema,
   personDetailSchema,
@@ -14,11 +15,12 @@ import { explainError, send, useData } from './api.js';
 import { QrCode } from './Badge.js';
 import { Confirm } from './Confirm.js';
 import { needsInduction, stoppedBy } from './standing.js';
+import { stoppingCourses } from './courses.js';
 import { written } from './dates.js';
 import { Download } from './Download.js';
 import { ExpirationSign, ExpirationText, isMissing, overall, withNames } from './expiration.js';
 import { field, Form } from './Form.js';
-import { PersonInduction } from './PersonInduction.js';
+import { PersonCourses } from './PersonCourses.js';
 import { Photo, shrinkPhoto } from './Photo.js';
 import { ShareLink } from './ShareLink.js';
 import { Back, Shell, Waiting } from './Shell.js';
@@ -37,14 +39,15 @@ export function PersonPage() {
   const { data, error, reload } = useData(personDetailSchema, `/people/${id}`);
   const { data: catalog } = useData(catalogSchema, '/catalog');
   const { data: allPermits, error: permitsError } = useData(permitsSchema, '/permits');
+  const { data: courses, error: coursesError } = useData(coursesSchema, '/courses');
   const [message, setMessage] = useState('');
   const [asking, setAsking] = useState<'badge' | 'leave'>();
 
-  if (!data || !catalog || !allPermits) {
+  if (!data || !catalog || !allPermits || !courses) {
     return (
       <Shell>
         <Back to="/personal" />
-        <Waiting error={error ?? permitsError} onRetry={reload} />
+        <Waiting error={error ?? permitsError ?? coursesError} onRetry={reload} />
       </Shell>
     );
   }
@@ -68,7 +71,11 @@ export function PersonPage() {
       outfit[item.picture] = lacking.includes(item) ? 'missing' : 'worn';
     }
   }
-  const pending = [...(needsInduction(person, today) ? [{ name: 'Inducción' }] : []), ...lacking];
+  const pending = [
+    ...(needsInduction(person, today) ? [{ name: 'Inducción' }] : []),
+    ...stoppingCourses(person, today),
+    ...lacking,
+  ];
   const verdict = readVerdict();
 
   function readVerdict(): { text: string; sign: Pick<SignProps, 'tone' | 'show'> } {
@@ -190,7 +197,7 @@ export function PersonPage() {
         )}
 
         <div>
-          <PersonInduction detail={data} />
+          <PersonCourses detail={data} courses={courses.extra} onChange={reload} />
 
           <section className="part stack" aria-label="Contacto de emergencia">
             <h2>Contacto de emergencia</h2>
@@ -321,8 +328,8 @@ export function PersonPage() {
           <h2>Historial</h2>
           <p>
             {contractor
-              ? 'Inducciones, equipo revisado, autorizaciones e ingresos.'
-              : 'Inducciones, entregas con su firma e ingresos.'}
+              ? 'Inducciones, cursos, equipo revisado, autorizaciones e ingresos.'
+              : 'Inducciones, cursos, entregas con su firma e ingresos.'}
           </p>
         </div>
         <Download path={`people/${id}`} label={`Historial de ${person.name}`} />

@@ -26,6 +26,8 @@ const reasons: Record<EntryReason['code'], string> = {
   no_permit: 'No tiene autorización para entrar.',
   induction_missing: 'Le falta la inducción.',
   induction_expired: 'Se le venció la inducción.',
+  course_missing: 'Le falta el curso',
+  course_expired: 'Se le venció el curso',
   no_equipment_chosen: 'Su puesto no tiene equipo elegido.',
   equipment_missing: 'Le falta',
   equipment_expired: 'Se le venció',

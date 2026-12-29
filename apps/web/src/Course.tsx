@@ -1,4 +1,4 @@
-import { type ExamResult, examResultSchema, type WorkerAccess } from '@radarepp/schema';
+import { type CourseMaterial, type ExamResult, examResultSchema } from '@radarepp/schema';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { explainError, send } from './api.js';
 import { written } from './dates.js';
@@ -7,12 +7,14 @@ import { Icon, Screen, Sign } from './signs.js';
 type Step = { show: 'lesson' | 'question'; index: number } | { show: 'result'; result: ExamResult };
 
 interface Props {
-  course: NonNullable<WorkerAccess['course']>;
+  course: CourseMaterial;
+  /** What they passed: `Tu inducción` or the name of the course. */
+  name: string;
   onClose: () => void;
 }
 
 /** The lessons and the exam, one thing at a time. */
-export function Course({ course, onClose }: Props) {
+export function Course({ course, name, onClose }: Props) {
   const { lessons, questions, minCorrect, versionId } = course;
   const [step, setStep] = useState<Step>({ show: 'lesson', index: 0 });
   const [answers, setAnswers] = useState<(number | undefined)[]>([]);
@@ -51,7 +53,7 @@ export function Course({ course, onClose }: Props) {
     const { expiresOn, correct, total, missed } = step.result;
     if (expiresOn) {
       return (
-        <Passed expiresOn={expiresOn} title="¡Pasaste!" onClose={onClose}>
+        <Passed expiresOn={expiresOn} title="¡Pasaste!" name={name} onClose={onClose}>
           <p className="big">
             Acertaste {correct} de {total}.
           </p>
@@ -204,20 +206,21 @@ export function Course({ course, onClose }: Props) {
 }
 
 interface PassedProps {
+  name: string;
   title: string;
   expiresOn: string;
   onClose: () => void;
   children?: ReactNode;
 }
 
-function Passed({ title, expiresOn, onClose, children }: PassedProps) {
+function Passed({ title, name, expiresOn, onClose, children }: PassedProps) {
   return (
     <Screen scene="check">
       <h1>{title}</h1>
       {children}
       <p className="big">
-        Tu inducción vale hasta el <b>{written(expiresOn)}</b>. Ya quedó guardada: no tenés que
-        mandar nada.
+        {name} vale hasta el <b>{written(expiresOn)}</b>. Ya quedó guardada: no tenés que mandar
+        nada.
       </p>
       <button className="pill main" onClick={onClose}>
         Volver a mi perfil

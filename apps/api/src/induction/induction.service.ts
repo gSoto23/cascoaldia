@@ -8,9 +8,12 @@ import {
 import {
   type Attempt,
   type Audience,
+  audienceSchema,
   type Conflict,
   courseContentSchema,
   type CourseInput,
+  type CourseKey,
+  type CourseMaterial,
   type Courses,
   type ExamInput,
   type ExamResult,
@@ -23,6 +26,7 @@ import { explain } from '../db/errors.js';
 import { dayOf, daysBetween, today } from '../today.js';
 import { grade } from './exam.js';
 import {
+  courses,
   courseVersions,
   inductionAttempts,
   inductionCorrections,
@@ -39,34 +43,41 @@ const conflict = (code: Conflict['code']) => new ConflictException({ code } sati
 export class InductionService {
   constructor(@Inject(Database) private readonly database: Database) {}
 
-  courses(companyId: string): Promise<Courses> {
-    return this.database.withCompany(companyId, async (tx) => ({
-      courses: (await this.lastVersions(tx)).map(({ createdAt, ...version }) => ({
-        audience: version.audience,
-        number: version.number,
-        publishedOn: dayOf(createdAt),
-        publishedBy: version.publishedBy,
-        content: version.content,
-      })),
-    }));
+  inductions(companyId: string): Promise<Courses['courses']> {
+    return this.database.withCompany(companyId, async (tx) =>
+      (await this.lastVersions(tx)).flatMap((version) =>
+        version.audience ? [{ audience: version.audience, ...published(version) }] : [],
+      ),
+    );
   }
 
   /** What was already answered keeps its version. Saving it without changes adds nothing. */
   async publish(
     { companyId, name }: Manager,
-    audience: Audience,
+    key: CourseKey,
     { replaces, content }: CourseInput,
   ): Promise<void> {
     await this.database
       .withCompany(companyId, async (tx) => {
-        const last = (await this.lastVersions(tx)).find((one) => one.audience === audience);
+        const audience = audienceSchema.safeParse(key).data ?? null;
+        const courseId = audience ? null : key;
+        if (courseId) {
+          const found = await tx.$count(
+            courses,
+            and(eq(courses.id, courseId), eq(courses.active, true)),
+          );
+          if (found === 0) throw new NotFoundException();
+        }
+        const last = (await this.lastVersions(tx)).find(
+          (one) => one.audience === audience && one.courseId === courseId,
+        );
         if ((last?.number ?? 0) !== replaces) throw conflict('COURSE_CHANGED');
         // The database does not keep the order of the fields, and reading them again does.
         const before = last && courseContentSchema.parse(last.content);
         if (JSON.stringify(before) === JSON.stringify(content)) return;
         await tx
           .insert(courseVersions)
-          .values({ audience, number: replaces + 1, content, publishedBy: name });
+          .values({ audience, courseId, number: replaces + 1, content, publishedBy: name });
       })
       .catch(explain('COURSE_CHANGED'));
   }
@@ -81,9 +92,32 @@ export class InductionService {
 
   /** Until when each person's induction is good. */
   async expirations(tx: Transaction, personId?: string): Promise<Map<string, string>> {
+    const rows = await this.passed(tx, personId);
+    // The longest one comes last, and stays.
+    return new Map(rows.flatMap((row) => (row.courseId ? [] : [[row.personId, row.expiresOn]])));
+  }
+
+  /** The same for the other courses, by person and then by course. */
+  async courseExpirations(tx: Transaction, personId?: string) {
+    const result = new Map<string, Map<string, string>>();
+    for (const row of await this.passed(tx, personId)) {
+      if (!row.courseId) continue;
+      const dates = result.get(row.personId) ?? new Map<string, string>();
+      result.set(row.personId, dates.set(row.courseId, row.expiresOn));
+    }
+    return result;
+  }
+
+  /** What was passed and counts. The one that lasts longest comes last. */
+  private async passed(tx: Transaction, personId?: string) {
     const rows = await tx
-      .select({ personId: inductionAttempts.personId, expiresOn: inductionAttempts.expiresOn })
+      .select({
+        personId: inductionAttempts.personId,
+        courseId: courseVersions.courseId,
+        expiresOn: inductionAttempts.expiresOn,
+      })
       .from(inductionAttempts)
+      .innerJoin(courseVersions, eq(courseVersions.id, inductionAttempts.versionId))
       .leftJoin(inductionCorrections, eq(inductionCorrections.attemptId, inductionAttempts.id))
       .where(
         and(
@@ -93,8 +127,7 @@ export class InductionService {
         ),
       )
       .orderBy(inductionAttempts.expiresOn);
-    // The longest one comes last, and stays.
-    return new Map(rows.map((row) => [row.personId, row.expiresOn ?? '']));
+    return rows.map((row) => ({ ...row, expiresOn: row.expiresOn ?? '' }));
   }
 
   async history(tx: Transaction, personId: string): Promise<Attempt[]> {
@@ -153,7 +186,7 @@ export class InductionService {
   async record(
     tx: Transaction,
     personId: string,
-    audience: Audience,
+    { kind, courseIds }: { kind: Audience; courseIds: string[] },
     { id, versionId, answers }: ExamInput,
   ): Promise<ExamResult> {
     const [first] = await this.attempts(tx, eq(inductionAttempts.id, id));
@@ -166,15 +199,18 @@ export class InductionService {
       .select()
       .from(courseVersions)
       .where(eq(courseVersions.id, versionId));
-    const current = await this.courseFor(tx, audience);
-    if (!version || version.audience !== current?.audience) throw new BadRequestException();
+    const mine = version?.courseId
+      ? courseIds.includes(version.courseId)
+      : version?.audience === (await this.courseFor(tx, kind))?.audience;
+    if (!version || !mine) throw new BadRequestException();
     if (answers.length !== version.content.questions.length) throw new BadRequestException();
 
     const day = today();
-    const taken = await tx.$count(
-      inductionAttempts,
+    const attempts = await this.attempts(
+      tx,
       and(eq(inductionAttempts.personId, personId), eq(inductionAttempts.takenOn, day)),
     );
+    const taken = attempts.filter((one) => one.courseId === version.courseId).length;
     if (taken >= MAX_ATTEMPTS_A_DAY) throw conflict('TOO_MANY_ATTEMPTS');
     const result = grade(version.content, answers, day);
     const { correct, expiresOn } = result;
@@ -185,11 +221,12 @@ export class InductionService {
     return result;
   }
 
-  private lastVersions(tx: Transaction) {
+  /** Of each induction and of each course. */
+  lastVersions(tx: Transaction) {
     return tx
-      .selectDistinctOn([courseVersions.audience])
+      .selectDistinctOn([courseVersions.audience, courseVersions.courseId])
       .from(courseVersions)
-      .orderBy(courseVersions.audience, desc(courseVersions.number));
+      .orderBy(courseVersions.audience, courseVersions.courseId, desc(courseVersions.number));
   }
 
   private attempts(tx: Transaction, where?: SQL, limit = 100_000) {
@@ -201,6 +238,8 @@ export class InductionService {
         correct: inductionAttempts.correct,
         takenOn: inductionAttempts.takenOn,
         expiresOn: inductionAttempts.expiresOn,
+        courseId: courseVersions.courseId,
+        courseName: courses.name,
         version: courseVersions.number,
         content: courseVersions.content,
         reason: inductionCorrections.reason,
@@ -208,6 +247,7 @@ export class InductionService {
       })
       .from(inductionAttempts)
       .innerJoin(courseVersions, eq(courseVersions.id, inductionAttempts.versionId))
+      .leftJoin(courses, eq(courses.id, courseVersions.courseId))
       .leftJoin(inductionCorrections, eq(inductionCorrections.attemptId, inductionAttempts.id))
       .where(where)
       .orderBy(desc(inductionAttempts.createdAt))
@@ -215,10 +255,29 @@ export class InductionService {
   }
 }
 
+type Version = typeof courseVersions.$inferSelect;
+
+/** What the manager reads of a version. */
+export const published = ({ number, createdAt, publishedBy, content }: Version) => ({
+  number,
+  publishedOn: dayOf(createdAt),
+  publishedBy,
+  content,
+});
+
+/** Written field by field: the right answers never leave. */
+export const material = ({ id, content }: Version): CourseMaterial => ({
+  versionId: id,
+  lessons: content.lessons,
+  questions: content.questions.map(({ text, options }) => ({ text, options })),
+  minCorrect: content.minCorrect,
+});
+
 type Row = Awaited<ReturnType<InductionService['attempts']>>[number];
 
 const describe = ({ reason, correctedBy, content, ...row }: Row): Attempt => ({
   id: row.id,
+  course: row.courseId ? { id: row.courseId, name: row.courseName ?? '' } : null,
   takenOn: row.takenOn,
   version: row.version,
   correct: row.correct,

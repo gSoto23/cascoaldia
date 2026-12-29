@@ -157,7 +157,7 @@ test('the history of a person says everything, with the signature', async () => 
   expect(Object.keys(sheets)).toEqual([
     'Datos',
     'Equipo de su puesto',
-    'Inducciones',
+    'Inducciones y cursos',
     'Entregas',
     'Ingresos',
   ]);

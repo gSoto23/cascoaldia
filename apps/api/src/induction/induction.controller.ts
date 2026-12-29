@@ -12,17 +12,22 @@ import {
 } from '@nestjs/common';
 import {
   type AttemptDetail,
-  type Audience,
-  audienceSchema,
   type CorrectionInput,
   correctionInputSchema,
   type CourseInput,
   courseInputSchema,
+  type CourseKey,
+  courseKeySchema,
   type Courses,
+  type ExtraCourseInput,
+  type PositionCourses,
+  positionCoursesSchema,
+  extraCourseInputSchema,
 } from '@radarepp/schema';
 import { CurrentManager } from '../access/access.guard.js';
 import type { Manager } from '../access/access.service.js';
 import { Validate } from '../validate.js';
+import { CoursesService } from './courses.service.js';
 import { InductionService } from './induction.service.js';
 import { WorkerService } from './worker.service.js';
 
@@ -30,22 +35,84 @@ import { WorkerService } from './worker.service.js';
 export class InductionController {
   constructor(
     @Inject(InductionService) private readonly induction: InductionService,
+    @Inject(CoursesService) private readonly extra: CoursesService,
     @Inject(WorkerService) private readonly workers: WorkerService,
   ) {}
 
   @Get('courses')
-  courses(@CurrentManager() { companyId }: Manager): Promise<Courses> {
-    return this.induction.courses(companyId);
+  async courses(@CurrentManager() { companyId }: Manager): Promise<Courses> {
+    return {
+      courses: await this.induction.inductions(companyId),
+      extra: await this.extra.list(companyId),
+    };
   }
 
-  @Put('courses/:audience')
+  @Post('courses')
+  async addCourse(
+    @CurrentManager() { companyId }: Manager,
+    @Body(new Validate(extraCourseInputSchema)) input: ExtraCourseInput,
+  ) {
+    return { id: await this.extra.save(companyId, input) };
+  }
+
+  @Put('courses/:id/details')
+  @HttpCode(204)
+  async changeCourse(
+    @CurrentManager() { companyId }: Manager,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new Validate(extraCourseInputSchema)) input: ExtraCourseInput,
+  ): Promise<void> {
+    await this.extra.save(companyId, input, id);
+  }
+
+  @Delete('courses/:id')
+  @HttpCode(204)
+  removeCourse(
+    @CurrentManager() { companyId }: Manager,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<void> {
+    return this.extra.remove(companyId, id);
+  }
+
+  @Put('positions/:id/courses')
+  @HttpCode(204)
+  setForPosition(
+    @CurrentManager() { companyId }: Manager,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new Validate(positionCoursesSchema)) { courseIds }: PositionCourses,
+  ): Promise<void> {
+    return this.extra.setForPosition(companyId, id, courseIds);
+  }
+
+  @Put('people/:personId/courses/:courseId')
+  @HttpCode(204)
+  giveCourse(
+    @CurrentManager() { companyId }: Manager,
+    @Param('personId', ParseUUIDPipe) personId: string,
+    @Param('courseId', ParseUUIDPipe) courseId: string,
+  ): Promise<void> {
+    return this.workers.changeCourse(companyId, { personId, courseId }, 'give');
+  }
+
+  @Delete('people/:personId/courses/:courseId')
+  @HttpCode(204)
+  takeCourse(
+    @CurrentManager() { companyId }: Manager,
+    @Param('personId', ParseUUIDPipe) personId: string,
+    @Param('courseId', ParseUUIDPipe) courseId: string,
+  ): Promise<void> {
+    return this.workers.changeCourse(companyId, { personId, courseId }, 'take');
+  }
+
+  /** Publishes a version of an induction or of another course. */
+  @Put('courses/:key')
   @HttpCode(204)
   publish(
     @CurrentManager() manager: Manager,
-    @Param('audience', new Validate(audienceSchema)) audience: Audience,
+    @Param('key', new Validate(courseKeySchema)) key: CourseKey,
     @Body(new Validate(courseInputSchema)) input: CourseInput,
   ): Promise<void> {
-    return this.induction.publish(manager, audience, input);
+    return this.induction.publish(manager, key, input);
   }
 
   @Post('people/:id/induction-link')

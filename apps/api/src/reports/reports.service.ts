@@ -81,6 +81,7 @@ export class ReportsService {
     const { passes, reasons } = decide(
       {
         inductionExpiresOn: person.inductionExpiresOn,
+        courses: person.courses.filter((course) => course.required),
         equipment,
         permits: contractor ? permits.filter((permit) => permit.personId === id) : null,
       },
@@ -120,6 +121,23 @@ export class ReportsService {
             expiresOn ? { day: expiresOn } : contractor ? 'Sin revisar' : 'Sin entregar',
           ]),
         },
+        ...(person.courses.length > 0
+          ? [
+              {
+                title: 'Cursos asignados',
+                columns: [
+                  { title: 'Curso', width: 0.5 },
+                  { title: 'Para entrar', width: 0.2 },
+                  { title: 'Vale hasta', width: 0.3 },
+                ],
+                rows: person.courses.map(({ name, required, expiresOn }) => [
+                  name,
+                  required ? 'Obligatorio' : 'No se pide',
+                  expiresOn ? { day: expiresOn } : 'Sin hacer',
+                ]),
+              },
+            ]
+          : []),
         ...(contractor
           ? [
               {
@@ -276,7 +294,7 @@ export class ReportsService {
     const titles = {
       entries: 'Ingresos',
       deliveries: 'Entregas firmadas',
-      inductions: 'Inducciones',
+      inductions: 'Inducciones y cursos',
     };
     const ready = Array.isArray(section)
       ? await this.deliverySection(
@@ -366,18 +384,20 @@ function few<T>(rows: T[]): T[] {
 const examSection = (exams: [Attempt, string?][]): Section => {
   const named = exams.some(([, name]) => name !== undefined);
   return {
-    title: 'Inducciones',
+    title: 'Inducciones y cursos',
     columns: [
-      { title: 'Fecha', width: 0.13 },
-      ...(named ? [{ title: 'Persona', width: 0.22 }] : []),
-      { title: 'Resultado', width: 0.13 },
-      { title: 'Respuestas', width: 0.13 },
-      { title: 'Versión', width: 0.1 },
-      { title: 'Vale hasta', width: 0.13 },
-      { title: 'Nota', width: 0.25 },
+      { title: 'Fecha', width: 0.12 },
+      { title: 'Curso', width: 0.18 },
+      ...(named ? [{ title: 'Persona', width: 0.18 }] : []),
+      { title: 'Resultado', width: 0.12 },
+      { title: 'Respuestas', width: 0.11 },
+      { title: 'Versión', width: 0.08 },
+      { title: 'Vale hasta', width: 0.12 },
+      { title: 'Nota', width: 0.14 },
     ],
     rows: exams.map(([exam, name]) => [
       { day: exam.takenOn },
+      exam.course?.name ?? 'Inducción',
       ...(named ? [name ?? ''] : []),
       exam.expiresOn ? 'Aprobó' : 'No aprobó',
       `${exam.correct} de ${exam.total}`,

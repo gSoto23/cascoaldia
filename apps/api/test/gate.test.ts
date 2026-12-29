@@ -17,6 +17,7 @@ import pg from 'pg';
 import sharp from 'sharp';
 import { afterAll, beforeAll, describe, expect, inject, test, vi } from 'vitest';
 import { createApp } from '../src/app.js';
+import { exampleCourse } from '../src/db/seed-course.js';
 import { createManager } from '../src/db/seed.js';
 import { addDays, today } from '../src/today.js';
 import { Browser, testEnv } from './browser.js';
@@ -195,6 +196,7 @@ describe('the list', () => {
     const { people } = await plant.list(phone);
     expect(Object.keys(people[0] ?? {}).sort()).toEqual([
       'badge',
+      'courses',
       'detail',
       'equipment',
       'id',
@@ -217,6 +219,31 @@ describe('the list', () => {
     expect(decide(ana, today())).toEqual({
       passes: false,
       reasons: [{ code: 'induction_missing' }, { code: 'equipment_missing', name: 'Casco' }],
+    });
+  });
+
+  test('brings only the courses needed to enter, and they stop someone', async () => {
+    const plant = await newPlant();
+    const phone = await plant.connect();
+    for (const [name, required] of [
+      ['Montacargas', true],
+      ['Primeros auxilios', false],
+    ] as const) {
+      const course = await plant.create('/api/courses', {
+        name,
+        required,
+        positionIds: [plant.position],
+      });
+      const input = { replaces: 0, content: exampleCourse };
+      expect((await plant.manager.send(`/api/courses/${course}`, input, 'PUT')).status).toBe(204);
+    }
+    const { people } = await plant.list(phone);
+    const ana = people.find(({ id }) => id === plant.ana);
+    if (!ana) throw new Error('Ana is not on the list');
+    expect(ana.courses).toEqual([{ name: 'Montacargas', expiresOn: null }]);
+    expect(decide(ana, today()).reasons).toContainEqual({
+      code: 'course_missing',
+      name: 'Montacargas',
     });
   });
 

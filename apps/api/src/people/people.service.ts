@@ -22,6 +22,7 @@ import type { Manager } from '../access/access.service.js';
 import { Database, type Transaction } from '../db/database.js';
 import { explain } from '../db/errors.js';
 import { EquipmentService } from '../equipment/equipment.service.js';
+import { CoursesService } from '../induction/courses.service.js';
 import { InductionService } from '../induction/induction.service.js';
 import { FilesService } from '../files/files.service.js';
 import { cleanPhoto } from '../files/images.js';
@@ -43,6 +44,7 @@ export class PeopleService {
     @Inject(Database) private readonly database: Database,
     @Inject(EquipmentService) private readonly equipment: EquipmentService,
     @Inject(InductionService) private readonly induction: InductionService,
+    @Inject(CoursesService) private readonly courses: CoursesService,
     @Inject(FilesService) private readonly files: FilesService,
     @Inject(PinsService) private readonly pins: PinsService,
   ) {}
@@ -62,7 +64,7 @@ export class PeopleService {
         today: today(),
         person,
         deliveries: await this.equipment.history(tx, id),
-        inductions: await this.induction.history(tx, id),
+        exams: await this.induction.history(tx, id),
         inductionLinkExpiresOn: await this.induction.linkExpiration(tx, id),
         hasPin: await this.pins.has(tx, id),
       };
@@ -138,7 +140,8 @@ export class PeopleService {
     const [person] = await tx.select().from(people).where(activePerson(id));
     if (!person) return undefined;
     const position = (await this.equipment.positions(tx)).find((p) => p.id === person.positionId);
-    return { id, kind: person.kind, name: person.name, position: position?.name ?? '' };
+    const { kind, name, positionId } = person;
+    return { id, kind, name, positionId, position: position?.name ?? '' };
   }
 
   /** Someone with a history, also after leaving. */
@@ -354,6 +357,7 @@ export class PeopleService {
     const positions = new Map((await this.equipment.positions(tx)).map((p) => [p.id, p]));
     const expirations = await this.equipment.expirations(tx, id);
     const inductions = await this.induction.expirations(tx, id);
+    const courses = await this.courses.of(tx, found, id);
     return found.map((person) => {
       const position = positions.get(person.positionId);
       const dates = expirations.get(person.id);
@@ -376,6 +380,7 @@ export class PeopleService {
           expiresOn: dates?.get(equipmentId) ?? null,
         })),
         inductionExpiresOn: inductions.get(person.id) ?? null,
+        courses: courses.get(person.id) ?? [],
       };
     });
   }
