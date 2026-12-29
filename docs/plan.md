@@ -1,0 +1,406 @@
+# Casco al Día: plan de desarrollo
+
+28 dic 2026
+
+**Casco al Día se construye completo como un solo sistema en TypeScript, en un servidor de Lightsail con base de datos administrada, por unos $47 al mes.** Lo puede mantener una sola persona. El diseño ya está definido en la [demostración](https://claude.ai/artifact/A5PfgATv23T9XpsLjK8PVf) y en [La señal moderna](https://claude.ai/artifact/66Cs8aHawPuEZ46xhVk2B6#page-senal2).
+
+## Decisiones tomadas
+
+| Tema | Decisión |
+| --- | --- |
+| Tecnología | TypeScript para todo; Python solo cuando se entrene el modelo propio de equipo |
+| Base de datos | PostgreSQL administrado por Lightsail, plan de $30 |
+| Portería | Funciona sin internet desde la primera versión |
+| Alcance | Todo de una vez, con contratistas, cámara y expediente médico; los dos últimos esperan la aprobación legal |
+| Inducción | Con un enlace en el celular del trabajador o en el del encargado |
+| Entrada del encargado | Contraseña y segundo paso, o cuenta de Google o Microsoft |
+| Avisos | Correo y notificaciones en el celular |
+| Cobro | Factura manual; cada empresa se activa desde un panel |
+| Código | Repositorio [gSoto23/cascoaldia](https://github.com/gSoto23/cascoaldia) en GitHub |
+| Mantenimiento | Una persona, con Claude |
+| Personas | El encargado maneja empleados de planta y contratistas, cada uno con sus requisitos |
+
+## Alcance por rol
+
+La aplicación es para el encargado de salud ocupacional. Los demás roles le alimentan datos o usan un resultado, y nadie ve más de lo que necesita.
+
+| Rol | Cómo entra | Qué hace |
+| --- | --- | --- |
+| Administrador de la plataforma | Contraseña y segundo paso | Activa empresas y planes, aprueba el módulo médico por empresa. No ve datos médicos |
+| Encargado | Contraseña y segundo paso, Google o Microsoft | Personal, inducción, entregas, pedido, módulos, guardas y reportes |
+| Guarda | El celular se conecta una vez con un código QR; después, un PIN corto | Escanea y ve si pasa. Nunca ve datos médicos |
+| Trabajador | Enlace personal que vence, sin cuenta | Hace su inducción y consulta o corrige sus datos |
+| Empresa contratista | Enlace que vence, sin cuenta | Sube sus pólizas, su planilla y la lista de su gente. No ve nada de la planta |
+
+### Funciones
+
+- **Personal:** empleados de planta y contratistas, carga desde Excel, foto, puesto, talla y carné para imprimir o ver en el celular.
+- **Inducción:** lecciones y examen que edita el encargado, con vigencia. Cada resultado guarda la versión exacta que se contestó.
+- **Equipo:** matriz por puesto, vida útil, entrega con firma, avisos de vencimiento y pedido para copiar o enviar.
+- **Portería:** escaneo con la cámara o con lector USB, Pasa o No pasa con el motivo, bitácora de ingresos y aviso al encargado.
+- **Módulos opcionales, apagados al inicio:** pólizas y planilla de la CCSS para contratistas, revisión con cámara y expediente médico básico.
+- **Reportes:** quien entró, entregas firmadas e inducciones, en PDF y Excel.
+
+### Fuera de esta versión
+
+Pago en línea, WhatsApp, torniquetes, aplicaciones de tienda y conexión directa con el INS o la CCSS.
+
+## Empleados de planta y contratistas
+
+El encargado administra dos tipos de personas. Al empleado de planta se le revisa la persona; al contratista, la persona y también su empresa.
+
+|  | Empleado de planta | Contratista |
+| --- | --- | --- |
+| Depende de | La planta | Su empresa contratista |
+| Lo registra | El encargado | Su empresa por enlace, o el encargado |
+| Inducción | Sí | Sí, puede ser una distinta |
+| Equipo de protección | La planta lo entrega con firma | Lo trae su empresa y el encargado lo verifica |
+| Pólizas | No se piden en la portería | Riesgos del trabajo y responsabilidad civil |
+| CCSS | No se pide en la portería | Patrono al día y persona en la planilla |
+| Autorización | Mientras trabaje en la planta | Por fechas y áreas |
+
+### La empresa contratista
+
+Tiene su propia ficha: razón social, cédula jurídica, contacto, documentos, personas y trabajos autorizados.
+
+1. El encargado crea la empresa y elige qué requisitos le exige.
+2. La empresa recibe un enlace y sube documentos y personas.
+3. El encargado aprueba o devuelve cada documento con el motivo.
+4. El sistema avisa a los dos antes de cada vencimiento.
+5. Si vence un documento exigido, nadie de esa empresa pasa. El encargado recibe un solo aviso, no uno por persona.
+
+Una persona puede cambiar de contratista o trabajar para dos. Por eso la relación se guarda con fechas, y su inducción y su historial no se pierden.
+
+## Arquitectura
+
+Es un solo sistema dividido en módulos, no varios servicios sueltos. Así hay una sola cosa que publicar, vigilar y respaldar.
+
+*Diagram: Un solo servidor atiende a todos y guarda los datos aparte (Arquitectura de la primera versión)*
+
+Celular del guarda · Lista del día y regla de · ingreso, sin internet\
+Encargado · Celular o computadora · Misma aplicación web\
+Trabajador y contratista · Enlace personal que vence, · sin cuenta\
+Servidor Lightsail, Docker · Caddy · HTTPS y web instalable · API en NestJS · Permisos, reglas, módulos · y bitácora · Tareas programadas · Vencimientos, avisos, PDF · y borrado por plazo\
+PostgreSQL · Administrado y privado · Respaldo de 7 días\
+Archivos privados · Fotos, firmas y PDF\
+Avisos · Correo y notificaciones\
+Cámara, opcional · Amazon; luego, modelo propio
+
+La regla que decide quién pasa se escribe una sola vez y corre igual en el celular del guarda y en el servidor.
+
+### Tecnología
+
+| Pieza | Elección | Por qué |
+| --- | --- | --- |
+| Lenguaje | TypeScript estricto en Node.js 26 | Versión de [soporte extendido](https://nodejs.org/en/about/previous-releases) más nueva |
+| Aplicación web | React con Vite, instalable en el celular | Una sola aplicación para guarda, encargado y trabajador |
+| Sin internet | Service worker e IndexedDB | Lista del día y cola de ingresos en el celular |
+| Servidor | NestJS sobre Express | Estructura conocida y documentada |
+| Validación | Zod, compartido entre web y servidor | Los datos se validan con la misma definición |
+| Datos | Drizzle, con migraciones en SQL | Consultas con tipos y SQL que se puede leer |
+| Acceso | Better Auth | Contraseña, segundo paso, Google y Microsoft sin programarlos a mano |
+| Tareas | pg-boss, sobre la misma base | Evita agregar y mantener Redis |
+| Pruebas | Vitest y Playwright | Reglas, permisos y recorridos completos |
+
+La [conexión de Better Auth con NestJS](https://better-auth.com/docs/integrations/nestjs) la mantiene la comunidad, no el fabricante. Se prueba en la primera fase, antes de depender de ella.
+
+### Módulos
+
+Empresas y acceso, personal, contratistas, inducción, equipo y entregas, portería, pedidos, imágenes, cámara, médico, avisos y reportes. Cada módulo es dueño de sus tablas y los demás lo usan solo por su interfaz pública.
+
+### Reglas de código
+
+- No se agrega una capa, una librería o una opción hasta que una función la necesite.
+- Los controladores no tienen reglas de negocio; los servicios sí. No hay repositorios genéricos ni clases base.
+- Toda dependencia nueva se justifica en el cambio que la agrega.
+- El código va en inglés. La interfaz y los mensajes, en español de Costa Rica.
+
+## Datos
+
+Todas las empresas comparten una base, y la propia base impide que una vea datos de otra. Cada fila lleva su empresa y PostgreSQL filtra con seguridad por fila, aunque el código tenga un error.
+
+| Grupo | Qué guarda |
+| --- | --- |
+| Empresas y acceso | Empresa cliente, plan, módulos activos, usuarios, celulares de guardas |
+| Personal | Persona, tipo (planta o contratista), puesto, talla, foto, carné |
+| Inducción | Curso, versión, intento, respuestas, vigencia |
+| Equipo | Catálogo, matriz por puesto, entrega, firma, vencimiento, pedido |
+| Portería | Escaneo, resultado, motivos, celular y hora |
+| Módulos | Ficha médica en tablas separadas; resultado de la cámara, sin la foto |
+| Bitácora | Quién vio o cambió qué y cuándo; solo se agrega, no se edita |
+| Contratistas | Empresa, requisitos exigidos, documentos con vencimiento y aprobación, personas asignadas por fechas |
+
+Las entregas y los exámenes no se modifican. Si hay un error, se registra una corrección y queda el original.
+
+## Regla de ingreso
+
+Una persona pasa si tiene la inducción vigente y todo el equipo de su puesto sin vencer. Al contratista se le suma que su empresa tenga al día los documentos exigidos y que su autorización cubra la fecha. Lo médico nunca cambia el resultado de la portería.
+
+### Sin internet
+
+1. El celular descarga la lista del día con lo mínimo: nombre, foto pequeña, equipo del puesto y fechas.
+2. El guarda escanea y la regla corre en el celular.
+3. El ingreso queda en cola y se envía al volver la señal, sin duplicarse.
+4. Si la lista tiene más de 24 horas, la pantalla lo advierte y pide confirmar con el encargado.
+5. Si el celular se pierde, el encargado lo desconecta y la lista se borra en su próxima conexión.
+
+El carné lleva un código al azar, no la cédula ni el nombre. Si se pierde, se anula y se imprime otro. Un código copiado se detecta comparando la foto en pantalla.
+
+## Imágenes
+
+Las imágenes no son un problema de espacio si se reducen en el celular antes de enviarlas. Una planta con 400 personas ocupa unos 60 MB en fotos, y la lista sin internet del guarda pesa unos 3 MB.
+
+| Imagen | Medida y formato | Peso | Cuánto se guarda |
+| --- | --- | --- | --- |
+| Foto de registro | 800 × 1000, JPEG | Unos 150 KB | Mientras la persona esté activa |
+| Foto pequeña para la portería | 192 × 192, WebP | 7 KB | Hasta que cambie la lista |
+| Foto al ingresar, para la cámara | 1080 × 1440, JPEG | Unos 250 KB | No se guarda: se descarta al responder |
+| Firma | 600 × 200, PNG | Unos 10 KB | Con la entrega |
+| Documento de contratista | PDF o JPEG, máximo 10 MB | Unos 500 KB | El plazo legal |
+
+El peso de la foto pequeña se midió con un retrato de prueba; los demás son estimados y se confirman en la fase 2.
+
+### Cuánto crece
+
+Con 20 plantas de 400 personas serían unos 5 GB el primer año, y el plan de $3 trae 100 GB. La cámara enviaría unos 52 GB al mes al servidor, que incluye 3 TB de tráfico.
+
+### Reglas
+
+- **Reducir en el celular.** Una foto original de varios megas nunca sale del teléfono.
+- **JPEG para comparar caras.** Amazon [solo acepta JPEG y PNG](https://docs.aws.amazon.com/rekognition/latest/APIReference/API_CompareFaces.html), y el iPhone [no puede crear WebP desde el navegador](https://caniuse.com/mdn-api_htmlcanvaselement_toblob_type_parameter_webp).
+- **Limpiar en el servidor.** Cada archivo se vuelve a crear, sin ubicación ni datos ocultos, y se rechaza lo que no sea imagen o PDF.
+- **Bajar solo lo que cambió.** El celular del guarda no vuelve a descargar fotos que ya tiene.
+- **Cuidar la memoria.** El servidor procesa pocas imágenes a la vez y pone las demás en cola.
+- **Revisar la calidad al registrar.** Una sola cara, de frente, con buena luz y sin casco ni lentes oscuros. Sin eso, la cámara falla después.
+
+## Seguridad
+
+La guía de verificación es OWASP ASVS, nivel 2.
+
+| Riesgo | Control |
+| --- | --- |
+| Una empresa ve datos de otra | Filtro en la base, usuario de la aplicación sin permiso para saltarlo y una prueba automática por cada tabla |
+| Roban una contraseña | Segundo paso obligatorio, límite de intentos, sesiones que se pueden cerrar a distancia |
+| Se pierde el celular del guarda | Lista mínima, PIN, desconexión a distancia, sin datos médicos |
+| Se filtra un enlace de inducción | Vence, sirve para una persona y no muestra otros datos |
+| Ven datos médicos sin permiso | Tablas aparte, cifrado por campo, confirmación de identidad y registro de cada consulta |
+| Atacan el servidor | Solo HTTPS abierto; el acceso de administración se abre únicamente al publicar |
+| Se filtra una clave | Ninguna en el repositorio, revisión automática y cambio programado |
+| Entra una dependencia dañina | Versiones fijas, revisión automática y actualizaciones con pruebas |
+
+Las fotos y firmas son privadas y se abren con enlaces de pocos minutos.
+
+## Cumplimiento en Costa Rica
+
+La empresa cliente es la responsable de los datos y Casco al Día los trata por encargo. Eso exige un contrato por escrito. Los plazos salen del [reglamento de la Ley 8968](https://www.tse.go.cr/pdf/normativa/reglamentoleyproteccionpersona.pdf), leído en su texto de 2013; el abogado debe confirmar si hubo cambios.
+
+| Obligación | Cómo la cumple el sistema |
+| --- | --- |
+| Seguir solo las instrucciones del cliente y borrar al terminar (art. 31) | Contrato, exportación completa y borrado con constancia |
+| Responder solicitudes de las personas en 5 días hábiles (art. 18) | Pantalla de solicitudes con fecha límite |
+| Informar un incidente en 5 días hábiles (arts. 38 y 39) | Procedimiento escrito, lista de afectados y texto listo |
+| No conservar datos más de 10 años (art. 11) | Plazo por tipo de dato y borrado automático |
+| Protocolo, inventario y análisis de riesgos (arts. 32 y 36) | Documentos en el repositorio, al día con cada versión |
+
+### Expediente médico
+
+Se construye en la primera versión, con doble candado: el administrador lo habilita por empresa y el encargado lo enciende. **No recibe datos reales hasta que el abogado apruebe por escrito el permiso, el contrato y quién puede ver la ficha.** Guarda solo aptitud, restricciones, vencimiento del examen y contacto de emergencia.
+
+### Preguntas para el abogado
+
+- [ ] ¿Hay que inscribir la base ante PRODHAB, y quién la inscribe: el cliente o Casco al Día?
+- [ ] ¿Basta el permiso escrito para la ficha médica, o debe manejarla un profesional de salud?
+- [ ] ¿Qué valor tiene la firma hecha con el dedo en la entrega de equipo?
+- [ ] ¿Guardar los datos en Estados Unidos exige una cláusula o un permiso adicional?
+- [ ] ¿Qué condiciones tendría confirmar la cara del trabajador con la cámara?
+
+## Servidores y costos
+
+Todo queda en Virginia, Estados Unidos: Lightsail [no tiene región en México ni en Centroamérica](https://docs.aws.amazon.com/en_us/lightsail/latest/userguide/understanding-regions-and-availability-zones-in-amazon-lightsail.html).
+
+| Recurso | Plan | Al mes |
+| --- | --- | --- |
+| Servidor | 2 GB de memoria, 2 procesadores, 60 GB | $12 |
+| PostgreSQL administrado | 2 GB, 80 GB, cifrado | $30 |
+| Archivos | 100 GB | $3 |
+| Copias del servidor | Unos 40 GB, estimado | $2 |
+| **Total** |  | **$47** |
+
+Precios de [Lightsail](https://aws.amazon.com/lightsail/pricing/). No incluye el correo, que al volumen de los pilotos debería costar centavos, ni el plan de GitHub.
+
+La cámara se cobra aparte: unos $2 por cada mil ingresos revisados, según los [ejemplos de precio de Amazon](https://aws.amazon.com/rekognition/pricing/). Una planta con 300 ingresos al día, 26 días al mes, costaría unos $16. El modelo propio de equipo sumaría un servidor de $24.
+
+Lightsail ofrece hasta [PostgreSQL 16](https://docs.aws.amazon.com/lightsail/latest/userguide/amazon-lightsail-choosing-a-database.html) según su documentación; la versión exacta se confirma al crear la base.
+
+### Probar sin un segundo servidor
+
+Cada cambio corre completo en GitHub, con su propia base temporal, antes de publicarse. Para un cambio grande se crea un servidor temporal con datos inventados y se elimina al terminar.
+
+### Respaldos
+
+- **Base:** restauración a cualquier momento de los [últimos 7 días](https://docs.aws.amazon.com/en_us/lightsail/latest/userguide/amazon-lightsail-faq-databases.html).
+- **Copia externa:** una por día, cifrada, en otra cuenta de AWS, guardada 35 días. Protege si se borra la base o se pierde la cuenta.
+- **Prueba:** cada tres meses se restaura una copia y se anota cuánto tardó. La meta es volver en 2 horas.
+
+Un solo servidor puede caer. La portería sigue trabajando con la lista guardada mientras se recupera.
+
+### Cuándo crecer
+
+| Señal | Cambio | Costo mensual |
+| --- | --- | --- |
+| Memoria sobre 75% una semana | Servidor de 4 GB | +$12 |
+| Primer cliente que paga | Base con alta disponibilidad | +$30 |
+| Un cliente exige disponibilidad por contrato | Segundo servidor y balanceador | +$30 a $42 |
+| Más de lo que Lightsail da | Los mismos contenedores pasan a ECS y RDS | Se cotiza |
+
+El servidor no guarda nada propio: sesiones, archivos y tareas viven fuera. Por eso se puede sumar otro sin cambiar el código.
+
+## Repositorio
+
+Un repositorio privado, `gSoto23/cascoaldia`, con todo lo necesario para levantar el sistema desde cero.
+
+```
+apps/web        aplicación instalable
+apps/api        servidor y tareas programadas
+packages/rules  regla de ingreso, sin dependencias
+packages/schema definiciones de datos compartidas
+infra           Docker, Caddy y recursos de AWS
+docs            decisiones, seguridad, legal y operación
+CLAUDE.md       reglas de trabajo para Claude
+```
+
+### Cada cambio
+
+1. Se trabaja en una rama corta y se abre una solicitud de cambio.
+2. GitHub revisa formato, tipos, pruebas, permisos entre empresas, claves expuestas y dependencias.
+3. Si algo falla, no se publica.
+4. Al aprobarlo, se crea la imagen y se publica con un clic.
+5. Si la nueva versión no responde, vuelve sola la anterior.
+
+Para publicar no se guarda una clave permanente: GitHub pide a AWS [un acceso temporal al servidor](https://docs.aws.amazon.com/lightsail/2016-11-28/api-reference/API_GetInstanceAccessDetails.md). El servidor lee los archivos privados [sin claves guardadas](https://docs.aws.amazon.com/lightsail/latest/userguide/amazon-lightsail-configuring-bucket-resource-access.html).
+
+Bloquear la rama principal de un repositorio privado requiere el [plan Pro de GitHub](https://docs.github.com/en/get-started/learning-about-github/githubs-plans) en una cuenta personal. Conviene pagarlo desde el inicio.
+
+### Pruebas obligatorias
+
+- Regla de ingreso: todas las combinaciones, con el mismo juego de casos en celular y servidor.
+- Permisos: cada rol intenta entrar donde no debe.
+- Recorrido completo: no pasa, inducción, entrega con firma, pasa.
+- Portería sin internet y con sincronización repetida.
+
+### Mantenimiento
+
+| Frecuencia | Tarea |
+| --- | --- |
+| Continuo | Aviso al correo si el sistema cae, hay errores o falla un respaldo |
+| Semanal | Revisar y aceptar actualizaciones que ya pasaron las pruebas |
+| Mensual | Parches del servidor y revisión de costos |
+| Trimestral | Restaurar un respaldo, cambiar claves y revisar accesos |
+
+## Fases
+
+Se construye todo sin pausas entre fases, y cada una termina con algo que se puede usar y comprobar.
+
+1. **Base.** Repositorio, pruebas automáticas, base de datos y acceso con segundo paso, todo en Docker. *Lista cuando* el sistema levanta completo con un comando, las pruebas corren en GitHub y una empresa no puede leer datos de otra.
+2. **Personal y equipo.** Empleados de planta, foto de registro, carga desde Excel, puestos, carné, entrega con firma y vencimientos. *Lista cuando* se carga una planta inventada de 400 personas y se firma una entrega en el celular.
+3. **Contratistas.** Ficha de la empresa, requisitos, documentos con aprobación, personas y enlace para la empresa. *Lista cuando* una póliza vencida detiene a toda su gente, y renovarla la habilita.
+4. **Inducción.** Editor de lecciones y examen, enlace personal y vigencia. *Lista cuando* una persona la completa sola en su celular.
+5. **Portería.** Escaneo, regla de ingreso, modo sin internet, celulares conectados y avisos. *Lista cuando* funciona en modo avión y sincroniza sin duplicar.
+6. **Pedidos y reportes.** Reposición, pedido, PDF, Excel y panel del administrador. *Lista cuando* un encargado saca el historial de una persona o de un contratista sin ayuda.
+7. **Cámara.** Confirmar la cara y revisar casco y guantes, con voluntarios que firmen permiso. *Lista cuando* responde en menos de 3 segundos y se conoce su porcentaje de error.
+8. **Expediente médico.** Ficha básica, bloqueada hasta la aprobación legal. *Lista cuando* se enciende y se apaga sin afectar la portería.
+9. **Revisión y pilotos.** Prueba de seguridad, restauración de un respaldo, documentos legales y prueba con un guarda real, a dos metros y bajo el sol. *Lista cuando* entra la primera empresa con datos reales.
+
+AWS se crea para el primer despliegue, y conviene hacerlo al cerrar la fase 5: la cámara del celular y el modo sin internet solo se comprueban bien en teléfonos reales y con HTTPS. El abogado trabaja en paralelo desde la fase 1.
+
+## Riesgos
+
+| Riesgo | Qué se hace |
+| --- | --- |
+| Construir todo sin una empresa que lo haya pedido | Mostrar la demostración a diez encargados mientras se programa. Si para el 29 de enero no hay pilotos, se revisa el alcance antes de la fase 7 |
+| Datos médicos | Doble candado y aprobación escrita del abogado |
+| Una sola persona mantiene todo | Pocas piezas, todo automatizado y guía de operación en el repositorio |
+| Un error deja pasar a quien no debe | Regla única con todos los casos probados; el sistema informa y el guarda decide |
+| Un solo servidor | Portería sin internet, copias externas y plan de crecimiento |
+| La cámara se equivoca con una persona | Nunca rechaza sola: pide revisar y el guarda decide comparando la foto |
+
+## Cámara: el plus de venta
+
+Con una sola foto en la entrada, la cámara confirma que la persona es la del carné y revisa que lleve su equipo. Se vende como módulo aparte.
+
+1. El guarda escanea el carné y corre la regla de ingreso de siempre.
+2. Si pasa, toma una foto de cuerpo entero a unos dos metros.
+3. El celular la reduce y la envía. El servidor compara la cara con la foto de registro y revisa el equipo del puesto.
+4. La pantalla muestra Pasa, Revisar o Falta equipo. El guarda decide.
+5. La foto se descarta. Queda el resultado, la hora y quién decidió.
+
+### Qué puede revisar
+
+| Revisión | Cómo | Desde |
+| --- | --- | --- |
+| Cara | Amazon la compara solo con la foto de esa persona | Fase 7 |
+| Casco y guantes | Amazon [detecta cabeza y manos cubiertas](https://docs.aws.amazon.com/rekognition/latest/APIReference/API_DetectProtectiveEquipment.html), no que sean los correctos | Fase 7 |
+| Chaleco, lentes y zapatos | Modelo propio en Python, entrenado con fotos autorizadas | Después de los pilotos |
+| Tapones | No se distinguen bien en una foto | Los mira el guarda |
+
+### Por qué así
+
+- **Confirmar en vez de buscar.** El carné dice quién es, y la cámara compara una cara con una foto. Buscar entre todas se equivoca más y obliga a guardar un índice de caras.
+- **Exigencia inicial de 95%.** Es el valor que usa Amazon en su [ejemplo de verificación de identidad](https://docs.aws.amazon.com/ai/responsible-ai/rekognition-face-matching/overview.html). Se ajusta con pruebas reales, con casco y lentes puestos.
+- **Sin internet no hay cámara.** La portería sigue con el carné y el guarda compara la foto.
+- **Las fotos no entrenan a Amazon.** Hay que activar la opción de exclusión en la cuenta de AWS antes de la primera prueba.
+- **Licencias revisadas.** Los modelos de caras de InsightFace [no permiten uso comercial sin licencia](https://raw.githubusercontent.com/deepinsight/insightface/HEAD/README.md). Para el equipo, algunas versiones de RF-DETR [sí lo permiten](https://roboflow.com/blog/apache-2-rf-detr-vs-agpl).
+- **Legal.** PRODHAB trató los datos biométricos como sensibles en la [resolución 029-2026](https://iapp.org/news/a/datos-biom-tricos-y-autodeterminaci-n-informativa-en-la-resoluci-n-n-029-2026-rf-de-la-prodhab), según el análisis publicado. Con trabajadores reales entra solo con aprobación del abogado, permiso escrito y el carné como alternativa sin castigo.
+
+## Para arrancar
+
+El plan está aprobado, y el dominio, el abogado y el repositorio ya están. Falta esto:
+
+- [ ] Abrir la sesión de código sobre el repositorio y pegar la instrucción de abajo
+- [ ] Enviar al abogado las preguntas de la sección de cumplimiento
+- [ ] Antes del primer despliegue: cuenta de AWS exclusiva, con segundo paso y alerta de gasto en $60
+
+### Primera instrucción para la sesión de código
+
+```
+Desarrollá Casco al Día en este repositorio, según el plan aprobado:
+https://claude.ai/artifact/25E3FCUJWbDPTKn4sPHUjk
+Referencia de diseño y de flujos (HTML):
+https://claude.ai/artifact/A5PfgATv23T9XpsLjK8PVf
+Si no podés abrir los enlaces, pedime los archivos antes de escribir código.
+
+Empezá por la fase 1:
+1. CLAUDE.md, docs/plan.md con el plan completo y las decisiones técnicas.
+2. Estructura del repositorio, Docker local y pruebas en GitHub Actions.
+3. Base con seguridad por fila y prueba de separación entre empresas.
+4. Acceso con contraseña, segundo paso, Google y Microsoft. Probá primero
+   Better Auth con NestJS; si no sirve, proponeme otra opción.
+
+Reglas:
+- TypeScript estricto. Sin código, capas ni dependencias que la fase no pida.
+- Código en inglés; interfaz en español de Costa Rica con vos, estilo La señal
+  moderna, primero para celular.
+- Ninguna clave en el repositorio. Solo datos inventados.
+- Ramas cortas con solicitudes de cambio. No creés nada en AWS todavía.
+- No usés logos ni material de terceros, ni digás que un curso está avalado.
+- No mezclés este proyecto con ningún otro.
+
+Terminá la fase cuando las pruebas pasen y se cumpla su condición de salida.
+Mostrame el resultado y esperá mi aprobación para seguir con la fase 2.
+```
+
+## Decisiones técnicas
+
+Se agregan al plan conforme se construye. El texto de arriba es la copia del plan aprobado el 28 de diciembre de 2026.
+
+### Fase 1
+
+| Tema | Decisión | Por qué |
+| --- | --- | --- |
+| Paquetes | npm workspaces | Ya viene con Node; no hace falta otra herramienta |
+| TypeScript | 6.0 | `typescript-eslint` todavía no acepta la versión 7 |
+| PostgreSQL | 16 en local y en GitHub | Es la versión más nueva que Lightsail documenta |
+| Roles de la base | Dueño, solo para migraciones; `casco_app`, para datos de empresas; `casco_auth`, para acceso | La API no puede saltarse la seguridad por fila aunque el código tenga un error |
+| Empresa activa | `set_config('app.company_id', …, true)` dentro de una transacción | Se borra sola al terminar y no pasa a la siguiente consulta de la misma conexión |
+| Claves locales | `npm run up` las genera al azar en `.env` | Ninguna queda en el repositorio, que es público |
+| `packages/rules` | Se crea en la fase 5 | Ninguna función la usa todavía |
