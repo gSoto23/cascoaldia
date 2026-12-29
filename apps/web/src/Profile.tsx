@@ -10,6 +10,7 @@ import { type ChangeEvent, type ReactNode, useEffect, useState } from 'react';
 import { ApiError, explainError, send, useData } from './api.js';
 import { QrCode } from './Badge.js';
 import { Course } from './Course.js';
+import { Entry } from './Entry.js';
 import { expiration, ExpirationSign, ExpirationText } from './expiration.js';
 import { EmergencyInputs, emergencyOf } from './EmergencyInputs.js';
 import { field, Form } from './Form.js';
@@ -28,6 +29,7 @@ import {
 } from './profile-token.js';
 import { Screen } from './signs.js';
 import { Terms } from './Terms.js';
+import { Worker } from './Worker.js';
 
 /** All a worker sees. The first time it opens with a link, and then with their cédula and PIN. */
 export function Profile() {
@@ -75,22 +77,37 @@ export function Profile() {
   );
 }
 
-/** Small and centered: these are for a phone. */
-function Page({ children }: { children: ReactNode }) {
+/** For the manager who lent their phone. */
+function BackToRecord() {
+  const record = lentFrom();
+  return (
+    record && (
+      <a className="pill gray small" href={record} onClick={endLoan}>
+        Volver al expediente
+      </a>
+    )
+  );
+}
+
+/** A banner, and what follows small and centered: these are for a phone. */
+function Page({ title, text, children }: { title: string; text: string; children: ReactNode }) {
   return (
     <main className="profile">
-      <header className="row">
-        <Logo />
-        {lentFrom() && (
-          <a className="pill gray small" href={lentFrom() ?? ''} onClick={endLoan}>
-            Volver al expediente
-          </a>
-        )}
+      <header className="hero">
+        <div className="row">
+          <Logo />
+          <BackToRecord />
+        </div>
+        <h1>{title}</h1>
+        <p>{text}</p>
+        <Worker outfit={{ helmet: 'worn', vest: 'worn', gloves: 'worn', shoes: 'worn' }} />
       </header>
       {children}
     </main>
   );
 }
+
+const firstName = (name: string) => name.split(' ')[0] ?? name;
 
 function PinInput({ name, label, isNew }: { name: string; label: string; isNew?: boolean }) {
   return (
@@ -121,9 +138,9 @@ function NewPin({ onDone, onUsed }: { onDone: (token: string) => void; onUsed: (
   if (error) return used ? null : <Failed error={error} onRetry={reload} />;
   if (!data) return null;
   return (
-    <Page>
-      <h1>Hola, {data.name.split(' ')[0]}</h1>
-      <p className="big">
+    <Entry worker>
+      <h1>Hola, {firstName(data.name)}</h1>
+      <p>
         Creá un PIN de 4 números para entrar a tu perfil de {data.plant}. Si ya tenías uno, este lo
         cambia.
       </p>
@@ -147,7 +164,8 @@ function NewPin({ onDone, onUsed }: { onDone: (token: string) => void; onUsed: (
       <p className="muted">
         No le digás tu PIN a nadie. ¿No sos {data.name}? Avisale a la persona encargada.
       </p>
-    </Page>
+      <BackToRecord />
+    </Entry>
   );
 }
 
@@ -162,13 +180,9 @@ function SignIn({ note, onDone }: { note: string; onDone: (token: string) => voi
     );
   }
   return (
-    <Page>
-      <h1>Tu perfil</h1>
-      {note && (
-        <p className="big" role="status">
-          {note}
-        </p>
-      )}
+    <Entry worker>
+      <h1>Entrá a tu perfil</h1>
+      {note && <p role="status">{note}</p>}
       <Form
         action="Entrar"
         onSubmit={async (form) => {
@@ -190,7 +204,8 @@ function SignIn({ note, onDone }: { note: string; onDone: (token: string) => voi
       <p className="muted">
         ¿Es la primera vez, o se te olvidó el PIN? Pedile un enlace a la persona encargada.
       </p>
-    </Page>
+      <BackToRecord />
+    </Entry>
   );
 }
 
@@ -221,8 +236,7 @@ function Own({ onSignOut }: { onSignOut: (why: string) => void }) {
 
   if (!own) {
     return (
-      <Page>
-        <h1>Antes de empezar</h1>
+      <Page title="Antes de empezar" text="Leé qué guarda tu planta y para qué.">
         <Terms plant={plant} />
         <Form
           action="Entrar a mi perfil"
@@ -259,9 +273,10 @@ function Own({ onSignOut }: { onSignOut: (why: string) => void }) {
   };
   if (!own.emergency) {
     return (
-      <Page>
-        <h1>¿A quién llamamos si te pasa algo?</h1>
-        <p className="big">Lo ve solo la persona encargada, y lo podés cambiar después.</p>
+      <Page
+        title="¿A quién llamamos si te pasa algo?"
+        text="Lo ve solo la persona encargada, y lo podés cambiar después."
+      >
         <Form action="Guardar" onSubmit={saveEmergency}>
           <EmergencyInputs emergency={null} required />
         </Form>
@@ -283,7 +298,7 @@ function Own({ onSignOut }: { onSignOut: (why: string) => void }) {
   }
 
   return (
-    <Page>
+    <Page title={`Hola, ${firstName(name)}`} text="Este es tu carné.">
       <article className="pass" aria-label="Tu carné">
         <header>
           <Mark />
@@ -292,7 +307,7 @@ function Own({ onSignOut }: { onSignOut: (why: string) => void }) {
         <div className="row">
           <OwnPhoto name={name} photoId={own.photoId} />
           <span className="grow">
-            <h1>{name}</h1>
+            <h2>{name}</h2>
             <small>
               {own.position}
               {own.kind === 'contractor' && ', contratista'}

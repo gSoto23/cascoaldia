@@ -1916,21 +1916,66 @@ body:has(.decision) {
 /* What a worker sees, made for a phone */
 .profile {
   display: grid;
+  grid-template-columns: minmax(20px, 1fr) minmax(0, 520px) minmax(20px, 1fr);
   align-content: start;
-  gap: 20px;
+  gap: 20px 0;
   min-height: 100dvh;
-  max-width: 560px;
-  margin: 0 auto;
-  padding: 20px 20px 40px;
+  padding-bottom: 40px;
 }
 
-.profile > header {
+.profile > * {
+  grid-column: 2;
+}
+
+.profile > .hero {
+  grid-column: 1 / -1;
+  min-height: 226px;
+  margin: 0;
+  padding: 20px max(20px, calc(50% - 260px)) 72px;
+}
+
+.profile > .hero .row {
+  position: relative;
+  z-index: 1;
   flex-wrap: wrap;
   justify-content: space-between;
 }
 
-.profile > header .logo {
+.profile > .hero .logo {
+  --strip: #fff;
+
   font-size: 17px;
+}
+
+.profile > .hero h1 {
+  width: auto;
+  margin-top: 20px;
+  padding-right: 130px;
+  font-size: 34px;
+}
+
+.profile > .hero p {
+  position: relative;
+  z-index: 1;
+  margin-top: 8px;
+  padding-right: 130px;
+}
+
+.profile > .hero .worker {
+  top: 62px;
+  right: max(-24px, calc(50% - 280px));
+  width: 160px;
+}
+
+/* The badge hangs over the banner. */
+.profile > .hero:has(+ .pass) .worker {
+  right: max(22px, calc(50% - 240px));
+}
+
+.profile > .pass {
+  position: relative;
+  z-index: 1;
+  margin-top: -64px;
 }
 
 .pin {
@@ -2002,7 +2047,7 @@ body:has(.decision) {
   text-align: left;
 }
 
-.pass h1 {
+.pass h2 {
   font-size: 26px;
 }
 
