@@ -12,6 +12,7 @@ const defaults = {
   DB_OWNER_PASSWORD: secret(),
   DB_APP_PASSWORD: secret(),
   DB_AUTH_PASSWORD: secret(),
+  DB_ADMIN_PASSWORD: secret(),
   AUTH_SECRET: secret(),
   FILES_PORT: '54330',
   FILES_KEY: secret(),

@@ -6,14 +6,15 @@ import type {
   DeliveryInput,
   EquipmentInput,
   PositionInput,
+  Range,
 } from '@casco/schema';
-import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, type SQL } from 'drizzle-orm';
 import type { Manager } from '../access/access.service.js';
 import { Database, type Transaction } from '../db/database.js';
 import { explain } from '../db/errors.js';
 import { FilesService } from '../files/files.service.js';
 import { cleanSignature } from '../files/images.js';
-import { addDays, today } from '../today.js';
+import { addDays, daysBetween, today } from '../today.js';
 import {
   deliveries,
   deliveryCorrections,
@@ -25,6 +26,8 @@ import {
 
 /** Dates by person and then by equipment. */
 export type Expirations = Map<string, Map<string, string>>;
+
+export type PersonDelivery = Delivery & { personId: string };
 
 @Injectable()
 export class EquipmentService {
@@ -107,11 +110,22 @@ export class EquipmentService {
 
   /** The last delivery of each thing decides, unless it was corrected. */
   async expirations(tx: Transaction, personId?: string): Promise<Expirations> {
-    const rows = await tx
+    const result: Expirations = new Map();
+    for (const row of await this.handedOut(tx, personId)) {
+      const dates = result.get(row.personId) ?? new Map<string, string>();
+      result.set(row.personId, dates.set(row.equipmentId, row.expiresOn));
+    }
+    return result;
+  }
+
+  /** What counts of every delivery and check. The newest comes last. */
+  handedOut(tx: Transaction, personId?: string) {
+    return tx
       .select({
         personId: deliveries.personId,
         equipmentId: deliveryItems.equipmentId,
         expiresOn: deliveryItems.expiresOn,
+        at: deliveries.createdAt,
       })
       .from(deliveryItems)
       .innerJoin(deliveries, eq(deliveries.id, deliveryItems.deliveryId))
@@ -123,18 +137,26 @@ export class EquipmentService {
         ),
       )
       .orderBy(deliveries.createdAt);
-    const result: Expirations = new Map();
-    for (const row of rows) {
-      const dates = result.get(row.personId) ?? new Map<string, string>();
-      result.set(row.personId, dates.set(row.equipmentId, row.expiresOn));
-    }
-    return result;
   }
 
-  async history(tx: Transaction, personId: string): Promise<Delivery[]> {
+  history(tx: Transaction, personId: string): Promise<PersonDelivery[]> {
+    return this.read(tx, eq(deliveries.personId, personId));
+  }
+
+  /** What was signed between two days, up to a number of deliveries. */
+  signedBetween(tx: Transaction, range: Range, limit: number): Promise<PersonDelivery[]> {
+    return this.read(
+      tx,
+      and(eq(deliveries.kind, 'delivered'), daysBetween(deliveries.deliveredOn, range)),
+      limit,
+    );
+  }
+
+  private async read(tx: Transaction, where?: SQL, limit?: number): Promise<PersonDelivery[]> {
     const found = await tx
       .select({
         id: deliveries.id,
+        personId: deliveries.personId,
         kind: deliveries.kind,
         deliveredOn: deliveries.deliveredOn,
         deliveredBy: deliveries.deliveredBy,
@@ -143,8 +165,9 @@ export class EquipmentService {
       })
       .from(deliveries)
       .leftJoin(deliveryCorrections, eq(deliveryCorrections.deliveryId, deliveries.id))
-      .where(eq(deliveries.personId, personId))
-      .orderBy(desc(deliveries.createdAt));
+      .where(where)
+      .orderBy(desc(deliveries.createdAt))
+      .limit(limit ?? 100_000);
     const items = await tx
       .select()
       .from(deliveryItems)
@@ -155,11 +178,10 @@ export class EquipmentService {
         ),
       )
       .orderBy(deliveryItems.name);
+    const itemsOf = Map.groupBy(items, (item) => item.deliveryId);
     return found.map(({ reason, correctedBy, ...delivery }) => ({
       ...delivery,
-      items: items
-        .filter((item) => item.deliveryId === delivery.id)
-        .map(({ name, expiresOn }) => ({ name, expiresOn })),
+      items: (itemsOf.get(delivery.id) ?? []).map(({ name, expiresOn }) => ({ name, expiresOn })),
       correction: reason !== null && correctedBy !== null ? { reason, correctedBy } : null,
     }));
   }
@@ -264,6 +286,7 @@ const fields = {
   name: equipment.name,
   picture: equipment.picture,
   lifeDays: equipment.lifeDays,
+  sized: equipment.sized,
   doTip: equipment.doTip,
   dontTip: equipment.dontTip,
 };

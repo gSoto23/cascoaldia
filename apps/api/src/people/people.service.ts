@@ -6,8 +6,9 @@ import type {
   People,
   PersonDetail,
   PersonInput,
+  ReportPeople,
 } from '@casco/schema';
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, inArray, type SQL, sql } from 'drizzle-orm';
 import { randomBytes, randomUUID } from 'node:crypto';
 import type { Manager } from '../access/access.service.js';
 import { Database, type Transaction } from '../db/database.js';
@@ -39,13 +40,13 @@ export class PeopleService {
   list(companyId: string): Promise<People> {
     return this.database.withCompany(companyId, async (tx) => ({
       today: today(),
-      people: await this.read(tx),
+      people: await this.read(tx, eq(people.active, true)),
     }));
   }
 
   detail(companyId: string, id: string): Promise<PersonDetail> {
     return this.database.withCompany(companyId, async (tx) => {
-      const [person] = await this.read(tx, id);
+      const [person] = await this.read(tx, activePerson(id), id);
       if (!person) throw new NotFoundException();
       return {
         today: today(),
@@ -109,6 +110,31 @@ export class PeopleService {
     if (!person) return undefined;
     const position = (await this.equipment.positions(tx)).find((p) => p.id === person.positionId);
     return { id, kind: person.kind, name: person.name, position: position?.name ?? '' };
+  }
+
+  /** Someone with a history, also after leaving. */
+  async record(tx: Transaction, id: string) {
+    const [person] = await this.read(tx, eq(people.id, id), id);
+    if (!person) throw new NotFoundException();
+    const [row] = await tx.select({ active: people.active }).from(people).where(eq(people.id, id));
+    return { ...person, active: row?.active ?? false };
+  }
+
+  /** Everyone with a history, also those who left. */
+  everyone(companyId: string): Promise<ReportPeople> {
+    return this.database.withCompany(companyId, async (tx) => {
+      const found = await tx.select().from(people).orderBy(people.name);
+      const names = new Map((await this.equipment.positions(tx)).map((p) => [p.id, p.name]));
+      return {
+        people: found.map(({ id, name, positionId, employeeNumber, active }) => ({
+          id,
+          name,
+          position: names.get(positionId) ?? '',
+          employeeNumber,
+          active,
+        })),
+      };
+    });
   }
 
   /** By id, also of those who left. The ids of another company are not there. */
@@ -226,12 +252,8 @@ export class PeopleService {
     if (photoId) await this.removePhoto(companyId, photoId);
   }
 
-  private async read(tx: Transaction, id?: string): Promise<People['people']> {
-    const found = await tx
-      .select()
-      .from(people)
-      .where(id ? activePerson(id) : eq(people.active, true))
-      .orderBy(people.name);
+  private async read(tx: Transaction, where?: SQL, id?: string): Promise<People['people']> {
+    const found = await tx.select().from(people).where(where).orderBy(people.name);
     const positions = new Map((await this.equipment.positions(tx)).map((p) => [p.id, p]));
     const expirations = await this.equipment.expirations(tx, id);
     const inductions = await this.induction.expirations(tx, id);

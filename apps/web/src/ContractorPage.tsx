@@ -2,15 +2,18 @@ import {
   type ContractorDetail,
   contractorDetailSchema,
   type ContractorDocument,
+  problemText,
   type Requirement,
+  requirementName,
   type Worker,
 } from '@casco/schema';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { explainError, send, useData } from './api.js';
-import { problemText, requirementName, RequirementLine, standing } from './standing.js';
+import { RequirementLine, standing } from './standing.js';
 import { Confirm } from './Confirm.js';
 import { written } from './dates.js';
+import { Download } from './Download.js';
 import { DocumentForm } from './DocumentForm.js';
 import { field, Form } from './Form.js';
 import { ShareLink } from './ShareLink.js';
@@ -65,6 +68,11 @@ export function ContractorPage() {
             <Link className="link" to={`/contratistas/${id}/editar`}>
               Editar la empresa y lo que se le pide
             </Link>
+          </section>
+          <section className="part stack">
+            <h2>Historial</h2>
+            <p>Documentos, personas e ingresos de su gente.</p>
+            <Download path={`contractors/${id}`} label={`Historial de ${contractor.name}`} />
           </section>
         </div>
         <Workers detail={detail} reload={reload} />

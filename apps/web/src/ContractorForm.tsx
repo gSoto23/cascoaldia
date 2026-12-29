@@ -3,10 +3,10 @@ import {
   type ContractorInput,
   createdSchema,
   REQUIREMENTS,
+  requirementName,
 } from '@casco/schema';
 import { useNavigate, useParams } from 'react-router';
 import { explainError, send, useData } from './api.js';
-import { requirementName } from './standing.js';
 import { field, Form } from './Form.js';
 import { Back, Shell, Waiting } from './Shell.js';
 

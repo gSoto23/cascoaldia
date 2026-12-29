@@ -75,6 +75,9 @@ export const conflictSchema = z.object({
     'DOCUMENT_REJECTED',
     'COURSE_CHANGED',
     'TOO_MANY_ATTEMPTS',
+    'TOO_MANY_ROWS',
+    'EMAIL_TAKEN',
+    'MAIL_NOT_SENT',
   ]),
 });
 export type Conflict = z.infer<typeof conflictSchema>;

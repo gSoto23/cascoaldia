@@ -1,7 +1,6 @@
-import type { Requirement } from '@casco/schema';
+import { type Requirement, requirementName } from '@casco/schema';
 import { useState } from 'react';
 import { explainError, send } from './api.js';
-import { requirementName } from './standing.js';
 import { field, Form } from './Form.js';
 import { shrinkSheet } from './Photo.js';
 

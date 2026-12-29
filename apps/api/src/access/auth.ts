@@ -100,6 +100,8 @@ export function createAuth(env: Env, db: NodePgDatabase, mail: MailService) {
 }
 
 /** The token goes after the `#`, so it stays out of the server's records. */
+export const passwordAddress = (url: string, token: string) => `${url}/clave#${token}`;
+
 const resetMail = (url: string, user: { email: string; name: string }, token: string): Mail => ({
   to: user.email,
   subject: 'Poné una contraseña nueva en RadarEPP',
@@ -107,7 +109,7 @@ const resetMail = (url: string, user: { email: string; name: string }, token: st
 
 Abrí este enlace para poner una contraseña nueva. Sirve por una hora y una sola vez:
 
-${url}/clave#${token}
+${passwordAddress(url, token)}
 
 Si no lo pediste, no hagás nada: tu contraseña sigue igual.
 

@@ -53,6 +53,7 @@ services:
       OWNER_DATABASE_URL: postgres://casco_owner:${DB_OWNER_PASSWORD}@db:5432/casco
       APP_DATABASE_URL: postgres://casco_app:${DB_APP_PASSWORD:?}@db:5432/casco
       AUTH_DATABASE_URL: postgres://casco_auth:${DB_AUTH_PASSWORD:?}@db:5432/casco
+      ADMIN_DATABASE_URL: postgres://casco_admin:${DB_ADMIN_PASSWORD:?}@db:5432/casco
       SEED_PASSWORD: ${SEED_PASSWORD:?}
     depends_on:
       db: { condition: service_healthy }
@@ -63,6 +64,7 @@ services:
       APP_URL: http://localhost:${WEB_PORT}
       APP_DATABASE_URL: postgres://casco_app:${DB_APP_PASSWORD}@db:5432/casco
       AUTH_DATABASE_URL: postgres://casco_auth:${DB_AUTH_PASSWORD}@db:5432/casco
+      ADMIN_DATABASE_URL: postgres://casco_admin:${DB_ADMIN_PASSWORD}@db:5432/casco
       AUTH_SECRET: ${AUTH_SECRET:?}
       FILES_BUCKET: casco
       FILES_ENDPOINT: http://files:7070

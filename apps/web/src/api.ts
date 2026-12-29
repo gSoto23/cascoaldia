@@ -9,6 +9,9 @@ const conflicts: Record<Conflict['code'], string> = {
   SIGNATURE_EMPTY: 'Falta la firma.',
   COURSE_CHANGED: 'Alguien más la cambió mientras la editabas. Volvé a abrirla.',
   TOO_MANY_ATTEMPTS: 'Ya hiciste el examen 10 veces hoy. Probá mañana o pedí ayuda.',
+  TOO_MANY_ROWS: 'Son más de 5000 líneas. Elegí menos días.',
+  EMAIL_TAKEN: 'Ese correo ya tiene acceso.',
+  MAIL_NOT_SENT: 'La persona quedó agregada, pero el correo no salió. Mandale otra invitación.',
   DOCUMENT_REJECTED: 'No se pudo usar ese archivo. Tiene que ser un PDF o una foto.',
 };
 
@@ -64,6 +67,22 @@ export function send(path: string, body?: unknown, method = 'POST'): Promise<Res
     },
     body: file ? body : JSON.stringify(body),
   });
+}
+
+/** Brings a file and gives it to the browser to keep, with the name the server chose. */
+export async function download(path: string): Promise<void> {
+  const response = await call(path);
+  const [, name = ''] =
+    /filename="(.*)"/.exec(response.headers.get('content-disposition') ?? '') ?? [];
+  const address = URL.createObjectURL(await response.blob());
+  const link = document.createElement('a');
+  link.href = address;
+  link.download = name;
+  link.click();
+  // A phone may still be asking where to keep it.
+  setTimeout(() => {
+    URL.revokeObjectURL(address);
+  }, 60_000);
 }
 
 type Loaded<T> = { data: T; error?: never } | { data?: never; error: string } | undefined;

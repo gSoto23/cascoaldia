@@ -46,12 +46,14 @@ async function newPlant() {
     name: 'Casco',
     picture: 'helmet',
     lifeDays: 730,
+    sized: false,
   });
   const gloves = await create('/api/equipment', {
     ...item,
     name: 'Guantes',
     picture: 'gloves',
     lifeDays: 60,
+    sized: false,
   });
   const position = await create('/api/positions', {
     name: 'Bodega',
@@ -304,7 +306,7 @@ test('one company cannot reach another one through any route', async () => {
     [`/api/positions/${theirs.position}`, { name: 'Tomada', equipmentIds: [] }, 'PUT'],
     [
       `/api/equipment/${theirs.helmet}`,
-      { name: 'Tomado', picture: 'other', lifeDays: 1, doTip: '', dontTip: '' },
+      { name: 'Tomado', picture: 'other', lifeDays: 1, sized: false, doTip: '', dontTip: '' },
       'PUT',
     ],
   ];

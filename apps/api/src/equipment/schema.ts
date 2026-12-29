@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  boolean,
   check,
   date,
   foreignKey,
@@ -30,6 +31,8 @@ export const equipment = pgTable(
     name: text().notNull(),
     picture: text().$type<Picture>().notNull(),
     lifeDays: integer('life_days').notNull(),
+    /** It is bought by size. */
+    sized: boolean().notNull().default(false),
     doTip: text('do_tip').notNull(),
     dontTip: text('dont_tip').notNull(),
   },

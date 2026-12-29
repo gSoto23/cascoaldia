@@ -68,8 +68,8 @@ export function NewPassword() {
         <h1>{state === 'done' ? 'Contraseña guardada' : 'Este enlace ya no sirve'}</h1>
         <p>
           {state === 'done'
-            ? 'Entrá con tu correo y la contraseña nueva. Cerramos las sesiones que tenías abiertas.'
-            : 'Dura una hora y se usa una sola vez. Pedí otro desde la entrada.'}
+            ? 'Entrá con tu correo y esta contraseña. Cerramos las sesiones que tenías abiertas.'
+            : 'Se venció o ya se usó. Pedí otro desde la entrada, en «¿Olvidaste tu contraseña?».'}
         </p>
         {/* Leaves the used link behind. */}
         <a className="pill main" href="/">
@@ -80,7 +80,7 @@ export function NewPassword() {
   }
   return (
     <Entry>
-      <h1>Poné una nueva</h1>
+      <h1>Elegí tu contraseña</h1>
       <p>Al guardarla se cierran las sesiones abiertas en otros celulares y computadoras.</p>
       <Form
         action="Guardar la contraseña"

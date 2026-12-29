@@ -1,9 +1,8 @@
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { renderSVG } from 'uqr';
 import { auth, explain } from './access.js';
 import { Form } from './Form.js';
 import { CodeField } from './SecondStep.js';
-import { Back } from './Shell.js';
 import { Screen } from './signs.js';
 
 interface Setup {
@@ -11,14 +10,20 @@ interface Setup {
   backupCodes: string[];
 }
 
+interface Props {
+  /** The way out of here, on top. */
+  back: ReactNode;
+  onDone: () => void;
+}
+
 /** Turns it on once a first code works. */
-export function SetUpSecondStep({ onDone }: { onDone: () => void }) {
+export function SetUpSecondStep({ back, onDone }: Props) {
   const [setup, setSetup] = useState<Setup>();
   const [verified, setVerified] = useState(false);
 
   if (!setup) {
     return (
-      <Screen scene="lock" top={<Back to="/ajustes" />}>
+      <Screen scene="lock" top={back}>
         <h1>Protegé tu cuenta</h1>
         <p>
           Además de la contraseña, vas a usar un código que cambia cada 30 segundos. Necesitás una

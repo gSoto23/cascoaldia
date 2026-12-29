@@ -7,8 +7,7 @@ import { createManager } from '../../api/src/db/seed.js';
 import { exampleCourse } from '../../api/src/db/seed-course.js';
 import { totp } from '../../api/test/totp.js';
 
-/** An invented company of its own for each journey, deleted at the end. */
-export async function newCompany(name: string) {
+const connect = async () => {
   const { DB_PORT = '', DB_OWNER_PASSWORD = '' } = process.env;
   const owner = new pg.Client({
     connectionString: `postgres://casco_owner:${DB_OWNER_PASSWORD}@127.0.0.1:${DB_PORT}/casco`,
@@ -16,6 +15,34 @@ export async function newCompany(name: string) {
   await owner.connect();
   // Repeated runs share one network address, and would add up to the sign-in limit.
   await owner.query('delete from auth.rate_limit');
+  return owner;
+};
+
+/** Who runs the platform. Removing it takes the companies with that name too. */
+export async function newAdministrator(company: string) {
+  const owner = await connect();
+  const email = `${randomUUID()}@radarepp.test`;
+  const password = randomBytes(12).toString('hex');
+  await createManager(drizzle(owner), { name: 'Persona', email, password, administrator: true });
+  return {
+    email,
+    password,
+    async remove() {
+      await owner.query(
+        `delete from auth.user where email = $1 or id in (
+           select user_id from managers m join companies c on c.id = m.company_id where c.name = $2
+         )`,
+        [email, company],
+      );
+      await owner.query('delete from companies where name = $1', [company]);
+      await owner.end();
+    },
+  };
+}
+
+/** An invented company of its own for each journey, deleted at the end. */
+export async function newCompany(name: string) {
+  const owner = await connect();
   const companyId = randomUUID();
   const email = `${companyId}@planta-ejemplo.test`;
   const password = randomBytes(12).toString('hex');
@@ -129,6 +156,10 @@ export async function enterPassword(page: Page, email: string, password: string)
 /** Turns on the second step from the settings, and returns the address of the codes. */
 export async function setUpSecondStep(page: Page, password: string): Promise<string> {
   await page.getByRole('link', { name: 'Encenderlo' }).click();
+  return enrol(page, password);
+}
+
+export async function enrol(page: Page, password: string): Promise<string> {
   await expect(page.getByRole('heading', { name: 'Protegé tu cuenta' })).toBeVisible();
   await expectNoOverflow(page);
   await page.getByLabel('Confirmá tu contraseña').fill(password);

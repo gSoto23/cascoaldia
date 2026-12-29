@@ -1,7 +1,7 @@
-import { contractorsSchema } from '@casco/schema';
+import { contractorsSchema, requirementName } from '@casco/schema';
 import { Link } from 'react-router';
 import { useData } from './api.js';
-import { requirementName, standing } from './standing.js';
+import { standing } from './standing.js';
 import { Shell, Waiting } from './Shell.js';
 import { Sign } from './signs.js';
 

@@ -17,7 +17,7 @@ import type {
   Permits,
   WorkerInput,
 } from '@casco/schema';
-import { and, desc, eq, gt, isNull, ne } from 'drizzle-orm';
+import { and, desc, eq, gt, isNotNull, isNull, ne } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import { AccessService, type Manager } from '../access/access.service.js';
 import { Database, type Transaction } from '../db/database.js';
@@ -120,6 +120,32 @@ export class ContractorsService {
         linkExpiresOn: link ? dayOf(link.expiresAt) : null,
       };
     });
+  }
+
+  /** Everything that was sent and everyone who came, also those who no longer do. */
+  async history(tx: Transaction, id: string) {
+    const contractor = await this.require(tx, id);
+    const documents = await tx
+      .select()
+      .from(contractorDocuments)
+      .where(eq(contractorDocuments.contractorId, id))
+      .orderBy(desc(contractorDocuments.createdAt));
+    const workers = await tx
+      .select()
+      .from(contractorWorkers)
+      .where(and(eq(contractorWorkers.contractorId, id), isNotNull(contractorWorkers.personId)))
+      .orderBy(contractorWorkers.name);
+    return { contractor, documents, workers };
+  }
+
+  /** The companies someone came with, the last one first. */
+  permitsOf(tx: Transaction, personId: string) {
+    return tx
+      .select({ company: contractors.name, permit: contractorWorkers })
+      .from(contractorWorkers)
+      .innerJoin(contractors, eq(contractors.id, contractorWorkers.contractorId))
+      .where(eq(contractorWorkers.personId, personId))
+      .orderBy(desc(contractorWorkers.createdAt));
   }
 
   async save(companyId: string, input: ContractorInput, id?: string): Promise<string> {

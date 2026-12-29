@@ -1,0 +1,283 @@
+import {
+  type Me,
+  type Order,
+  ORDER_DAYS,
+  type OrderInput,
+  orderSchema,
+  type Orders as Data,
+  ordersSchema,
+} from '@casco/schema';
+import { useState } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { explainError, send, useData } from './api.js';
+import { Confirm } from './Confirm.js';
+import { written } from './dates.js';
+import { Form } from './Form.js';
+import { Back, Shell, Waiting } from './Shell.js';
+import { Sign } from './signs.js';
+
+type Days = OrderInput['days'];
+
+const people = (count: number) => `${count} ${count === 1 ? 'persona' : 'personas'}`;
+
+/** What the plant has to buy, and what was already ordered. */
+export function Orders() {
+  const [params, setParams] = useSearchParams();
+  const asked = Number(params.get('dias') ?? 30);
+  const days = ORDER_DAYS.find((one) => one === asked) ?? 30;
+  const { data, error, reload } = useData(ordersSchema, `/orders?days=${days}`);
+
+  return (
+    <Shell wide>
+      <h1>Pedidos</h1>
+      {data ? (
+        <div className="sections">
+          <section>
+            <h2>Qué hace falta</h2>
+            <div className="chips" role="group" aria-label="Hasta cuándo">
+              {ORDER_DAYS.map((one) => (
+                <button
+                  key={one}
+                  aria-pressed={one === days}
+                  onClick={() => {
+                    setParams({ dias: String(one) }, { replace: true });
+                  }}
+                >
+                  {one === 0 ? 'Hoy' : `En ${one} días`}
+                </button>
+              ))}
+            </div>
+            <Needs needs={data.needs} days={days} />
+          </section>
+          <section>
+            <h2>Pedidos hechos</h2>
+            <ul className="list">
+              {data.orders.map((order) => (
+                <li key={order.id}>
+                  <Link className="line" to={`/pedidos/${order.id}`}>
+                    <span className="grow">
+                      <b>{written(order.orderedOn)}</b>
+                      <small>
+                        {byName(order)
+                          .map(({ name, total }) => `${name}: ${total}`)
+                          .join(', ')}
+                      </small>
+                      {order.cancelled && <small className="bad">No se hizo</small>}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+              {data.orders.length === 0 && <li className="line">Todavía no hay pedidos.</li>}
+            </ul>
+          </section>
+        </div>
+      ) : (
+        <Waiting error={error} onRetry={reload} />
+      )}
+    </Shell>
+  );
+}
+
+function Needs({ needs, days }: { needs: Data['needs']; days: Days }) {
+  const navigate = useNavigate();
+  // Trying again after losing the answer sends the same one.
+  const [id] = useState(() => crypto.randomUUID());
+
+  if (needs.length === 0) {
+    return (
+      <p className="line">
+        <Sign tone="go" show="check" size={36} />
+        <span className="grow">
+          {days === 0
+            ? 'A nadie le falta equipo hoy.'
+            : `Nada se vence en los próximos ${days} días.`}
+        </span>
+      </p>
+    );
+  }
+  return (
+    <Form
+      action="Hacer el pedido"
+      onSubmit={async (data) => {
+        const items = needs.flatMap(({ equipmentId, sizes }) =>
+          sizes.flatMap(({ size }) => {
+            const quantity = Number(data.get(`${equipmentId} ${size}`));
+            return quantity > 0 ? [{ equipmentId, size, quantity }] : [];
+          }),
+        );
+        if (items.length === 0) return 'Poné al menos una cantidad.';
+        try {
+          await send('/orders', { id, days, items } satisfies OrderInput);
+          await navigate(`/pedidos/${id}`);
+          return undefined;
+        } catch (problem) {
+          return explainError(problem);
+        }
+      }}
+    >
+      <ul className="list">
+        {needs.map(({ equipmentId, name, picture, sizes }) => {
+          const needed = sizes.reduce((sum, one) => sum + one.needed, 0);
+          const ordered = sizes.reduce((sum, one) => sum + one.ordered, 0);
+          return (
+            <li key={equipmentId} className="line need">
+              <Sign tone="do" show={picture} size={46} />
+              <span className="grow">
+                <b>{name}</b>
+                <small>
+                  {needed > 0 && people(needed)}
+                  {needed > 0 && ordered > 0 && '. '}
+                  {ordered > 0 && `Ya pedido para ${people(ordered)}`}
+                </small>
+              </span>
+              <span className="sizes">
+                {sizes.map((one) => (
+                  <label key={one.size}>
+                    {one.size && <span aria-hidden="true">{one.size}</span>}
+                    <input
+                      // Another number of days starts from its own quantities.
+                      key={`${days} ${one.needed}`}
+                      name={`${equipmentId} ${one.size}`}
+                      type="number"
+                      inputMode="numeric"
+                      min={0}
+                      max={9999}
+                      defaultValue={one.needed}
+                      aria-label={one.size ? `${name}, talla ${one.size}` : name}
+                      required
+                    />
+                  </label>
+                ))}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </Form>
+  );
+}
+
+/** One line for each thing, with its sizes. */
+function byName({ items }: Order) {
+  return [...Map.groupBy(items, (item) => item.name)].map(([name, group]) => ({
+    name,
+    total: group.reduce((sum, item) => sum + item.quantity, 0),
+    sizes: group
+      .filter((item) => item.size)
+      .map((item) => `${item.size}: ${item.quantity}`)
+      .join(', '),
+  }));
+}
+
+/** The order ready to copy or to send, as whoever sells it reads it. */
+export function OrderPage({ me }: { me: Me }) {
+  const { id = '' } = useParams();
+  const { data: order, error, reload } = useData(orderSchema, `/orders/${id}`);
+  const [message, setMessage] = useState('');
+  const [asking, setAsking] = useState(false);
+
+  if (!order) {
+    return (
+      <Shell>
+        <Back to="/pedidos" />
+        <Waiting error={error} onRetry={reload} />
+      </Shell>
+    );
+  }
+  const lines = byName(order);
+  const subject = `Pedido de equipo de protección, ${me.company.name}`;
+  const text = [
+    subject,
+    written(order.orderedOn),
+    '',
+    ...lines.map(({ name, total, sizes }) => `- ${name}: ${total}${sizes && ` (${sizes})`}`),
+    '',
+    order.orderedBy,
+  ].join('\n');
+
+  return (
+    <Shell>
+      <Back to="/pedidos" />
+      <h1>Pedido del {written(order.orderedOn)}</h1>
+      {order.cancelled ? (
+        <p className="bad">No se hizo. Lo que hace falta volvió a la lista.</p>
+      ) : (
+        <p className="muted">Lo hizo {order.orderedBy}. Mandáselo a quien te vende el equipo.</p>
+      )}
+      <ul className="list">
+        {lines.map(({ name, total, sizes }) => (
+          <li key={name} className="line">
+            <span className="grow">
+              <b>{name}</b>
+              {sizes && <small>Tallas {sizes}</small>}
+            </span>
+            <b>{total}</b>
+          </li>
+        ))}
+      </ul>
+      {!order.cancelled && (
+        <>
+          <button
+            className="pill main"
+            onClick={() => {
+              navigator.clipboard.writeText(text).then(
+                () => {
+                  setMessage('Copiado. Pegalo en un correo o un mensaje.');
+                },
+                () => {
+                  setMessage('No se pudo copiar. Mandalo por correo.');
+                },
+              );
+            }}
+          >
+            Copiar el pedido
+          </button>
+          {'share' in navigator && (
+            <button
+              className="pill gray"
+              onClick={() => {
+                // Closing the list of apps is not a problem to report.
+                navigator.share({ text }).catch(() => undefined);
+              }}
+            >
+              Compartirlo
+            </button>
+          )}
+          <a
+            className="pill gray"
+            href={`mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`}
+          >
+            Mandarlo por correo
+          </a>
+          <p role="status">{message}</p>
+          <button
+            className="link"
+            onClick={() => {
+              setAsking(true);
+            }}
+          >
+            Este pedido no se hizo
+          </button>
+          {asking && (
+            <Confirm
+              question="Lo que hace falta vuelve a la lista. El pedido queda guardado como no hecho."
+              action="Devolverlo a la lista"
+              onCancel={() => {
+                setAsking(false);
+              }}
+              onConfirm={async () => {
+                setAsking(false);
+                try {
+                  await send(`/orders/${id}/cancel`, {});
+                  await reload();
+                } catch (problem) {
+                  setMessage(explainError(problem));
+                }
+              }}
+            />
+          )}
+        </>
+      )}
+    </Shell>
+  );
+}

@@ -8,6 +8,10 @@ const updatedAt = () => time('updated_at').notNull().defaultNow();
 export const companies = pgTable('companies', {
   id: id(),
   name: text().notNull(),
+  /** As it was agreed with the client. Nothing in the system depends on it. */
+  plan: text().notNull().default(''),
+  /** Turned off, its managers cannot enter. Nothing is deleted, and the gate keeps working. */
+  active: boolean().notNull().default(true),
   createdAt: createdAt(),
 }).enableRLS();
 
@@ -93,6 +97,9 @@ export const rateLimit = authSchema.table('rate_limit', {
   count: integer().notNull(),
   lastRequest: bigint('last_request', { mode: 'number' }).notNull(),
 });
+
+/** Who runs the platform. Only the owner of the database adds them: no route can. */
+export const administrators = authSchema.table('administrators', { userId: userId().primaryKey() });
 
 /** Which company each manager works for. One company per person until a client needs more. */
 export const managers = pgTable('managers', {

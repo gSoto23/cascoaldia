@@ -1,7 +1,6 @@
-import { type Entries as Log, entriesSchema } from '@casco/schema';
+import { type Entries as Log, entriesSchema, reasonText } from '@casco/schema';
 import { Link, useSearchParams } from 'react-router';
 import { useData } from './api.js';
-import { reasonText } from './reasons.js';
 import { Shell, Waiting } from './Shell.js';
 import { Sign } from './signs.js';
 
@@ -36,7 +35,12 @@ export function Entries() {
 
   return (
     <Shell wide>
-      <h1>Ingresos</h1>
+      <div className="row spread">
+        <h1>Ingresos</h1>
+        <Link className="pill gray small" to="/reportes">
+          Reportes
+        </Link>
+      </div>
       {data ? (
         <>
           <div className="log">

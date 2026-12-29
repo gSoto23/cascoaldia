@@ -6,6 +6,8 @@ import { toNodeHandler } from 'better-auth/node';
 import { AccessController } from './access/access.controller.js';
 import { AccessGuard } from './access/access.guard.js';
 import { AccessService } from './access/access.service.js';
+import { AdministrationController } from './administration/administration.controller.js';
+import { AdministrationService } from './administration/administration.service.js';
 import { ContractorAccessController } from './contractors/contractor-access.controller.js';
 import { ContractorsController } from './contractors/contractors.controller.js';
 import { ContractorsService } from './contractors/contractors.service.js';
@@ -28,8 +30,12 @@ import { WorkerAccessController } from './induction/worker-access.controller.js'
 import { WorkerGuard } from './induction/worker.guard.js';
 import { WorkerService } from './induction/worker.service.js';
 import { MailService } from './mail.service.js';
+import { OrdersController } from './orders/orders.controller.js';
+import { OrdersService } from './orders/orders.service.js';
 import { PeopleController } from './people/people.controller.js';
 import { PeopleService } from './people/people.service.js';
+import { ReportsController } from './reports/reports.controller.js';
+import { ReportsService } from './reports/reports.service.js';
 
 @Module({})
 class AppModule {
@@ -49,6 +55,9 @@ class AppModule {
         EntriesController,
         GateConnectController,
         GateAccessController,
+        OrdersController,
+        ReportsController,
+        AdministrationController,
       ],
       providers: [
         { provide: ENV, useValue: env },
@@ -67,6 +76,9 @@ class AppModule {
         NoticesService,
         GateService,
         GateGuard,
+        OrdersService,
+        ReportsService,
+        AdministrationService,
         { provide: APP_GUARD, useClass: AccessGuard },
       ],
     };

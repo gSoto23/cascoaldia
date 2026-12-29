@@ -1010,6 +1010,11 @@ select {
   gap: 8px;
 }
 
+.sections .chips,
+.sections .search {
+  margin-bottom: 14px;
+}
+
 .chips button {
   min-height: 44px;
   padding: 0 15px;
@@ -1385,13 +1390,13 @@ body:has(.gate) {
   flex: none;
 }
 
-.verdict {
+.decision {
   display: grid;
   grid-template-rows: auto 1fr;
   min-height: 100dvh;
 }
 
-.verdict .answer {
+.decision .answer {
   display: grid;
   align-content: center;
   justify-items: center;
@@ -1401,7 +1406,7 @@ body:has(.gate) {
   color: #fff;
 }
 
-.verdict .answer svg {
+.decision .answer svg {
   flex: none;
   /* The sign has the color of the background. */
   padding: 6px;
@@ -1409,24 +1414,24 @@ body:has(.gate) {
   background: #fff;
 }
 
-.verdict .answer h1 {
+.decision .answer h1 {
   font-size: clamp(60px, 21vw, 130px);
 }
 
-.verdict.go .answer {
+.decision.go .answer {
   background: var(--green);
 }
 
-.verdict.stop .answer {
+.decision.stop .answer {
   background: var(--red);
 }
 
-.verdict.warn .answer {
+.decision.warn .answer {
   background: var(--yellow);
   color: var(--ink);
 }
 
-.verdict .facts {
+.decision .facts {
   display: grid;
   align-content: start;
   gap: 16px;
@@ -1437,11 +1442,11 @@ body:has(.gate) {
   background: #fff;
 }
 
-body:has(.verdict) {
+body:has(.decision) {
   background: #fff;
 }
 
-.verdict .who {
+.decision .who {
   display: flex;
   align-items: center;
   gap: 16px;
@@ -1449,16 +1454,16 @@ body:has(.verdict) {
   background: none;
 }
 
-.verdict .who .photo {
+.decision .who .photo {
   width: 132px;
   height: 132px;
 }
 
-.verdict h2 {
+.decision h2 {
   font-size: 30px;
 }
 
-.verdict ul {
+.decision ul {
   display: grid;
   gap: 6px;
   padding: 0;
@@ -1470,11 +1475,11 @@ body:has(.verdict) {
 
 /* A phone lying down has the answer on one side. */
 @media (orientation: landscape) and (max-height: 520px) {
-  .verdict {
+  .decision {
     grid-template: 1fr / 2fr 3fr;
   }
 
-  .verdict .answer h1 {
+  .decision .answer h1 {
     font-size: 8.4vw;
   }
 
@@ -1555,6 +1560,71 @@ body:has(.verdict) {
 
 .badge .qr {
   width: 23mm;
+}
+
+/* Orders and reports */
+.need {
+  flex-wrap: wrap;
+}
+
+.need .grow {
+  flex: 1 1 150px;
+}
+
+.sizes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sizes label {
+  display: grid;
+  gap: 2px;
+  align-content: end;
+  justify-items: center;
+  font-size: 14px;
+}
+
+.sizes input {
+  width: 72px;
+  height: 46px;
+  padding: 0 6px;
+  border-radius: 12px;
+  font-size: 18px;
+  text-align: center;
+}
+
+.download {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.download p {
+  flex-basis: 100%;
+}
+
+.result {
+  flex-wrap: wrap;
+}
+
+.result .grow {
+  flex: 1 1 170px;
+}
+
+.sections .download .pill {
+  margin-top: 0;
+}
+
+.range {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.address {
+  overflow-wrap: anywhere;
 }
 
 @media print {
@@ -1790,12 +1860,25 @@ body:has(.verdict) {
   }
 
   .tasks div {
+    gap: 4px;
     margin: 0 -4px;
     padding: 4px;
   }
 
   .task {
+    gap: 5px;
     min-height: 40px;
+    padding: 4px 7px 4px 5px;
+    font-size: 13.5px;
+  }
+
+  .task svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .task b {
+    font-size: 16px;
   }
 
   .sections {
@@ -1926,25 +2009,6 @@ body:has(.verdict) {
     right: -90px;
   }
 
-  .tasks div {
-    gap: 5px;
-  }
-
-  .task {
-    gap: 6px;
-    padding: 4px 8px 4px 6px;
-    font-size: 13.5px;
-  }
-
-  .task svg {
-    width: 20px;
-    height: 20px;
-  }
-
-  .task b {
-    font-size: 16px;
-  }
-
   .table .summary {
     width: 116px;
     white-space: normal;
@@ -1956,5 +2020,9 @@ body:has(.verdict) {
     grid-template-columns: auto 1fr;
     align-items: center;
     gap: 16px;
+  }
+
+  .task {
+    font-size: 14.5px;
   }
 }

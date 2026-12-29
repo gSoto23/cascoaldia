@@ -284,6 +284,7 @@ export function EquipmentForm() {
             name: field(data, 'name'),
             picture: field(data, 'picture'),
             lifeDays: Number(field(data, 'lifeDays')),
+            sized: data.has('sized'),
             doTip: field(data, 'doTip'),
             dontTip: field(data, 'dontTip'),
           })
@@ -323,6 +324,13 @@ export function EquipmentForm() {
             required
           />
           <small id="life-help">Las entregas ya firmadas conservan su fecha.</small>
+        </label>
+        <label className="line">
+          <span className="grow">
+            Se pide por talla
+            <small>En los pedidos sale cuánto comprar de cada una.</small>
+          </span>
+          <input name="sized" type="checkbox" defaultChecked={item?.sized} />
         </label>
         <label>
           Qué hacer, al entregarlo

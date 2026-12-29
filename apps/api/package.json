@@ -14,7 +14,9 @@
     "@nestjs/platform-express": "12.7.6",
     "better-auth": "1.7.32",
     "drizzle-orm": "0.45.4",
+    "fflate": "0.8.4",
     "nodemailer": "10.6.7",
+    "pdfkit": "0.21.0",
     "pg": "8.23.1",
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2",
@@ -24,6 +26,7 @@
   "devDependencies": {
     "@types/express": "5.0.6",
     "@types/node": "26.6.12",
+    "@types/pdfkit": "0.17.7",
     "@types/pg": "8.23.1",
     "drizzle-kit": "0.31.11"
   }

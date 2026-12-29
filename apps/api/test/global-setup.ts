@@ -22,6 +22,7 @@ declare module 'vitest' {
     ownerUrl: string;
     appUrl: string;
     authUrl: string;
+    adminUrl: string;
     files: FilesEnv;
     smtpUrl: string;
     mailUrl: string;
@@ -31,7 +32,8 @@ declare module 'vitest' {
 /** Every run gets its own database and bucket, made from zero and dropped at the end. */
 export default async function setup(project: TestProject): Promise<() => Promise<void>> {
   loadEnvFile('.env');
-  const { DB_PORT, DB_OWNER_PASSWORD, DB_APP_PASSWORD, DB_AUTH_PASSWORD } = process.env;
+  const { DB_PORT, DB_OWNER_PASSWORD, DB_APP_PASSWORD, DB_AUTH_PASSWORD, DB_ADMIN_PASSWORD } =
+    process.env;
   const name = `casco_test_${randomBytes(6).toString('hex')}`;
   const url = (user: string, password = '', database = name): string =>
     `postgres://${user}:${password}@127.0.0.1:${DB_PORT ?? ''}/${database}`;
@@ -43,10 +45,12 @@ export default async function setup(project: TestProject): Promise<() => Promise
   const ownerUrl = url('casco_owner', DB_OWNER_PASSWORD);
   const appUrl = url('casco_app', DB_APP_PASSWORD);
   const authUrl = url('casco_auth', DB_AUTH_PASSWORD);
-  await migrate(ownerUrl, [appUrl, authUrl]);
+  const adminUrl = url('casco_admin', DB_ADMIN_PASSWORD);
+  await migrate(ownerUrl, [appUrl, authUrl, adminUrl]);
   project.provide('ownerUrl', ownerUrl);
   project.provide('appUrl', appUrl);
   project.provide('authUrl', authUrl);
+  project.provide('adminUrl', adminUrl);
 
   const files: FilesEnv = {
     FILES_BUCKET: name.replaceAll('_', '-'),

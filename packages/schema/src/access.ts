@@ -12,7 +12,14 @@ export type Me = z.infer<typeof meSchema>;
 
 /** Why the server refused a request, so the app knows which screen comes next. */
 export const accessDeniedSchema = z.object({
-  code: z.enum(['SIGN_IN_REQUIRED', 'COMPANY_REQUIRED']),
+  code: z.enum([
+    'SIGN_IN_REQUIRED',
+    'COMPANY_REQUIRED',
+    /** Runs the platform, and has to turn on the second step first. */
+    'SECOND_STEP_REQUIRED',
+    /** Runs the platform, and has its own screens. */
+    'ADMINISTRATOR',
+  ]),
 });
 export type AccessDenied = z.infer<typeof accessDeniedSchema>;
 

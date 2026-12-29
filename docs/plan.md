@@ -489,3 +489,21 @@ Sin dependencias nuevas.
 | Avisos en el celular y de vencimientos | Quedan para el primer despliegue | Necesitan HTTPS y un correo real para comprobarse |
 | Lector de códigos | `qr` 0.7.2, sin dependencias. En 144 imágenes inventadas leyó 136 en 91 ms; `jsqr` leyó 133 en 769 ms | Lee más, gasta menos batería y tiene mantenimiento |
 | Abrir sin internet | Un service worker propio de pocas líneas, solo para `/porteria`, y nunca guarda respuestas del servidor | No hace falta otra dependencia, y las demás pantallas no quedan con versiones viejas |
+
+### Fase 6
+
+| Tema | Decisión | Por qué |
+| --- | --- | --- |
+| Qué hay que pedir | Lo que le falta o se le vence a cada persona de planta en el plazo elegido: hoy, 30, 60 o 90 días. La cantidad se puede cambiar antes de pedir | Sale de los mismos vencimientos que ya decide la portería. Los contratistas traen su equipo |
+| No pedir dos veces | El pedido recuerda para quién era cada cosa. Esa persona vuelve a la lista cuando recibe el equipo y se le vence, o si el pedido no se hizo | Evita compras repetidas sin llevar inventario, que no está en el alcance |
+| Tallas | Cada equipo dice si se pide por talla. Los zapatos no, porque la persona tiene una sola talla y es la de la ropa | Una talla de zapato equivocada es peor que decir cuántos hacen falta |
+| Enviar el pedido | El encargado lo copia, lo comparte o lo manda desde su correo | El sistema no necesita guardar proveedores ni escribirles en nombre de la planta |
+| Historial | Una persona, una empresa contratista o todos entre dos fechas. También de quien ya no viene | El historial se pide justamente cuando alguien ya no está |
+| Límite | 5000 líneas por reporte; con más, pide elegir menos días | El más grande, con firmas, se dibuja en menos de un segundo |
+| PDF | `pdfkit` 0.21.0, con las firmas adentro. Si una firma no se puede leer, el reporte lo dice y lo demás sale | Un archivo dañado no debe esconder el resto del historial |
+| Excel | Escrito a mano con `fflate` 0.8.4, sin dependencias. Las fechas son fechas y lo que alguien escribió nunca corre como fórmula | Las opciones que lo hacen completas traen de ocho a decenas de paquetes para unas hojas sencillas |
+| Administrador | Crea y apaga empresas, invita y quita encargados. Necesita siempre el segundo paso, y el primero se nombra desde el servidor | Es la única cuenta que alcanza a todos los clientes |
+| Datos de los clientes | El panel usa el rol `casco_admin`, que no puede leer personas, entregas ni ingresos, ni las contraseñas | Un error en el panel no expone los datos de una planta |
+| Empresa apagada | Sus encargados no entran y no se borra nada. La portería sigue | Un problema de cobro no debe dejar una planta sin control de ingreso |
+| Plan | Es un texto que escribe el administrador, sin efecto | Los planes y sus precios no están definidos |
+| Aprobar módulos por empresa | La cámara llega con la fase 7 y el módulo médico con la fase 8 | Todavía no existe nada que aprobar |

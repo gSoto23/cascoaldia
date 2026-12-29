@@ -1,7 +1,9 @@
 import type { AccessDenied, Me } from '@casco/schema';
 import { useCallback, useEffect, useState } from 'react';
 import { auth, loadMe } from './access.js';
+import { Administrator } from './Administrator.js';
 import { Manager } from './Manager.js';
+import { SetUpSecondStep } from './SetUpSecondStep.js';
 import { SignIn } from './SignIn.js';
 import { Screen } from './signs.js';
 
@@ -37,6 +39,20 @@ export function App() {
           </button>
         </Screen>
       );
+    // Who runs the platform cannot go on without it.
+    case 'SECOND_STEP_REQUIRED':
+      return (
+        <SetUpSecondStep
+          back={
+            <button className="link" onClick={() => void signOut()}>
+              Salir
+            </button>
+          }
+          onDone={refresh}
+        />
+      );
+    case 'ADMINISTRATOR':
+      return <Administrator onSignOut={() => void signOut()} />;
     case 'OFFLINE':
       return (
         <Screen scene="warning">
