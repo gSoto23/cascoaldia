@@ -3,7 +3,9 @@ name: Vigilar stage
 # From outside, because a server that fell cannot tell it. GitHub sends an email when this fails.
 on:
   schedule:
-    - cron: '7,27,47 * * * *'
+    - cron: '13,33,53 * * * *'
+  # To check the watch itself.
+  workflow_dispatch:
 
 permissions: {}
 
