@@ -84,3 +84,22 @@ export function watch(page: Page): string[] {
   });
   return problems;
 }
+
+export async function sign(page: Page) {
+  const space = page.getByLabel('Espacio para firmar');
+  await space.scrollIntoViewIfNeeded();
+  const box = await space.boundingBox();
+  if (!box) throw new Error('There is nowhere to sign');
+  const at = (x: number, y: number) => [box.x + box.width * x, box.y + box.height * y] as const;
+  await page.mouse.move(...at(0.15, 0.7));
+  await page.mouse.down();
+  for (const [x, y] of [
+    [0.3, 0.2],
+    [0.4, 0.8],
+    [0.6, 0.3],
+    [0.85, 0.6],
+  ] as const) {
+    await page.mouse.move(...at(x, y), { steps: 5 });
+  }
+  await page.mouse.up();
+}

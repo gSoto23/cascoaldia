@@ -43,7 +43,7 @@ function Ready({ access, reload }: { access: Access; reload: () => Promise<void>
         {written(access.linkExpiresOn)}. No lo compartás.
       </p>
       <h2>Documentos</h2>
-      <section className="card list" aria-label="Documentos">
+      <section className="list" aria-label="Documentos">
         {requirements.map((requirement) => {
           const { kind, state, waiting, returned } = requirement;
           return (
@@ -84,7 +84,7 @@ function Ready({ access, reload }: { access: Access; reload: () => Promise<void>
       </section>
 
       <h2>Tu gente</h2>
-      <section className="card stack" aria-label="Tu gente">
+      <section className="stack" aria-label="Tu gente">
         {workers.length > 0 && (
           <div className="entries">
             {workers.map((worker) => (

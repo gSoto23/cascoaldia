@@ -1,6 +1,6 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import sharp from 'sharp';
-import { enterPassword, expectNoOverflow, newCompany, watch } from './manager.js';
+import { enterPassword, expectNoOverflow, newCompany, sign, watch } from './manager.js';
 
 let company: Awaited<ReturnType<typeof newCompany>>;
 
@@ -9,25 +9,6 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(() => company.remove());
-
-async function sign(page: Page) {
-  const space = page.getByLabel('Espacio para firmar');
-  await space.scrollIntoViewIfNeeded();
-  const box = await space.boundingBox();
-  if (!box) throw new Error('There is nowhere to sign');
-  const at = (x: number, y: number) => [box.x + box.width * x, box.y + box.height * y] as const;
-  await page.mouse.move(...at(0.15, 0.7));
-  await page.mouse.down();
-  for (const [x, y] of [
-    [0.3, 0.2],
-    [0.4, 0.8],
-    [0.6, 0.3],
-    [0.85, 0.6],
-  ] as const) {
-    await page.mouse.move(...at(x, y), { steps: 5 });
-  }
-  await page.mouse.up();
-}
 
 test('una encargada carga 400 personas y firma una entrega', async ({ page }, { project }) => {
   test.slow();
@@ -79,7 +60,9 @@ test('una encargada carga 400 personas y firma una entrega', async ({ page }, { 
     await page.getByLabel('Buscar').fill('esquivel');
     await expectNoOverflow(page);
     await page.getByRole('listitem').first().getByRole('link').click();
-    await expect(page.getByRole('heading', { name: 'Le falta: casco y guantes' })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'Le falta: inducción, casco y guantes' }),
+    ).toBeVisible();
 
     // As heavy as a real one. The server takes 2 MB at most, so the phone has to shrink it.
     const photo = await sharp({
@@ -113,7 +96,9 @@ test('una encargada carga 400 personas y firma una entrega', async ({ page }, { 
     await expect(page.getByRole('heading', { name: 'Entregado' })).toBeVisible();
 
     await page.getByRole('link', { name: 'Ver el expediente' }).click();
-    await expect(page.getByRole('heading', { name: 'Equipo al día' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Le falta: inducción' })).toBeVisible();
+    // Safari loads the picture only when it is about to show.
+    await page.getByRole('heading', { name: 'Entregas firmadas' }).scrollIntoViewIfNeeded();
     const signature = page.getByAltText(/^Firma de/);
     await expect(signature).toBeVisible();
     await signature.scrollIntoViewIfNeeded();
@@ -126,17 +111,27 @@ test('una encargada carga 400 personas y firma una entrega', async ({ page }, { 
     const address = page.url();
     await page.getByRole('link', { name: 'Hoy' }).click();
     await expect(
-      page.getByRole('heading', { name: '1 de 400 personas están al día' }),
+      page.getByRole('heading', { name: '0 de 400 personas están al día' }),
     ).toBeVisible();
     await expectNoOverflow(page);
-    const missing = page.getByRole('link', { name: 'Les falta equipo' });
+    if (test.info().project.name === 'computadora') {
+      // The tasks fit in one line, also with the numbers of a big plant.
+      const tasks = page.getByRole('region', { name: 'Por hacer' }).locator('div');
+      expect(await tasks.evaluate((one) => one.scrollWidth - one.clientWidth)).toBe(0);
+    }
+    const missing = page.getByRole('link', { name: 'Falta equipo' });
     const count = Number((await missing.innerText()).replace(/\D/g, ''));
     expect(count).toBeGreaterThan(0);
     await missing.click();
-    // The filter comes open, with the same number.
-    await expect(
-      page.getByRole('button', { name: `Les falta equipo ${count}`, pressed: true }),
-    ).toBeVisible();
+    await expect(page.getByText(`${count} de 400 personas`)).toBeVisible();
+    await page.getByLabel('Filtrar por puesto').selectOption({ label: 'Bodega' });
+    await page.getByLabel('Buscar').fill('zzz');
+    await expect(page.getByText('No hay nadie con ese dato.')).toBeVisible();
+    await page.getByRole('button', { name: 'Quitar filtros' }).click();
+    await expect(page.getByRole('button', { name: 'Mostrar las 400 personas' })).toBeVisible();
+    // Nothing in the table is cut.
+    const table = page.locator('.table');
+    expect(await table.evaluate((one) => one.scrollWidth - one.clientWidth)).toBe(0);
     await page.goto(address);
   });
 

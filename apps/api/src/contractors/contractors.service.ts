@@ -17,12 +17,13 @@ import type {
   WorkerInput,
 } from '@casco/schema';
 import { and, desc, eq, gt, isNull, ne } from 'drizzle-orm';
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { AccessService, type Manager } from '../access/access.service.js';
 import { Database, type Transaction } from '../db/database.js';
 import { explain } from '../db/errors.js';
 import { FilesService } from '../files/files.service.js';
 import { type CleanDocument, cleanDocument } from '../files/images.js';
+import { newToken, readToken } from '../link-token.js';
 import { PeopleService } from '../people/people.service.js';
 import { dayOf, today } from '../today.js';
 import {
@@ -45,7 +46,6 @@ export interface LinkHolder {
   contractorId: string;
 }
 
-const fingerprint = (secret: string) => createHash('sha256').update(secret).digest('hex');
 const documentKey = (companyId: string, id: string) => `${companyId}/documents/${id}`;
 
 @Injectable()
@@ -132,9 +132,8 @@ export class ContractorsService {
 
   /** A new link replaces the previous one, which stops working. */
   async createLink(companyId: string, contractorId: string) {
-    const secret = randomBytes(32).toString('base64url');
-    const expiresAt = new Date(Date.now() + LINK_DAYS * 86_400_000);
-    const link = { tokenHash: fingerprint(secret), expiresAt };
+    const { token, tokenHash } = newToken(companyId);
+    const link = { tokenHash, expiresAt: new Date(Date.now() + LINK_DAYS * 86_400_000) };
     await this.database.withCompany(companyId, async (tx) => {
       await this.require(tx, contractorId);
       await tx
@@ -142,8 +141,7 @@ export class ContractorsService {
         .values({ contractorId, ...link })
         .onConflictDoUpdate({ target: contractorLinks.contractorId, set: link });
     });
-    // The company travels in the token, so the search already runs inside it.
-    return { token: `${companyId}.${secret}`, expiresOn: dayOf(expiresAt) };
+    return { token, expiresOn: dayOf(link.expiresAt) };
   }
 
   async removeLink(companyId: string, contractorId: string): Promise<void> {
@@ -153,17 +151,15 @@ export class ContractorsService {
   }
 
   async openLink(token: string): Promise<LinkHolder> {
-    const [, companyId, secret] = /^([0-9a-f-]{36})\.([\w-]{43})$/.exec(token) ?? [];
-    if (!companyId || !secret || !UUID.test(companyId)) throw new UnauthorizedException();
+    const read = readToken(token);
+    if (!read) throw new UnauthorizedException();
+    const { companyId, tokenHash } = read;
     const [link] = await this.database.withCompany(companyId, (tx) =>
       tx
         .select({ contractorId: contractorLinks.contractorId })
         .from(contractorLinks)
         .where(
-          and(
-            eq(contractorLinks.tokenHash, fingerprint(secret)),
-            gt(contractorLinks.expiresAt, new Date()),
-          ),
+          and(eq(contractorLinks.tokenHash, tokenHash), gt(contractorLinks.expiresAt, new Date())),
         ),
     );
     if (!link) throw new UnauthorizedException();
@@ -424,8 +420,6 @@ export class ContractorsService {
     });
   }
 }
-
-const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
 const waitingWorker = (contractorId: string) =>
   and(

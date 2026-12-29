@@ -455,3 +455,18 @@ La firma pesa unos 3 KB, menos que los 10 KB estimados. El peso de las fotos fal
 | Avisos | Se ven en pantalla desde 30 días antes, para los dos | El correo depende de AWS, que todavía no se crea |
 
 Sin dependencias nuevas.
+
+### Fase 4
+
+| Tema | Decisión | Por qué |
+| --- | --- | --- |
+| Curso | Cada publicación es una versión completa que no se cambia ni se borra. No hay borradores | Cada examen queda unido a lo que la persona leyó y contestó |
+| Contratistas | Hacen la inducción de la planta hasta que tengan la suya | Funciona sin escribir dos cursos |
+| Cambios al curso | Quien ya pasó conserva su fecha | Corregir una palabra no debe dejar a toda la planta afuera |
+| Vigencia | La define el curso en días. Cuenta la fecha más larga entre los exámenes ganados y no anulados | Renovar antes de tiempo no acorta nada |
+| Calificación | La hace el servidor. El celular nunca recibe las respuestas correctas, y al fallar solo ve qué repasar | El examen no se puede copiar del enlace |
+| Intentos | Hasta 10 por persona por día | Repasar es normal; llenar la base con un enlace no |
+| Enlace | Uno por persona, 7 días. Crear otro apaga el anterior, y deja de servir si la persona se va | Si se filtra, dura poco y muestra a una sola persona |
+| Celular del encargado | Abre un enlace de esa persona y al pasar vuelve a su expediente | El mismo recorrido, sin otra pantalla |
+| Error en un examen | Se anula con motivo y el original queda | Igual que las entregas firmadas |
+| Corregir sus datos | La persona ve su nombre y su puesto, y avisa al encargado si hay un error | Nadie cambia su expediente sin revisión |

@@ -6,8 +6,10 @@ import { randomBytes } from 'node:crypto';
 import { account, companies, managers, user } from '../access/schema.js';
 import { contractors, contractorWorkers } from '../contractors/schema.js';
 import { equipment, positionEquipment, positions } from '../equipment/schema.js';
+import { courseVersions } from '../induction/schema.js';
 import { people } from '../people/schema.js';
 import { addDays, today } from '../today.js';
+import { exampleCourse } from './seed-course.js';
 
 export const plants = [
   { id: '00000000-0000-4000-8000-000000000001', name: 'Planta Ejemplo' },
@@ -27,6 +29,7 @@ export async function seed(ownerUrl: string, password: string): Promise<void> {
     for (const plant of plants) {
       await seedPlant(db, plant.id);
       await seedContractor(db, plant.id);
+      await seedCourse(db, plant.id);
     }
     await createManager(db, {
       name: 'Karla Méndez',
@@ -172,6 +175,17 @@ async function seedContractor(db: NodePgDatabase, companyId: string): Promise<vo
     },
     { ...worker, name: 'Paola Jiménez Mora' },
   ]);
+}
+
+async function seedCourse(db: NodePgDatabase, companyId: string): Promise<void> {
+  if ((await db.$count(courseVersions, eq(courseVersions.companyId, companyId))) > 0) return;
+  await db.insert(courseVersions).values({
+    companyId,
+    audience: 'plant',
+    number: 1,
+    content: exampleCourse,
+    publishedBy: 'Karla Méndez',
+  });
 }
 
 interface NewManager {

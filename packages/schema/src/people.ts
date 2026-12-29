@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { daySchema, deliverySchema } from './equipment.js';
+import { attemptSchema } from './induction.js';
 
 const employeeNumber = z.string().trim().min(1).max(30);
 const name = z.string().trim().min(3).max(120);
@@ -45,6 +46,8 @@ export const personSchema = z.object({
   position: z.object({ id: z.uuid(), name: z.string() }),
   /** What the position needs. Without a date, it was never delivered. */
   equipment: z.array(z.object({ id: z.uuid(), expiresOn: daySchema.nullable() })),
+  /** Without a date, the induction was never passed. */
+  inductionExpiresOn: daySchema.nullable(),
 });
 export type Person = z.infer<typeof personSchema>;
 
@@ -55,6 +58,8 @@ export const personDetailSchema = z.object({
   today: daySchema,
   person: personSchema,
   deliveries: z.array(deliverySchema),
+  inductions: z.array(attemptSchema),
+  inductionLinkExpiresOn: daySchema.nullable(),
 });
 export type PersonDetail = z.infer<typeof personDetailSchema>;
 
@@ -68,6 +73,8 @@ export const conflictSchema = z.object({
     'IMAGE_REJECTED',
     'SIGNATURE_EMPTY',
     'DOCUMENT_REJECTED',
+    'COURSE_CHANGED',
+    'TOO_MANY_ATTEMPTS',
   ]),
 });
 export type Conflict = z.infer<typeof conflictSchema>;

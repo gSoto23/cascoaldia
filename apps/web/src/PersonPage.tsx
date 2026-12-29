@@ -10,10 +10,11 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { explainError, send, useData } from './api.js';
 import { QrCode } from './Badge.js';
 import { Confirm } from './Confirm.js';
-import { problemText, stoppedBy } from './standing.js';
+import { problemText, needsInduction, stoppedBy } from './standing.js';
 import { written } from './dates.js';
 import { ExpirationSign, ExpirationText, isMissing, overall, withNames } from './expiration.js';
 import { field, Form } from './Form.js';
+import { PersonInduction } from './PersonInduction.js';
 import { Photo, shrinkPhoto } from './Photo.js';
 import { Back, Shell, Waiting } from './Shell.js';
 import { Sign, type SignProps } from './signs.js';
@@ -61,12 +62,13 @@ export function PersonPage() {
       outfit[item.picture] = lacking.includes(item) ? 'missing' : 'worn';
     }
   }
+  const pending = [...(needsInduction(person, today) ? [{ name: 'Inducción' }] : []), ...lacking];
   const verdict = readVerdict();
 
   function readVerdict(): { text: string; sign: Pick<SignProps, 'tone' | 'show'> } {
     if (stopped) return { text: stopped, sign: { tone: 'stop', show: 'cross' } };
-    if (state === 'missing') {
-      return { text: `Le falta: ${listed(lacking)}`, sign: { tone: 'stop', show: 'cross' } };
+    if (pending.length > 0) {
+      return { text: `Le falta: ${listed(pending)}`, sign: { tone: 'stop', show: 'cross' } };
     }
     if (state === 'unknown') {
       return {
@@ -74,7 +76,7 @@ export function PersonPage() {
         sign: { tone: 'warn', show: 'exclamation' },
       };
     }
-    return { text: 'Equipo al día', sign: { tone: 'go', show: 'check' } };
+    return { text: 'Al día', sign: { tone: 'go', show: 'check' } };
   }
 
   /** Runs it, shows what went wrong, and brings the fresh data. */
@@ -135,12 +137,12 @@ export function PersonPage() {
           </ul>
         </div>
         <div className="details">
-          <section className="card stack">
+          <section className="part stack">
             <div className="row verdict">
               <Sign {...verdict.sign} size={52} />
               <h2>{verdict.text}</h2>
             </div>
-            {stopped && lacking.length > 0 && <p>También le falta: {listed(lacking)}.</p>}
+            {stopped && pending.length > 0 && <p>También le falta: {listed(pending)}.</p>}
             {state === 'unknown' ? (
               <Link className="pill main" to={`/ajustes/puestos/${person.position.id}`}>
                 Elegir el equipo de su puesto
@@ -155,8 +157,10 @@ export function PersonPage() {
             )}
           </section>
 
+          <PersonInduction detail={data} reload={reload} />
+
           {contractor && (
-            <section className="card stack">
+            <section className="part stack">
               <h2>Autorización</h2>
               {permits.map((permit) => (
                 <div key={permit.contractor.id}>
@@ -177,7 +181,7 @@ export function PersonPage() {
             </section>
           )}
 
-          <section className="card row">
+          <section className="part row">
             <Photo person={person} size={104} full eager />
             <span className="grow stack">
               <label className="pill gray small upload">
@@ -191,7 +195,7 @@ export function PersonPage() {
             </span>
           </section>
 
-          <section className="card row">
+          <section className="part row">
             <QrCode code={person.badgeCode} />
             <span className="grow">
               <b>Carné</b>
@@ -223,7 +227,7 @@ export function PersonPage() {
           )}
 
           {deliveries.length > 0 && (
-            <section className="card stack">
+            <section className="part stack">
               <h2>{contractor ? 'Equipo revisado' : 'Entregas firmadas'}</h2>
               {deliveries.map((delivery) => (
                 <SignedDelivery

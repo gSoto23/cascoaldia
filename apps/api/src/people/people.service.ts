@@ -13,6 +13,7 @@ import type { Manager } from '../access/access.service.js';
 import { Database, type Transaction } from '../db/database.js';
 import { explain } from '../db/errors.js';
 import { EquipmentService } from '../equipment/equipment.service.js';
+import { InductionService } from '../induction/induction.service.js';
 import { FilesService } from '../files/files.service.js';
 import { cleanPhoto } from '../files/images.js';
 import { today } from '../today.js';
@@ -31,6 +32,7 @@ export class PeopleService {
   constructor(
     @Inject(Database) private readonly database: Database,
     @Inject(EquipmentService) private readonly equipment: EquipmentService,
+    @Inject(InductionService) private readonly induction: InductionService,
     @Inject(FilesService) private readonly files: FilesService,
   ) {}
 
@@ -45,7 +47,13 @@ export class PeopleService {
     return this.database.withCompany(companyId, async (tx) => {
       const [person] = await this.read(tx, id);
       if (!person) throw new NotFoundException();
-      return { today: today(), person, deliveries: await this.equipment.history(tx, id) };
+      return {
+        today: today(),
+        person,
+        deliveries: await this.equipment.history(tx, id),
+        inductions: await this.induction.history(tx, id),
+        inductionLinkExpiresOn: await this.induction.linkExpiration(tx, id),
+      };
     });
   }
 
@@ -93,6 +101,14 @@ export class PeopleService {
     if (!person) throw new NotFoundException();
     if (person.kind !== 'contractor') throw new BadRequestException();
     await this.equipment.check(manager, id, input);
+  }
+
+  /** Someone still coming to the plant, inside the transaction of another module. */
+  async active(tx: Transaction, id: string) {
+    const [person] = await tx.select().from(people).where(activePerson(id));
+    if (!person) return undefined;
+    const position = (await this.equipment.positions(tx)).find((p) => p.id === person.positionId);
+    return { id, kind: person.kind, name: person.name, position: position?.name ?? '' };
   }
 
   /** Contractor people still coming to the plant, by id. */
@@ -200,6 +216,7 @@ export class PeopleService {
       .orderBy(people.name);
     const positions = new Map((await this.equipment.positions(tx)).map((p) => [p.id, p]));
     const expirations = await this.equipment.expirations(tx, id);
+    const inductions = await this.induction.expirations(tx, id);
     return found.map((person) => {
       const position = positions.get(person.positionId);
       const dates = expirations.get(person.id);
@@ -216,6 +233,7 @@ export class PeopleService {
           id: equipmentId,
           expiresOn: dates?.get(equipmentId) ?? null,
         })),
+        inductionExpiresOn: inductions.get(person.id) ?? null,
       };
     });
   }

@@ -8,6 +8,8 @@ import { ContractorPage } from './ContractorPage.js';
 import { Contractors } from './Contractors.js';
 import { ChoosePerson, Deliver } from './Deliver.js';
 import { Today } from './Today.js';
+import { CourseForm } from './CourseForm.js';
+import { AttemptPage } from './PersonInduction.js';
 import { ImportPeople } from './ImportPeople.js';
 import { People } from './People.js';
 import { PersonForm } from './PersonForm.js';
@@ -62,6 +64,8 @@ export function Manager({ me, onChange, onSignOut }: Props) {
         <Route path="/ajustes/puestos/:id" element={<PositionForm />} />
         <Route path="/ajustes/equipo/nuevo" element={<EquipmentForm />} />
         <Route path="/ajustes/equipo/:id" element={<EquipmentForm />} />
+        <Route path="/ajustes/induccion/:audience" element={<CourseForm />} />
+        <Route path="/inducciones/:id" element={<AttemptPage />} />
         <Route path="*" element={<Navigate to="/hoy" replace />} />
       </Routes>
     </BrowserRouter>

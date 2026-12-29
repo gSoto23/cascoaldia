@@ -10,7 +10,7 @@ const people = (count: number) => `${count} ${count === 1 ? 'persona' : 'persona
 export function Contractors() {
   const { data, error, reload } = useData(contractorsSchema, '/contractors');
   return (
-    <Shell>
+    <Shell wide>
       <div className="row spread">
         <h1>Contratistas</h1>
         <Link className="pill main small" to="/contratistas/nueva">
@@ -20,11 +20,11 @@ export function Contractors() {
       {!data ? (
         <Waiting error={error} onRetry={reload} />
       ) : data.contractors.length === 0 ? (
-        <p className="card">
+        <p className="part">
           Agregá la empresa, elegí qué documentos le pedís y mandale su enlace para que los suba.
         </p>
       ) : (
-        <ul className="card list">
+        <ul className="list">
           {data.contractors.map((contractor) => {
             const state = standing(contractor.requirements, data.today);
             const failing = contractor.requirements.filter((one) => one.state !== 'valid');

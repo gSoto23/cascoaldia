@@ -6,17 +6,15 @@ import { Icon } from './signs.js';
 interface ShellProps {
   /** For tables and drawings: uses the whole width of a computer. */
   wide?: boolean;
-  /** White, with lines instead of cards. */
-  open?: boolean;
   /** At the end of the menu, only on a computer. */
   action?: ReactNode;
   children: ReactNode;
 }
 
 /** The menu: at the bottom of a phone, on top on a computer. */
-export function Shell({ wide, open, action, children }: ShellProps) {
+export function Shell({ wide, action, children }: ShellProps) {
   return (
-    <div className={`shell ${open ? 'open' : ''}`}>
+    <div className="shell">
       <nav className="menu" aria-label="Principal">
         <span className="brand">
           <Logo />
@@ -58,7 +56,7 @@ export function Waiting({
 }) {
   if (!error) return <p className="muted">Cargando…</p>;
   return (
-    <div className="card stack">
+    <div className="part stack">
       <p role="alert">{error}</p>
       <button className="pill gray" onClick={() => void onRetry()}>
         Intentar de nuevo

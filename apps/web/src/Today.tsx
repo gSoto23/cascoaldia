@@ -1,7 +1,18 @@
-import { catalogSchema, contractorsSchema, peopleSchema, permitsSchema } from '@casco/schema';
+import {
+  type Catalog,
+  catalogSchema,
+  contractorsSchema,
+  coursesSchema,
+  peopleSchema,
+  type Permits,
+  permitsSchema,
+  type Person,
+} from '@casco/schema';
+import { type ReactNode, useState } from 'react';
 import { Link } from 'react-router';
 import { useData } from './api.js';
-import { overall } from './expiration.js';
+import { expiresSoon } from './expiration.js';
+import { type State, states, useFilters } from './filters.js';
 import { PeopleList } from './PeopleList.js';
 import { Shell, Waiting } from './Shell.js';
 import { Sign, type Tone } from './signs.js';
@@ -13,11 +24,12 @@ export function Today() {
   const { data, error, reload } = useData(peopleSchema, '/people');
   const { data: catalog } = useData(catalogSchema, '/catalog');
   const { data: permits } = useData(permitsSchema, '/permits');
+  const { data: courses } = useData(coursesSchema, '/courses');
   const { data: companies } = useData(contractorsSchema, '/contractors');
 
-  if (!data || !catalog || !permits || !companies) {
+  if (!data || !catalog || !permits || !companies || !courses) {
     return (
-      <Shell wide open>
+      <Shell wide>
         <h1>Hoy</h1>
         <Waiting error={error} onRetry={reload} />
       </Shell>
@@ -28,9 +40,7 @@ export function Today() {
   const { contractors } = companies;
   const ready = people.filter((person) => isReady(person, permits.permits, today));
   const waiting = people.filter((person) => !ready.includes(person));
-  const count = (state: ReturnType<typeof overall>) =>
-    people.filter((person) => overall(person, today) === state).length;
-  const unknown = count('unknown');
+  const unknown = people.filter((person) => states.unknown(person, today)).length;
   const stopped = contractors.filter((one) => standing(one.requirements, today) === 'stop').length;
 
   const deliver = (
@@ -40,7 +50,7 @@ export function Today() {
   );
 
   return (
-    <Shell wide open action={people.length > 0 && deliver}>
+    <Shell wide action={people.length > 0 && deliver}>
       <header className="hero">
         <p>{writtenLong(today)}</p>
         {people.length > 0 ? (
@@ -65,50 +75,102 @@ export function Today() {
           <Link className="pill phone-only" to="/entregar">
             Entregar equipo
           </Link>
-          <section>
-            <h2>Por hacer</h2>
-            <Task tone="stop" count={count('missing')} to="/personal?ver=missing">
-              Les falta equipo
-            </Task>
-            <Task
-              tone="do"
-              count={contractors.reduce((sum, one) => sum + one.waiting, 0)}
-              to="/contratistas"
-            >
-              Por revisar de contratistas
-            </Task>
-            <Task tone="warn" count={count('soon')} to="/personal?ver=soon">
-              Con equipo por vencer
-            </Task>
-            {stopped > 0 && (
-              <Task tone="stop" count={stopped} to="/contratistas">
-                Contratistas sin documentos al día
-              </Task>
+          <Pending
+            people={people.filter(
+              (person) => waiting.includes(person) || expiresSoon(person, today),
             )}
-            {unknown > 0 && (
-              <Task tone="warn" count={unknown} to="/ajustes">
-                Con un puesto sin equipo elegido
-              </Task>
-            )}
-          </section>
-          {waiting.length > 0 && (
-            <section>
-              <h2>Quién está pendiente</h2>
-              <PeopleList
-                people={waiting.slice(0, 6)}
-                today={today}
-                catalog={catalog}
-                permits={permits.permits}
-                pending
-              />
-              <Link className="link" to="/personal">
-                Ver a las {people.length} personas
-              </Link>
-            </section>
-          )}
+            today={today}
+            catalog={catalog}
+            permits={permits.permits}
+            others={
+              <>
+                <Task tone="warn" count={unknown} to="/ajustes">
+                  Puesto sin equipo
+                </Task>
+                {courses.courses.length === 0 && (
+                  <Task tone="do" count={1} to="/ajustes/induccion/planta">
+                    Crear la inducción
+                  </Task>
+                )}
+                <Task
+                  tone="do"
+                  count={contractors.reduce((sum, one) => sum + one.waiting, 0)}
+                  to="/contratistas"
+                >
+                  Por revisar
+                </Task>
+                <Task tone="stop" count={stopped} to="/contratistas">
+                  Empresas detenidas
+                </Task>
+              </>
+            }
+          />
         </div>
       )}
     </Shell>
+  );
+}
+
+interface PendingProps {
+  people: Person[];
+  today: string;
+  catalog: Catalog;
+  permits: Permits['permits'];
+  /** Tasks that are solved in another screen. */
+  others: ReactNode;
+}
+
+/** The first ones fit in a screen. The rest shows when asked. */
+const FIRST = 10;
+
+/** What waits for the manager. Touching a task about people leaves only those in the table. */
+function Pending({ people, today, catalog, permits, others }: PendingProps) {
+  const { found, state, bar } = useFilters({ people, today, catalog, permits });
+  const [all, setAll] = useState(false);
+  const task = (key: State, tone: TaskProps['tone'], text: string) => (
+    <Task
+      tone={tone}
+      count={people.filter((person) => states[key](person, today)).length}
+      to={state === key ? '/hoy' : `/hoy?ver=${key}`}
+      current={state === key}
+    >
+      {text}
+    </Task>
+  );
+  const shown = all ? found : found.slice(0, FIRST);
+
+  return (
+    <>
+      <section className="tasks" aria-label="Por hacer">
+        <h2>Por hacer</h2>
+        <div>
+          {task('induction', 'stop', 'Sin inducción')}
+          {task('missing', 'stop', 'Falta equipo')}
+          {task('soon', 'warn', 'Por vencer')}
+          {others}
+        </div>
+      </section>
+      {people.length > 0 && (
+        <section className="stack">
+          <h2>Quién está pendiente</h2>
+          {bar}
+          <PeopleList people={shown} today={today} catalog={catalog} permits={permits} pending />
+          <div className="links">
+            {shown.length < found.length && (
+              <button
+                className="link"
+                onClick={() => {
+                  setAll(true);
+                }}
+              >
+                Mostrar las {found.length} personas
+              </button>
+            )}
+            <Link to="/personal">Ver todo el personal</Link>
+          </div>
+        </section>
+      )}
+    </>
   );
 }
 
@@ -148,21 +210,23 @@ const writtenLong = (day: string) => {
 };
 
 interface TaskProps {
-  tone: Tone;
+  tone: Exclude<Tone, 'go'>;
   count: number;
   to: string;
+  /** It is filtering the table right now. */
+  current?: boolean;
   children: string;
 }
 
-const shown = { stop: 'cross', do: 'document', warn: 'exclamation', go: 'check' } as const;
+const shapes = { stop: 'cross', do: 'document', warn: 'exclamation' } as const;
 
-/** With nothing left to do, it turns into a green check. */
-function Task({ tone, count, to, children }: TaskProps) {
-  const now = count > 0 ? tone : 'go';
+/** With nothing left to do, it goes away. */
+function Task({ tone, count, to, current, children }: TaskProps) {
+  if (count === 0) return null;
   return (
-    <Link className="task" to={to}>
-      <Sign tone={now} show={shown[now]} size={34} />
-      <span>{children}</span>
+    <Link className="task" to={to} replace={to.startsWith('/hoy')} aria-current={current}>
+      <Sign tone={tone} show={shapes[tone]} size={24} />
+      {children}
       <b>{count}</b>
     </Link>
   );

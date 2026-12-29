@@ -7,10 +7,12 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App.js';
 import { ContractorAccess } from './ContractorAccess.js';
 import { NewPassword } from './Recover.js';
+import { WorkerAccess } from './WorkerAccess.js';
 
 /** These open from a link that carries its own permission, with or without a session. */
 const screens: Record<string, ReactNode> = {
   '/empresa': <ContractorAccess />,
+  '/induccion': <WorkerAccess />,
   '/clave': <NewPassword />,
 };
 

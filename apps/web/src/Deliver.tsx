@@ -35,7 +35,7 @@ export function ChoosePerson() {
   const missing = (person: Person) =>
     withNames(person, catalog).filter((item) => isMissing(item, today));
   const lines = (group: Person[]) => (
-    <ul className="card list">
+    <ul className="list">
       {group.map((person) => (
         <li key={person.id}>
           <Link className="line" to={`/entregar/${person.id}`}>
@@ -64,7 +64,7 @@ export function ChoosePerson() {
       {pending.length > 0 ? (
         lines(pending)
       ) : (
-        <p className="card row">
+        <p className="part row">
           <Sign tone="go" show="check" size={44} />
           Nadie tiene equipo pendiente.
         </p>
@@ -144,7 +144,7 @@ function Steps({ detail: { person, today }, catalog }: { detail: PersonDetail; c
           <Who person={person} />
         </div>
         <h1>¿Qué se le entrega?</h1>
-        <ul className="card list">
+        <ul className="list">
           {needed.map((item) => (
             <li key={item.id}>
               <label className="line">

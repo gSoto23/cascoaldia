@@ -129,8 +129,8 @@ export type PermitInput = z.infer<typeof permitInputSchema>;
 /** The token is shown once: the server only keeps its fingerprint. */
 export const linkSchema = z.object({ token: z.string(), expiresOn: daySchema });
 
-/** Header that carries the token of the link. */
-export const LINK_HEADER = 'x-contractor-link';
+/** Header that carries the token of a link, of a contractor or of a person. */
+export const LINK_HEADER = 'x-link';
 
 /** What a company sees with its link: only its own things. */
 export const contractorAccessSchema = z.object({
