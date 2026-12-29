@@ -95,6 +95,35 @@ const rows: Record<string, (company: string) => Record<string, unknown>> = {
     document_id: sameId(company),
     person_id: sameId(company),
   }),
+  course_versions: (company) => ({
+    company_id: company,
+    id: sameId(company),
+    audience: 'plant',
+    number: 1,
+    content: {},
+    published_by: 'Persona Inventada',
+  }),
+  induction_attempts: (company) => ({
+    company_id: company,
+    id: sameId(company),
+    person_id: sameId(company),
+    version_id: sameId(company),
+    answers: [0],
+    correct: 1,
+    taken_on: '2026-01-01',
+  }),
+  induction_corrections: (company) => ({
+    company_id: company,
+    attempt_id: sameId(company),
+    reason: 'Prueba',
+    corrected_by: 'Persona Inventada',
+  }),
+  induction_links: (company) => ({
+    company_id: company,
+    person_id: sameId(company),
+    token_hash: company,
+    expires_at: '2099-01-01',
+  }),
 };
 
 const tables = Object.keys(rows);
@@ -213,6 +242,8 @@ test('a row cannot point to something of another company', async () => {
     ['contractor_workers', 'person_id'],
     ['payroll_people', 'document_id'],
     ['payroll_people', 'person_id'],
+    ['induction_attempts', 'person_id'],
+    ['induction_attempts', 'version_id'],
   ] as const) {
     const fresh = randomUUID();
     const row = { ...rows[table]?.(A), [column]: B };
@@ -225,8 +256,30 @@ test('a row cannot point to something of another company', async () => {
   }
 });
 
-test('what was signed cannot be changed or deleted', async () => {
-  for (const table of ['deliveries', 'delivery_items', 'delivery_corrections']) {
+test('a link or a correction cannot point to something of another company', async () => {
+  // One for each person or exam, so it takes some of the other company that have none yet.
+  const other = randomUUID();
+  const row = (table: string) => ({ ...rows[table]?.(B), id: other });
+  await insert(owner, 'people', { ...row('people'), badge_code: other, employee_number: '2' });
+  await insert(owner, 'induction_attempts', row('induction_attempts'));
+  for (const [table, change] of [
+    ['induction_links', { person_id: other, token_hash: other }],
+    ['induction_corrections', { attempt_id: other }],
+  ] as const) {
+    const attempt = asCompanyA(() => insert(app, table, { ...rows[table]?.(A), ...change }));
+    await expect(attempt).rejects.toMatchObject({ code: '23503' });
+  }
+});
+
+test('what was signed, taught or answered cannot be changed or deleted', async () => {
+  for (const table of [
+    'deliveries',
+    'delivery_items',
+    'delivery_corrections',
+    'course_versions',
+    'induction_attempts',
+    'induction_corrections',
+  ]) {
     for (const statement of [
       `update ${table} set company_id = company_id`,
       `delete from ${table}`,

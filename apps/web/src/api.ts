@@ -7,6 +7,8 @@ const conflicts: Record<Conflict['code'], string> = {
   NAME_TAKEN: 'Ya existe uno con ese nombre.',
   IMAGE_REJECTED: 'No se pudo usar esa foto. Probá con otra.',
   SIGNATURE_EMPTY: 'Falta la firma.',
+  COURSE_CHANGED: 'Alguien más la cambió mientras la editabas. Volvé a abrirla.',
+  TOO_MANY_ATTEMPTS: 'Ya hiciste el examen 10 veces hoy. Probá mañana o pedí ayuda.',
   DOCUMENT_REJECTED: 'No se pudo usar ese archivo. Tiene que ser un PDF o una foto.',
 };
 

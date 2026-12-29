@@ -16,6 +16,11 @@ import { EquipmentController } from './equipment/equipment.controller.js';
 import { EquipmentService } from './equipment/equipment.service.js';
 import { FilesService } from './files/files.service.js';
 import { HealthController } from './health.controller.js';
+import { InductionController } from './induction/induction.controller.js';
+import { InductionService } from './induction/induction.service.js';
+import { WorkerAccessController } from './induction/worker-access.controller.js';
+import { WorkerGuard } from './induction/worker.guard.js';
+import { WorkerService } from './induction/worker.service.js';
 import { MailService } from './mail.service.js';
 import { PeopleController } from './people/people.controller.js';
 import { PeopleService } from './people/people.service.js';
@@ -32,6 +37,8 @@ class AppModule {
         EquipmentController,
         ContractorsController,
         ContractorAccessController,
+        InductionController,
+        WorkerAccessController,
       ],
       providers: [
         { provide: ENV, useValue: env },
@@ -40,9 +47,12 @@ class AppModule {
         MailService,
         AccessService,
         EquipmentService,
+        InductionService,
         PeopleService,
         ContractorsService,
         LinkGuard,
+        WorkerService,
+        WorkerGuard,
         { provide: APP_GUARD, useClass: AccessGuard },
       ],
     };
