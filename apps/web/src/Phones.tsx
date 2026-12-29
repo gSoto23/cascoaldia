@@ -1,12 +1,7 @@
-import {
-  PAIRING_MINUTES,
-  pairingSchema,
-  type Phones as List,
-  phonesSchema,
-} from '@radarepp/schema';
+import { PAIRING_MINUTES, pairingSchema, type Phones as List } from '@radarepp/schema';
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { explainError, send, useData } from './api.js';
+import { explainError, send } from './api.js';
 import { QrCode } from './Badge.js';
 import { Confirm } from './Confirm.js';
 import { field, Form } from './Form.js';
@@ -15,11 +10,9 @@ import { Back, Shell } from './Shell.js';
 type Phone = List['phones'][number];
 
 /** The phones of the guards, inside the settings. */
-export function Phones() {
-  const { data, reload } = useData(phonesSchema, '/gate-phones');
+export function Phones({ data, reload }: { data: List; reload: () => Promise<unknown> }) {
   const [asking, setAsking] = useState<Phone>();
   const [message, setMessage] = useState('');
-  if (!data) return null;
 
   async function disconnect(phone: Phone) {
     try {
@@ -36,10 +29,11 @@ export function Phones() {
     <section>
       <div className="row spread">
         <h2>Celulares de portería</h2>
-        <Link className="link" to="/ajustes/porteria/nuevo">
+        <Link className="pill main" to="/ajustes/porteria/nuevo">
           Conectar
         </Link>
       </div>
+      <p className="muted">Con un celular, el guarda escanea el carné y ve quién pasa.</p>
       <ul className="list">
         {data.phones.map((phone) => (
           <li key={phone.id} className="line">
@@ -63,9 +57,7 @@ export function Phones() {
             </button>
           </li>
         ))}
-        {data.phones.length === 0 && (
-          <li className="line">Con un celular, el guarda escanea el carné y ve quién pasa.</li>
-        )}
+        {data.phones.length === 0 && <li className="line">Todavía no hay ninguno.</li>}
       </ul>
       {asking && (
         <Confirm
@@ -98,7 +90,7 @@ export function ConnectPhone() {
 
   return (
     <Shell>
-      <Back to="/ajustes" />
+      <Back to="/ajustes/porteria" />
       <h1>Conectar un celular</h1>
       {address ? (
         <>
@@ -129,7 +121,7 @@ export function ConnectPhone() {
             Copiar el enlace
           </button>
           <p role="status">{message}</p>
-          <Link className="pill main" to="/ajustes">
+          <Link className="pill main" to="/ajustes/porteria">
             Listo
           </Link>
         </>

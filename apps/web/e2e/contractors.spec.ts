@@ -55,11 +55,12 @@ test('una póliza vencida detiene a la gente de la empresa, y renovarla la habil
     await page.getByLabel('Nombre').fill('Casco');
     await page.getByLabel('¿Cada cuántos días se cambia?').fill('730');
     await page.getByRole('button', { name: 'Guardar' }).click();
-    await page.getByRole('link', { name: 'Agregar' }).first().click();
+    await expect(page.getByRole('heading', { name: 'Equipo de protección' })).toBeVisible();
+    await page.goto('/ajustes/puestos/nuevo');
     await page.getByLabel('Nombre del puesto').fill('Soldadura');
     await page.getByRole('checkbox', { name: 'Casco' }).check();
     await page.getByRole('button', { name: 'Guardar' }).click();
-    await expect(page.getByRole('heading', { name: 'Ajustes' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Puestos' })).toBeVisible();
 
     await page.getByRole('link', { name: 'Contratistas', exact: true }).click();
     // Settings also has links to add things, so wait until it is gone.

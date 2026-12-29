@@ -203,7 +203,7 @@ test('la portería trabaja en modo avión, y al volver la señal envía todo una
   });
 
   await test.step('al desconectarlo, el celular borra todo', async () => {
-    await page.goto('/ajustes');
+    await page.goto('/ajustes/porteria');
     await page.getByRole('button', { name: 'Desconectar Portería principal' }).click();
     await page.getByRole('button', { name: 'Desconectar el celular' }).click();
     await expect(page.getByText('Portería principal quedó desconectado.')).toBeVisible();

@@ -1,102 +1,213 @@
 import {
   type Catalog,
   catalogSchema,
+  type Courses,
   coursesSchema,
-  type Me,
+  phonesSchema,
   type Picture,
   pictureSchema,
 } from '@radarepp/schema';
-import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
-import { auth } from './access.js';
+import type { ReactNode } from 'react';
+import { Link, Navigate, useNavigate, useParams } from 'react-router';
+import { AccountSection, useAccount, Who } from './Account.js';
 import { explainError, send, useData } from './api.js';
 import { field, Form } from './Form.js';
 import { Phones } from './Phones.js';
 import { Back, Shell, Waiting } from './Shell.js';
 import { Icon, Sign } from './signs.js';
 
-export function Settings({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
-  const { data: catalog, error, reload } = useData(catalogSchema, '/catalog');
+const topics = [
+  { key: 'puestos', name: 'Puestos', icon: 'person' },
+  { key: 'equipo', name: 'Equipo de protección', icon: 'helmet' },
+  { key: 'induccion', name: 'Inducción', icon: 'document' },
+  { key: 'porteria', name: 'Celulares de portería', icon: 'barrier' },
+  { key: 'cuenta', name: 'Tu cuenta', icon: 'lock' },
+] as const;
+type Topic = (typeof topics)[number]['key'];
+
+/** A phone shows the list, and then one topic. A computer shows both, side by side. */
+export function Settings() {
+  const { section } = useParams();
+  const { me, onSignOut } = useAccount();
+  const catalog = useData(catalogSchema, '/catalog');
+  const courses = useData(coursesSchema, '/courses');
+  const phones = useData(phonesSchema, '/gate-phones');
+  const shown = topics.find(({ key }) => key === (section ?? 'puestos'))?.key;
+  if (!shown) return <Navigate to="/ajustes" replace />;
+
+  const summaries: Record<Topic, ReactNode> = {
+    puestos: catalog.data && <PositionsSummary catalog={catalog.data} />,
+    equipo: catalog.data && count(catalog.data.equipment.length, 'tipo', 'tipos'),
+    induccion:
+      courses.data &&
+      (courses.data.courses.some((one) => one.audience === 'plant') ? (
+        'Lista para hacerla'
+      ) : (
+        <span className="bad">Sin crear</span>
+      )),
+    porteria: phones.data && count(phones.data.phones.length, 'celular', 'celulares'),
+    cuenta: `Segundo paso ${me.secondStep ? 'encendido' : 'apagado'}`,
+  };
+  const contents: Record<Topic, () => ReactNode> = {
+    puestos: () =>
+      catalog.data ? (
+        <Positions catalog={catalog.data} />
+      ) : (
+        <Waiting error={catalog.error} onRetry={catalog.reload} />
+      ),
+    equipo: () =>
+      catalog.data ? (
+        <Equipment catalog={catalog.data} />
+      ) : (
+        <Waiting error={catalog.error} onRetry={catalog.reload} />
+      ),
+    induccion: () =>
+      courses.data ? (
+        <InductionCourses courses={courses.data.courses} />
+      ) : (
+        <Waiting error={courses.error} onRetry={courses.reload} />
+      ),
+    porteria: () =>
+      phones.data ? (
+        <Phones data={phones.data} reload={phones.reload} />
+      ) : (
+        <Waiting error={phones.error} onRetry={phones.reload} />
+      ),
+    cuenta: () => <AccountSection />,
+  };
 
   return (
     <Shell wide>
-      <h1>Ajustes</h1>
-      <div className="sections">
-        {catalog ? <CatalogLists catalog={catalog} /> : <Waiting error={error} onRetry={reload} />}
-        <Courses />
-        <Phones />
-        <Account me={me} onSignOut={onSignOut} />
+      <div className={`settings ${section ? 'inside' : ''}`}>
+        <div className="topics">
+          <h1>Ajustes</h1>
+          <div className="phone-only">
+            <Who />
+            <button className="pill gray" onClick={onSignOut}>
+              Cerrar sesión
+            </button>
+          </div>
+          <nav aria-label="Ajustes">
+            {topics.map(({ key, name, icon }) => (
+              <Link
+                key={key}
+                className="line"
+                to={`/ajustes/${key}`}
+                aria-current={key === shown ? 'page' : undefined}
+              >
+                <Icon name={icon} />
+                <span className="grow">
+                  <b>{name}</b>
+                  <small>{summaries[key]}</small>
+                </span>
+                <Next />
+              </Link>
+            ))}
+          </nav>
+        </div>
+        <div className="topic">
+          <div className="phone-only">
+            <Back to="/ajustes" />
+          </div>
+          {contents[shown]()}
+        </div>
       </div>
     </Shell>
   );
 }
 
-function CatalogLists({ catalog }: { catalog: Catalog }) {
-  const names = (ids: string[]) =>
-    catalog.equipment
-      .filter((item) => ids.includes(item.id))
-      .map((item) => item.name)
-      .join(', ');
+const count = (total: number, one: string, many: string) =>
+  total === 0 ? 'Ninguno' : `${total} ${total === 1 ? one : many}`;
+
+function PositionsSummary({ catalog }: { catalog: Catalog }) {
+  const empty = catalog.positions.filter((one) => one.equipmentIds.length === 0).length;
   return (
     <>
-      <section>
-        <div className="row spread">
-          <h2>Puestos</h2>
-          <Link className="link" to="/ajustes/puestos/nuevo">
-            Agregar
-          </Link>
-        </div>
-        <ul className="list">
-          {catalog.positions.map((position) => (
-            <li key={position.id}>
-              <Link className="line" to={`/ajustes/puestos/${position.id}`}>
-                <span className="grow">
-                  <b>{position.name}</b>
-                  {position.equipmentIds.length > 0 ? (
-                    <small>{names(position.equipmentIds)}</small>
-                  ) : (
-                    <small className="bad">Sin equipo</small>
-                  )}
-                </span>
-                <Next />
-              </Link>
-            </li>
-          ))}
-          {catalog.positions.length === 0 && <li className="line">Todavía no hay puestos.</li>}
-        </ul>
-      </section>
-      <section>
-        <div className="row spread">
-          <h2>Equipo de protección</h2>
-          <Link className="link" to="/ajustes/equipo/nuevo">
-            Agregar
-          </Link>
-        </div>
-        <ul className="list">
-          {catalog.equipment.map((item) => (
-            <li key={item.id}>
-              <Link className="line" to={`/ajustes/equipo/${item.id}`}>
-                <Sign tone="do" show={item.picture} size={46} />
-                <span className="grow">
-                  <b>{item.name}</b>
-                  <small>Se cambia cada {item.lifeDays} días</small>
-                </span>
-                <Next />
-              </Link>
-            </li>
-          ))}
-          {catalog.equipment.length === 0 && <li className="line">Todavía no hay equipo.</li>}
-        </ul>
-      </section>
+      {count(catalog.positions.length, 'puesto', 'puestos')}
+      {empty > 0 && <span className="bad">, {empty} sin equipo</span>}
     </>
   );
 }
 
-function Courses() {
-  const { data } = useData(coursesSchema, '/courses');
-  if (!data) return null;
+function Positions({ catalog }: { catalog: Catalog }) {
+  return (
+    <section>
+      <div className="row spread">
+        <h2>Puestos</h2>
+        <Link className="pill main" to="/ajustes/puestos/nuevo">
+          Agregar
+        </Link>
+      </div>
+      <p className="muted">El puesto de cada persona decide qué equipo se le pide.</p>
+      {catalog.equipment.length === 0 && (
+        <Link className="pill gray" to="/ajustes/equipo">
+          Primero agregá el equipo
+        </Link>
+      )}
+      <ul className="list">
+        {catalog.positions.map((position) => {
+          const items = catalog.equipment.filter(({ id }) => position.equipmentIds.includes(id));
+          return (
+            <li key={position.id}>
+              <Link className="line" to={`/ajustes/puestos/${position.id}`}>
+                <span className="grow">
+                  <b>{position.name}</b>
+                  {items.length > 0 ? (
+                    <small>{items.map(({ name }) => name).join(', ')}</small>
+                  ) : (
+                    <small className="bad">Sin equipo: no se sabe qué pedirle</small>
+                  )}
+                </span>
+                <span className="wears">
+                  {items.map(({ id, picture }) => (
+                    <Sign key={id} tone="do" show={picture} size={34} />
+                  ))}
+                </span>
+                <Next />
+              </Link>
+            </li>
+          );
+        })}
+        {catalog.positions.length === 0 && <li className="line">Todavía no hay puestos.</li>}
+      </ul>
+    </section>
+  );
+}
+
+function Equipment({ catalog }: { catalog: Catalog }) {
+  return (
+    <section>
+      <div className="row spread">
+        <h2>Equipo de protección</h2>
+        <Link className="pill main" to="/ajustes/equipo/nuevo">
+          Agregar
+        </Link>
+      </div>
+      <p className="muted">Lo que se entrega, y cada cuánto toca cambiarlo.</p>
+      <ul className="list">
+        {catalog.equipment.map((item) => (
+          <li key={item.id}>
+            <Link className="line" to={`/ajustes/equipo/${item.id}`}>
+              <Sign tone="do" show={item.picture} size={46} />
+              <span className="grow">
+                <b>{item.name}</b>
+                <small>
+                  Se cambia cada {item.lifeDays} días{item.sized && '. Se pide por talla'}
+                </small>
+              </span>
+              <Next />
+            </Link>
+          </li>
+        ))}
+        {catalog.equipment.length === 0 && <li className="line">Todavía no hay equipo.</li>}
+      </ul>
+    </section>
+  );
+}
+
+function InductionCourses({ courses }: Courses) {
   const describe = (audience: 'plant' | 'contractor') => {
-    const course = data.courses.find((one) => one.audience === audience);
+    const course = courses.find((one) => one.audience === audience);
     if (!course) return undefined;
     const { lessons, questions, validDays } = course.content;
     return `Lecciones: ${lessons.length}. Preguntas: ${questions.length}. Vale ${validDays} días.`;
@@ -105,6 +216,7 @@ function Courses() {
   return (
     <section>
       <h2>Inducción</h2>
+      <p className="muted">Lo que cada persona lee y responde en su celular antes de entrar.</p>
       <ul className="list">
         <li>
           <Link className="line" to="/ajustes/induccion/planta">
@@ -136,64 +248,15 @@ const Next = () => (
   </span>
 );
 
-function Account({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
-  const [message, setMessage] = useState('');
-
-  async function closeOthers() {
-    const { error } = await auth.revokeOtherSessions();
-    setMessage(error ? 'No se pudo. Intentá de nuevo.' : 'Listo: solo queda abierta esta sesión.');
-  }
-
-  return (
-    <section>
-      <h2>Tu cuenta</h2>
-      <ul className="list">
-        <li className="line">
-          <span className="grow">
-            <b>{me.name}</b>
-            <small>{me.email}</small>
-            <small>{me.company.name}</small>
-          </span>
-        </li>
-        <li>
-          <Link className="line" to="/ajustes/segundo-paso">
-            <span className="grow">
-              <b>Segundo paso: {me.secondStep ? 'encendido' : 'apagado'}</b>
-              <small>
-                {me.secondStep
-                  ? 'Al entrar con tu contraseña se te pide un código de tu celular.'
-                  : 'Es opcional. Si alguien consigue tu contraseña, sin tu celular no entra.'}
-              </small>
-            </span>
-            <span className="act">{me.secondStep ? 'Apagarlo' : 'Encenderlo'}</span>
-          </Link>
-        </li>
-        <li className="line">
-          <span className="grow">
-            <b>Otros celulares y computadoras</b>
-            <small role="status">{message || '¿Dejaste tu cuenta abierta en otro lado?'}</small>
-          </span>
-          <button className="link" onClick={() => void closeOthers()}>
-            Cerrar sesiones
-          </button>
-        </li>
-      </ul>
-      <button className="pill" onClick={onSignOut}>
-        Salir
-      </button>
-    </section>
-  );
-}
-
 /** Loads the catalog and opens the thing in the address, or an empty form for a new one. */
-function useEditing() {
+function useEditing(back: string) {
   const { id } = useParams();
   const navigate = useNavigate();
   const loaded = useData(catalogSchema, '/catalog');
   const save = async (path: string, input: unknown) => {
     try {
       await send(id ? `${path}/${id}` : path, input, id ? 'PUT' : 'POST');
-      await navigate('/ajustes');
+      await navigate(back);
       return undefined;
     } catch (problem) {
       return explainError(problem);
@@ -203,11 +266,11 @@ function useEditing() {
 }
 
 export function PositionForm() {
-  const { data: catalog, error, reload, id, save } = useEditing();
+  const { data: catalog, error, reload, id, save } = useEditing('/ajustes/puestos');
   if (!catalog) {
     return (
       <Shell>
-        <Back to="/ajustes" />
+        <Back to="/ajustes/puestos" />
         <Waiting error={error} onRetry={reload} />
       </Shell>
     );
@@ -215,7 +278,7 @@ export function PositionForm() {
   const position = catalog.positions.find((one) => one.id === id);
   return (
     <Shell>
-      <Back to="/ajustes" />
+      <Back to="/ajustes/puestos" />
       <h1>{id ? 'Editar el puesto' : 'Agregar un puesto'}</h1>
       <Form
         action="Guardar"
@@ -263,11 +326,11 @@ export const pictureNames: Record<Picture, string> = {
 };
 
 export function EquipmentForm() {
-  const { data: catalog, error, reload, id, save } = useEditing();
+  const { data: catalog, error, reload, id, save } = useEditing('/ajustes/equipo');
   if (!catalog) {
     return (
       <Shell>
-        <Back to="/ajustes" />
+        <Back to="/ajustes/equipo" />
         <Waiting error={error} onRetry={reload} />
       </Shell>
     );
@@ -275,7 +338,7 @@ export function EquipmentForm() {
   const item = catalog.equipment.find((one) => one.id === id);
   return (
     <Shell>
-      <Back to="/ajustes" />
+      <Back to="/ajustes/equipo" />
       <h1>{id ? 'Editar el equipo' : 'Agregar equipo'}</h1>
       <Form
         action="Guardar"

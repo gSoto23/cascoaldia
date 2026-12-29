@@ -102,7 +102,7 @@ export function Entries() {
           {shown.length === 0 && (
             <p className="muted">
               {data.entries.length > 0 ? 'Ninguno con ese filtro.' : 'No hay ingresos ese día.'}{' '}
-              <Link to="/ajustes">Conectar un celular de portería</Link>
+              <Link to="/ajustes/porteria">Conectar un celular de portería</Link>
             </p>
           )}
         </>

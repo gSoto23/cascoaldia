@@ -35,7 +35,7 @@ export function App() {
           <h1>Falta tu empresa</h1>
           <p>Tu cuenta no tiene una empresa activa. Avisale a quien administra RadarEPP.</p>
           <button className="pill" onClick={() => void signOut()}>
-            Salir
+            Cerrar sesión
           </button>
         </Screen>
       );
@@ -45,7 +45,7 @@ export function App() {
         <SetUpSecondStep
           back={
             <button className="link" onClick={() => void signOut()}>
-              Salir
+              Cerrar sesión
             </button>
           }
           onDone={refresh}

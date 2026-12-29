@@ -10,15 +10,15 @@ export function SecondStepSettings({ me, onChange }: { me: Me; onChange: () => v
   const navigate = useNavigate();
   const finish = async () => {
     onChange();
-    await navigate('/ajustes');
+    await navigate('/ajustes/cuenta');
   };
 
   if (!me.secondStep) {
-    return <SetUpSecondStep back={<Back to="/ajustes" />} onDone={() => void finish()} />;
+    return <SetUpSecondStep back={<Back to="/ajustes/cuenta" />} onDone={() => void finish()} />;
   }
   return (
     <Shell>
-      <Back to="/ajustes" />
+      <Back to="/ajustes/cuenta" />
       <h1>Apagar el segundo paso</h1>
       <p className="muted">Para entrar va a bastar con tu contraseña.</p>
       <Form

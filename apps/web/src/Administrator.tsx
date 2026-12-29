@@ -18,7 +18,7 @@ export function Administrator({ onSignOut }: { onSignOut: () => void }) {
       <header className="row spread">
         <Logo />
         <button className="link" onClick={onSignOut}>
-          Salir
+          Cerrar sesión
         </button>
       </header>
       {children}
