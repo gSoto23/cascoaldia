@@ -52,6 +52,7 @@ export class PeopleService {
         person,
         deliveries: await this.equipment.history(tx, id),
         inductions: await this.induction.history(tx, id),
+        inductionLinkExpiresOn: await this.induction.linkExpiration(tx, id),
       };
     });
   }

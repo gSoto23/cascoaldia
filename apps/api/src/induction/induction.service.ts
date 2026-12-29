@@ -15,13 +15,18 @@ import {
   type ExamInput,
   type ExamResult,
 } from '@casco/schema';
-import { and, desc, eq, isNotNull, isNull } from 'drizzle-orm';
+import { and, desc, eq, gt, isNotNull, isNull } from 'drizzle-orm';
 import type { Manager } from '../access/access.service.js';
 import { Database, type Transaction } from '../db/database.js';
 import { explain } from '../db/errors.js';
 import { dayOf, today } from '../today.js';
 import { grade } from './exam.js';
-import { courseVersions, inductionAttempts, inductionCorrections } from './schema.js';
+import {
+  courseVersions,
+  inductionAttempts,
+  inductionCorrections,
+  inductionLinks,
+} from './schema.js';
 
 /** A link must not let anyone fill the database. */
 const MAX_ATTEMPTS_A_DAY = 10;
@@ -94,6 +99,15 @@ export class InductionService {
   async history(tx: Transaction, personId: string): Promise<Attempt[]> {
     const found = await this.attempts(tx, eq(inductionAttempts.personId, personId));
     return found.map((row) => describe(row));
+  }
+
+  /** Until when the personal link of someone works, if there is one. */
+  async linkExpiration(tx: Transaction, personId: string): Promise<string | null> {
+    const [link] = await tx
+      .select({ expiresAt: inductionLinks.expiresAt })
+      .from(inductionLinks)
+      .where(and(eq(inductionLinks.personId, personId), gt(inductionLinks.expiresAt, new Date())));
+    return link ? dayOf(link.expiresAt) : null;
   }
 
   /** The exact version that was answered. */

@@ -25,6 +25,15 @@ export function overall(person: Person, today: string): 'unknown' | 'missing' | 
   return soon ? 'soon' : 'good';
 }
 
+/** Something of the person is about to expire, and nothing of the equipment is missing. */
+export const expiresSoon = (person: Person, today: string) => {
+  const state = overall(person, today);
+  return (
+    state === 'soon' ||
+    (state !== 'missing' && expiration(person.inductionExpiresOn, today) === 'soon')
+  );
+};
+
 interface SignProps extends TextProps {
   size: number;
   /** Of the equipment, when no text next to the sign says it. */

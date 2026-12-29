@@ -59,6 +59,7 @@ export const personDetailSchema = z.object({
   person: personSchema,
   deliveries: z.array(deliverySchema),
   inductions: z.array(attemptSchema),
+  inductionLinkExpiresOn: daySchema.nullable(),
 });
 export type PersonDetail = z.infer<typeof personDetailSchema>;
 

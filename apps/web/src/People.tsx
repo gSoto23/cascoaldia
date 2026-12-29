@@ -2,7 +2,8 @@ import { catalogSchema, peopleSchema, permitsSchema, type Person } from '@casco/
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useData } from './api.js';
-import { overall } from './expiration.js';
+import { expiresSoon, overall } from './expiration.js';
+import { needsInduction } from './standing.js';
 import { contractorsOf, PeopleList } from './PeopleList.js';
 import { Shell, Waiting } from './Shell.js';
 
@@ -11,6 +12,7 @@ const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toL
 const filters = {
   all: 'Todos',
   missing: 'Les falta equipo',
+  induction: 'Sin inducción',
   soon: 'Por vencer',
   contractor: 'Contratistas',
 } as const;
@@ -36,8 +38,20 @@ export function People() {
   }
 
   const { today, people } = data;
-  const matches = (person: Person, by: Filter) =>
-    by === 'all' || (by === 'contractor' ? person.kind === by : overall(person, today) === by);
+  const matches = (person: Person, by: Filter) => {
+    switch (by) {
+      case 'all':
+        return true;
+      case 'contractor':
+        return person.kind === by;
+      case 'induction':
+        return needsInduction(person, today);
+      case 'soon':
+        return expiresSoon(person, today);
+      case 'missing':
+        return overall(person, today) === by;
+    }
+  };
   const permitsOf = (person: Person) =>
     permits.permits.filter((permit) => permit.personId === person.id);
   const found = people.filter(

@@ -5,7 +5,7 @@ import { daysUntil } from './dates.js';
 import { ExpirationSign, expiration, isMissing, overall, withNames } from './expiration.js';
 import { Photo } from './Photo.js';
 import { Icon, Sign } from './signs.js';
-import { stoppedBy } from './standing.js';
+import { needsInduction, stoppedBy } from './standing.js';
 
 interface ListProps {
   people: Person[];
@@ -22,10 +22,14 @@ export function PeopleList({ people, today, catalog, permits, pending }: ListPro
   const columns = catalog.equipment.filter((item) => needed.has(item.id));
   return (
     <div className={`table ${pending ? 'pending' : ''}`}>
-      <ul style={{ '--columns': columns.length } as CSSProperties}>
-        {columns.length > 0 && (
+      <ul style={{ '--columns': columns.length + 1 } as CSSProperties}>
+        {people.length > 0 && (
           <li className="line heads" aria-hidden="true">
             <span />
+            <small>
+              <Icon name="document" />
+              Inducción
+            </small>
             {columns.map((item) => (
               <small key={item.id}>
                 <Icon name={item.picture} />
@@ -50,6 +54,15 @@ export function PeopleList({ people, today, catalog, permits, pending }: ListPro
                     {[person.position.name, contractorsOf(own)].filter(Boolean).join(', ')}
                   </small>
                 </span>
+              </span>
+              <span className="cell">
+                <ExpirationSign
+                  expiresOn={person.inductionExpiresOn}
+                  today={today}
+                  size={30}
+                  name="Inducción"
+                  missing="Sin hacer"
+                />
               </span>
               {columns.map((column) => {
                 const item = person.equipment.find((one) => one.id === column.id);
@@ -93,8 +106,11 @@ function Solve({ person, today, permits }: SignProps) {
       ? link(`/contratistas/${permit.contractor.id}`, 'Ver empresa', permit.contractor.name)
       : link('/contratistas', 'Autorizar', person.name);
   }
-  if (overall(person, today) === 'unknown') {
+  if (overall(person, today) === 'unknown' && !needsInduction(person, today)) {
     return link(`/ajustes/puestos/${person.position.id}`, 'Elegir', person.position.name);
+  }
+  if (!person.equipment.some((item) => isMissing(item, today))) {
+    return link(`/personal/${person.id}`, 'Inducción', person.name);
   }
   return person.kind === 'contractor'
     ? link(`/personal/${person.id}/revisar`, 'Revisar', person.name)
@@ -114,7 +130,11 @@ interface SignProps {
 function OverallSign({ person, today, permits }: SignProps) {
   const stopped = stoppedBy(person, permits);
   if (stopped) return <Sign tone="stop" show="cross" size={36} label={stopped} />;
-  switch (overall(person, today)) {
+  const state = overall(person, today);
+  if (state !== 'missing' && needsInduction(person, today)) {
+    return <Sign tone="stop" show="cross" size={36} label="Le falta la inducción" />;
+  }
+  switch (state) {
     case 'unknown':
       return (
         <Sign tone="warn" show="exclamation" size={40} label="Su puesto no tiene equipo elegido" />
@@ -126,16 +146,18 @@ function OverallSign({ person, today, permits }: SignProps) {
     case 'soon':
       return <Sign tone="warn" show="exclamation" size={40} label="Tiene equipo por vencer" />;
     case 'good':
-      return <Sign tone="go" show="check" size={32} label="Equipo al día" />;
+      return <Sign tone="go" show="check" size={32} label="Al día" />;
   }
 }
 
 function Summary({ person, today, permits, catalog }: SignProps & { catalog: Catalog }) {
   const items = withNames(person, catalog);
-  const missing = items.filter((item) => isMissing(item, today));
+  const missing = [
+    ...(needsInduction(person, today) ? ['inducción'] : []),
+    ...items.filter((item) => isMissing(item, today)).map((item) => item.name.toLowerCase()),
+  ];
   const stopped =
-    stoppedBy(person, permits) ??
-    (missing.length > 0 && `Falta ${missing.map((item) => item.name.toLowerCase()).join(', ')}`);
+    stoppedBy(person, permits) ?? (missing.length > 0 && `Falta ${missing.join(', ')}`);
   if (stopped) return <b className="summary bad">{stopped}</b>;
   if (items.length === 0) return <b className="summary">Puesto sin equipo elegido</b>;
   const soon = items.filter((item) => expiration(item.expiresOn, today) === 'soon');

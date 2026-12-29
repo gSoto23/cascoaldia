@@ -61,7 +61,7 @@ test('una póliza vencida detiene a la gente de la empresa, y renovarla la habil
     await page.getByRole('button', { name: 'Guardar' }).click();
     await expect(page.getByRole('heading', { name: 'Ajustes' })).toBeVisible();
 
-    await page.getByRole('link', { name: 'Contratistas' }).click();
+    await page.getByRole('link', { name: 'Contratistas', exact: true }).click();
     // Settings also has links to add things, so wait until it is gone.
     await expect(page.getByRole('heading', { name: 'Contratistas', level: 1 })).toBeVisible();
     await page.getByRole('link', { name: 'Agregar' }).click();
@@ -113,7 +113,7 @@ test('una póliza vencida detiene a la gente de la empresa, y renovarla la habil
     await page.getByLabel('¿Hasta cuándo vale esta revisión?').fill(nextYear);
     await expectNoOverflow(page);
     await page.getByRole('button', { name: 'Guardar la revisión' }).click();
-    await expect(page.getByRole('heading', { name: 'Equipo al día' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Le falta: inducción' })).toBeVisible();
     await expectNoOverflow(page);
     await page.getByRole('link', { name: 'Taller Inventado' }).click();
   });

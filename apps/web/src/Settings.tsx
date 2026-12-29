@@ -1,4 +1,11 @@
-import { type Catalog, catalogSchema, type Me, type Picture, pictureSchema } from '@casco/schema';
+import {
+  type Catalog,
+  catalogSchema,
+  coursesSchema,
+  type Me,
+  type Picture,
+  pictureSchema,
+} from '@casco/schema';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { auth } from './access.js';
@@ -14,6 +21,7 @@ export function Settings({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
     <Shell>
       <h1>Ajustes</h1>
       {catalog ? <CatalogLists catalog={catalog} /> : <Waiting error={error} onRetry={reload} />}
+      <Courses />
       <Account me={me} onSignOut={onSignOut} />
     </Shell>
   );
@@ -69,6 +77,41 @@ function CatalogLists({ catalog }: { catalog: Catalog }) {
           </li>
         ))}
         {catalog.equipment.length === 0 && <li className="line">Todavía no hay equipo.</li>}
+      </ul>
+    </>
+  );
+}
+
+function Courses() {
+  const { data } = useData(coursesSchema, '/courses');
+  if (!data) return null;
+  const describe = (audience: 'plant' | 'contractor') => {
+    const course = data.courses.find((one) => one.audience === audience);
+    if (!course) return undefined;
+    const { lessons, questions, validDays } = course.content;
+    return `Lecciones: ${lessons.length}. Preguntas: ${questions.length}. Vale ${validDays} días.`;
+  };
+  const plant = describe('plant');
+  return (
+    <>
+      <h2>Inducción</h2>
+      <ul className="card list">
+        <li>
+          <Link className="line" to="/ajustes/induccion/planta">
+            <span className="grow">
+              <b>De la planta</b>
+              {plant ? <small>{plant}</small> : <small className="bad">Sin crear</small>}
+            </span>
+          </Link>
+        </li>
+        <li>
+          <Link className="line" to="/ajustes/induccion/contratistas">
+            <span className="grow">
+              <b>De contratistas</b>
+              <small>{describe('contractor') ?? 'Hacen la misma de la planta'}</small>
+            </span>
+          </Link>
+        </li>
       </ul>
     </>
   );
@@ -182,7 +225,7 @@ export function PositionForm() {
   );
 }
 
-const pictureNames: Record<Picture, string> = {
+export const pictureNames: Record<Picture, string> = {
   helmet: 'Casco',
   glasses: 'Lentes',
   gloves: 'Guantes',

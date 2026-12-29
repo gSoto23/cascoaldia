@@ -1,0 +1,158 @@
+import { expect, type Page, test } from '@playwright/test';
+import { enterPassword, expectNoOverflow, newCompany, sign, watch } from './manager.js';
+
+let company: Awaited<ReturnType<typeof newCompany>>;
+
+test.beforeAll(async () => {
+  company = await newCompany('Planta Inventada');
+});
+
+test.afterAll(() => company.remove());
+
+const heading = (page: Page, name: string) => page.getByRole('heading', { name, exact: true });
+
+/** Reads the two lessons, and answers with these options. */
+async function takeCourse(page: Page, answers: string[]) {
+  await expect(heading(page, 'Usá tu casco')).toBeVisible();
+  await expectNoOverflow(page);
+  await page.getByRole('button', { name: 'Siguiente' }).click();
+  await expect(heading(page, 'Si suena la alarma')).toBeVisible();
+  await page.getByRole('button', { name: 'Ir al examen' }).click();
+  for (const [i, answer] of answers.entries()) {
+    const last = i === answers.length - 1;
+    const next = page.getByRole('button', { name: last ? 'Entregar el examen' : 'Siguiente' });
+    await expect(next).toBeDisabled();
+    await page.getByText(answer, { exact: true }).click();
+    await expectNoOverflow(page);
+    await next.click();
+  }
+}
+
+test('una persona no pasa, hace su inducción sola en su celular, recibe su equipo y pasa', async ({
+  page,
+  browser,
+}) => {
+  test.slow();
+  const problems = watch(page);
+  // The worker has another phone, without any session.
+  const outside = await browser.newContext(test.info().project.use);
+  const phone = await outside.newPage();
+  const phoneProblems = watch(phone);
+
+  await page.goto('/');
+  await enterPassword(page, company.email, company.password);
+  await expect(page.getByRole('link', { name: 'Hoy' })).toBeVisible();
+
+  await test.step('la encargada escribe la inducción', async () => {
+    await page.goto('/ajustes/induccion/planta');
+    await page.getByLabel('Título').fill('Usá tu casco');
+    await page.getByRole('button', { name: 'Publicar' }).click();
+    await expect(page.getByRole('alert')).toHaveText(
+      'A la lección 1 le falta el título o la explicación.',
+    );
+    await page.getByLabel('Explicación').fill('Protege tu cabeza de golpes.');
+    await page.getByLabel('Qué hacer (opcional)').fill('Ajustalo bien.');
+    await expectNoOverflow(page);
+    await page.getByRole('button', { name: 'Agregar una lección' }).click();
+    await page.getByLabel('Título').fill('Si suena la alarma');
+    await page.getByLabel('Explicación').fill('Caminá al punto de reunión.');
+
+    await page.getByRole('button', { name: /Pregunta sin texto/ }).click();
+    const write = async (text: string, options: string[], right: number) => {
+      await page.getByLabel('Pregunta', { exact: true }).fill(text);
+      for (const [i, option] of options.entries()) {
+        await page.getByLabel(`Opción ${i + 1}`, { exact: true }).fill(option);
+      }
+      await page.getByLabel(`La opción ${right} es la correcta`).check();
+    };
+    await write('¿Para qué sirve el casco?', ['Para el sol', 'Para los golpes'], 2);
+    await page.getByRole('button', { name: 'Agregar una pregunta' }).click();
+    await write('¿Qué hacés con la alarma?', ['Voy al punto de reunión', 'Sigo'], 1);
+    await page.getByLabel('¿Cuántas de las 2').selectOption('2');
+    await expectNoOverflow(page);
+    await page.getByRole('button', { name: 'Publicar' }).click();
+    await expect(page.getByText('Lecciones: 2. Preguntas: 2. Vale 365 días.')).toBeVisible();
+  });
+
+  await test.step('la persona nueva no pasa', async () => {
+    await page.goto('/ajustes/equipo/nuevo');
+    await page.getByLabel('Nombre').fill('Casco');
+    await page.getByLabel('¿Cada cuántos días se cambia?').fill('730');
+    await page.getByRole('button', { name: 'Guardar' }).click();
+    await expect(heading(page, 'Ajustes')).toBeVisible();
+    await page.goto('/ajustes/puestos/nuevo');
+    await page.getByLabel('Nombre del puesto').fill('Bodega');
+    await page.getByRole('checkbox', { name: 'Casco' }).check();
+    await page.getByRole('button', { name: 'Guardar' }).click();
+    await expect(heading(page, 'Ajustes')).toBeVisible();
+    await page.goto('/personal/nueva');
+    await page.getByLabel('Nombre completo').fill('Ana Inventada');
+    await page.getByLabel('Número de empleado').fill('1');
+    await page.getByLabel('Puesto').selectOption({ label: 'Bodega' });
+    await page.getByLabel('Talla').fill('M');
+    await page.getByRole('button', { name: 'Guardar' }).click();
+    await expect(heading(page, 'Le falta: inducción y casco')).toBeVisible();
+  });
+
+  await test.step('la persona la hace sola, y necesita dos intentos', async () => {
+    await page.getByRole('button', { name: 'Crear el enlace' }).click();
+    const address = await page.getByLabel('Mandáselo solo a Ana Inventada').inputValue();
+    await expectNoOverflow(page);
+    await phone.goto(address);
+    await expect(heading(phone, 'Hola, Ana')).toBeVisible();
+    await expectNoOverflow(phone);
+    await phone.getByRole('button', { name: 'Empezar' }).click();
+    await takeCourse(phone, ['Para el sol', 'Voy al punto de reunión']);
+    await expect(heading(phone, 'Todavía no')).toBeVisible();
+    await expect(phone.getByRole('listitem')).toHaveText(['¿Para qué sirve el casco?']);
+    await expectNoOverflow(phone);
+    await phone.getByRole('button', { name: 'Repasar las lecciones' }).click();
+    await takeCourse(phone, ['Para los golpes', 'Voy al punto de reunión']);
+    await expect(heading(phone, '¡Pasaste!')).toBeVisible();
+    await expectNoOverflow(phone);
+    await phone.reload();
+    await expect(heading(phone, 'Ana, ya la hiciste')).toBeVisible();
+  });
+
+  await test.step('con el equipo firmado, pasa', async () => {
+    await page.reload();
+    await expect(heading(page, 'Le falta: casco')).toBeVisible();
+    await expect(page.getByText('No pasó: 1 de 2')).toBeVisible();
+    await page.getByRole('main').getByRole('link', { name: 'Entregar equipo' }).click();
+    await page.getByRole('button', { name: 'Empezar' }).click();
+    await sign(page);
+    await page.getByRole('button', { name: 'Guardar entrega' }).click();
+    await page.getByRole('link', { name: 'Ver el expediente' }).click();
+    await expect(heading(page, 'Al día')).toBeVisible();
+    await page.getByRole('link', { name: 'Hoy' }).click();
+    await expect(heading(page, '1 de 1 personas están al día')).toBeVisible();
+    await page.goBack();
+  });
+
+  await test.step('la encargada ve el examen y puede anularlo', async () => {
+    await page.getByRole('link', { name: 'Ver el examen' }).first().click();
+    await expect(heading(page, 'Pasó: 2 de 2')).toBeVisible();
+    await expect(page.getByText('Para los golpes')).toBeVisible();
+    await expectNoOverflow(page);
+    await page.getByLabel('¿Hubo un error').fill('La hizo otra persona');
+    await page.getByRole('button', { name: 'Anular el examen' }).click();
+    await expect(page.getByText('No cuenta: La hizo otra persona')).toBeVisible();
+    await page.getByRole('link', { name: 'Volver' }).click();
+    await expect(heading(page, 'Le falta: inducción')).toBeVisible();
+  });
+
+  await test.step('también se puede hacer en el celular de la encargada', async () => {
+    await page.getByRole('button', { name: 'Hacerla ahora en este celular' }).click();
+    await page.getByRole('button', { name: 'Empezar' }).click();
+    await takeCourse(page, ['Para los golpes', 'Voy al punto de reunión']);
+    await page.getByRole('link', { name: 'Volver al expediente' }).click();
+    await expect(heading(page, 'Al día')).toBeVisible();
+    // The link that was sent before stopped working.
+    await phone.reload();
+    await expect(phone.getByText('Este enlace ya no sirve.')).toBeVisible();
+  });
+
+  await outside.close();
+  expect(problems).toEqual([]);
+  expect(phoneProblems.filter((text) => !text.includes('401'))).toEqual([]);
+});

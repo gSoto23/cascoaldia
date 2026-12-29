@@ -35,8 +35,12 @@ export function stoppedBy(person: Person, permits: Permits['permits']): string |
   return problems.includes('not_on_payroll') ? 'No está en la planilla' : 'Fuera de las fechas';
 }
 
-/** Equipment, and for a contractor also the company and the permit. */
+export const needsInduction = (person: Person, today: string) =>
+  ['missing', 'expired'].includes(expiration(person.inductionExpiresOn, today));
+
+/** Induction and equipment, and for a contractor also the company and the permit. */
 export const isReady = (person: Person, permits: Permits['permits'], today: string) =>
+  !needsInduction(person, today) &&
   ['soon', 'good'].includes(overall(person, today)) &&
   !stoppedBy(
     person,

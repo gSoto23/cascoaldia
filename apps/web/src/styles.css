@@ -126,7 +126,8 @@ legend {
 }
 
 input,
-select {
+select,
+textarea {
   width: 100%;
   height: 54px;
   border: 2px solid #75847e;
@@ -501,6 +502,137 @@ a.link {
 .aside {
   margin-top: 10px;
   padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+/* Induction: one thing at a time, with letters that read at arm's length. */
+.big {
+  font-size: 21px;
+  line-height: 1.35;
+}
+
+.exam {
+  display: grid;
+  gap: 20px;
+  align-content: start;
+  justify-items: stretch;
+  min-height: 100dvh;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 20px 20px 32px;
+}
+
+.exam h1 {
+  font-size: 32px;
+}
+
+.exam label {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 72px;
+  padding: 12px 16px;
+  border: 2px solid var(--silver);
+  border-radius: 16px;
+  background: #fff;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+.exam label:has(:checked) {
+  border-color: var(--ink);
+  background: var(--lime);
+}
+
+.exam label:has(:focus-visible) {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.exam label input {
+  outline: none;
+}
+
+.exam label input,
+.option input[type='radio'] {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  accent-color: var(--ink);
+}
+
+.exam .steps i:not(.on) {
+  background: #fff;
+}
+
+h1[tabindex='-1']:focus {
+  outline: none;
+}
+
+.missed {
+  display: grid;
+  gap: 8px;
+  padding-left: 22px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+/* The course, as the manager writes it */
+.editor,
+.answers {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.editor li {
+  border-top: 1px solid var(--line);
+}
+
+.editor li > .stack {
+  padding: 4px 0 20px;
+}
+
+.editor button.line {
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.number {
+  width: 22px;
+  color: var(--gray);
+  font-weight: 700;
+}
+
+.turn {
+  transform: rotate(-90deg);
+}
+
+[aria-expanded='true'] .turn {
+  transform: rotate(90deg);
+}
+
+textarea {
+  height: auto !important;
+  padding: 12px 14px !important;
+  line-height: 1.4;
+  resize: vertical;
+}
+
+.open .pictures label:has(:checked) {
+  background: var(--background);
+}
+
+.answers li {
+  display: grid;
+  gap: 8px;
+  padding: 16px 0;
   border-top: 1px solid var(--line);
 }
 
@@ -1331,8 +1463,12 @@ a.solve {
 
   .pending .line {
     grid-template-columns:
-      minmax(190px, 2fr) repeat(var(--columns), minmax(52px, 1fr)) minmax(120px, 1.6fr)
-      100px;
+      minmax(170px, 2fr) repeat(var(--columns), minmax(59px, 1fr)) minmax(110px, 1.6fr)
+      90px;
+  }
+
+  .pending .heads small {
+    font-size: 12.5px;
   }
 
   .pending .cover + small {

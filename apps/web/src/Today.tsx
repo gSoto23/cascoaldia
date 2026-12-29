@@ -1,11 +1,17 @@
-import { catalogSchema, contractorsSchema, peopleSchema, permitsSchema } from '@casco/schema';
+import {
+  catalogSchema,
+  contractorsSchema,
+  coursesSchema,
+  peopleSchema,
+  permitsSchema,
+} from '@casco/schema';
 import { Link } from 'react-router';
 import { useData } from './api.js';
-import { overall } from './expiration.js';
+import { expiresSoon, overall } from './expiration.js';
 import { PeopleList } from './PeopleList.js';
 import { Shell, Waiting } from './Shell.js';
 import { Sign, type Tone } from './signs.js';
-import { isReady, standing } from './standing.js';
+import { isReady, needsInduction, standing } from './standing.js';
 import { Worker } from './Worker.js';
 
 /** How the plant is, and what waits for the manager. */
@@ -13,9 +19,10 @@ export function Today() {
   const { data, error, reload } = useData(peopleSchema, '/people');
   const { data: catalog } = useData(catalogSchema, '/catalog');
   const { data: permits } = useData(permitsSchema, '/permits');
+  const { data: courses } = useData(coursesSchema, '/courses');
   const { data: companies } = useData(contractorsSchema, '/contractors');
 
-  if (!data || !catalog || !permits || !companies) {
+  if (!data || !catalog || !permits || !companies || !courses) {
     return (
       <Shell wide open>
         <h1>Hoy</h1>
@@ -67,6 +74,19 @@ export function Today() {
           </Link>
           <section>
             <h2>Por hacer</h2>
+            {courses.courses.length > 0 ? (
+              <Task
+                tone="stop"
+                count={people.filter((person) => needsInduction(person, today)).length}
+                to="/personal?ver=induction"
+              >
+                Les falta la inducción
+              </Task>
+            ) : (
+              <Task tone="do" count={1} to="/ajustes/induccion/planta">
+                Crear la inducción
+              </Task>
+            )}
             <Task tone="stop" count={count('missing')} to="/personal?ver=missing">
               Les falta equipo
             </Task>
@@ -77,8 +97,12 @@ export function Today() {
             >
               Por revisar de contratistas
             </Task>
-            <Task tone="warn" count={count('soon')} to="/personal?ver=soon">
-              Con equipo por vencer
+            <Task
+              tone="warn"
+              count={people.filter((person) => expiresSoon(person, today)).length}
+              to="/personal?ver=soon"
+            >
+              Con algo por vencer
             </Task>
             {stopped > 0 && (
               <Task tone="stop" count={stopped} to="/contratistas">

@@ -29,13 +29,13 @@ export function explainError(error: unknown): string {
 
 async function call(path: string, init?: RequestInit): Promise<Response> {
   const headers = new Headers(init?.headers);
-  const withLink = path.startsWith('/contractor-access');
+  const withLink = /^\/(contractor|worker)-access/.test(path);
   // After the `#`, so the browser never sends it with the address.
   if (withLink) headers.set(LINK_HEADER, location.hash.slice(1));
   const response = await fetch(`/api${path}`, { ...init, headers });
   if (response.ok) return response;
   if (response.status === 401 && withLink) {
-    throw new ApiError(401, 'Este enlace ya no sirve. Pedile otro a la planta.');
+    throw new ApiError(401, 'Este enlace ya no sirve. Pedí otro a la planta.');
   }
   // The session ended: the start of the app asks to sign in again.
   if (response.status === 401 || response.status === 403) location.reload();
