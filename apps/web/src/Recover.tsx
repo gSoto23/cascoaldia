@@ -20,7 +20,7 @@ export function Recover({ onBack }: { onBack: () => void }) {
           Si <b>{sentTo}</b> tiene cuenta, ya le va el enlace. Sirve por una hora y una sola vez.
         </p>
         <p className="muted">
-          ¿No llega? Mirá en correo no deseado o hablá con quien administra Casco al Día.
+          ¿No llega? Mirá en correo no deseado o hablá con quien administra RadarEPP.
         </p>
         <button
           className="pill"

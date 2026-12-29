@@ -1,4 +1,4 @@
-# Casco al Día
+# RadarEPP
 
 Reglas de trabajo para Claude en este repositorio. El plan completo está en `docs/plan.md`; leelo antes de empezar una fase.
 

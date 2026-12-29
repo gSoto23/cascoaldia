@@ -401,7 +401,7 @@ body:has(.shell, .solo) {
 }
 
 .mark {
-  height: 1.5em;
+  height: 1.36em;
 }
 
 .logo .name {
@@ -1309,8 +1309,9 @@ select {
 }
 
 .badge .mark {
+  --strip: var(--lime);
+
   flex: none;
-  color: var(--lime);
 }
 
 .badge .photo {

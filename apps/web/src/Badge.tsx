@@ -17,7 +17,7 @@ function Badge({ person, company }: { person: Person; company: string }) {
   return (
     <article className="badge">
       <header>
-        <Mark small />
+        <Mark />
         <span>{company}</span>
       </header>
       <Photo person={person} size={80} eager />

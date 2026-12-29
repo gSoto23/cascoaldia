@@ -69,7 +69,7 @@ services:
       FILES_KEY: ${FILES_KEY}
       FILES_SECRET: ${FILES_SECRET}
       SMTP_URL: smtp://mail:1025
-      MAIL_FROM: Casco al Día <avisos@casco-al-dia.test>
+      MAIL_FROM: RadarEPP <avisos@radarepp.test>
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
       MICROSOFT_CLIENT_ID: ${MICROSOFT_CLIENT_ID}
