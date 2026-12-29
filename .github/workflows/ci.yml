@@ -51,6 +51,15 @@ jobs:
       - run: npm run compose -- logs
         if: failure()
 
+  rehearsal:
+    name: Ensayo de publicación
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: shellcheck --exclude=SC1091,SC2154 infra/server/*.sh infra/rehearsal/*.sh
+      - run: infra/rehearsal/run.sh
+
   secrets:
     name: Claves expuestas
     runs-on: ubuntu-latest

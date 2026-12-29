@@ -1,0 +1,91 @@
+# The server of AWS. The database, the files and the mail live outside of it.
+# Every value comes from /opt/radarepp/.env, made from env.example.
+name: radarepp
+
+x-api: &api
+  image: ghcr.io/gsoto23/cascoaldia-api:${VERSION:?}
+  volumes: ['${DB_CA:?}:/etc/ssl/database.pem:ro']
+  logging: &logging
+    options: { max-size: 10m, max-file: '5' }
+
+x-owner: &owner
+  OWNER_DATABASE_URL: postgres://${DB_OWNER:?}:${DB_OWNER_PASSWORD:?}@${DB_HOST:?}/${DB_NAME:?}?sslmode=verify-full&sslrootcert=/etc/ssl/database.pem
+
+x-roles: &roles
+  APP_DATABASE_URL: postgres://casco_app:${DB_APP_PASSWORD:?}@${DB_HOST}/${DB_NAME}?sslmode=verify-full&sslrootcert=/etc/ssl/database.pem
+  AUTH_DATABASE_URL: postgres://casco_auth:${DB_AUTH_PASSWORD:?}@${DB_HOST}/${DB_NAME}?sslmode=verify-full&sslrootcert=/etc/ssl/database.pem
+  ADMIN_DATABASE_URL: postgres://casco_admin:${DB_ADMIN_PASSWORD:?}@${DB_HOST}/${DB_NAME}?sslmode=verify-full&sslrootcert=/etc/ssl/database.pem
+
+# Without keys: AWS knows the server.
+x-files: &files
+  FILES_BUCKET: ${FILES_BUCKET:?}
+  FILES_REGION: ${AWS_REGION:?}
+
+x-mail: &mail
+  SMTP_URL: ${SMTP_URL:?}
+  MAIL_FROM: ${MAIL_FROM:?}
+
+services:
+  api:
+    <<: *api
+    restart: unless-stopped
+    environment:
+      <<: [*roles, *files, *mail]
+      APP_URL: https://${DOMAIN:?}
+      AUTH_SECRET: ${AUTH_SECRET:?}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      MICROSOFT_CLIENT_ID: ${MICROSOFT_CLIENT_ID:-}
+      MICROSOFT_CLIENT_SECRET: ${MICROSOFT_CLIENT_SECRET:-}
+      NO_COLOR: '1'
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:3000/api/health']
+      interval: 5s
+      retries: 12
+
+  web:
+    image: ghcr.io/gsoto23/cascoaldia-web:${VERSION}
+    restart: unless-stopped
+    environment: { SITE_ADDRESS: '${DOMAIN}' }
+    ports: ['80:80', '443:443']
+    # The certificate, so a new version does not ask for another one.
+    volumes: ['certificates:/data']
+    logging: *logging
+    depends_on:
+      api: { condition: service_healthy }
+
+  # The rest runs only when a script asks for it, and ends.
+  prepare:
+    <<: *api
+    profiles: [tools]
+    command: ['node', 'dist/db/prepare.js']
+    environment: { <<: [*owner, *roles] }
+
+  dump:
+    image: postgres:16-alpine
+    profiles: [tools]
+    volumes: ['${DB_CA}:/etc/ssl/database.pem:ro']
+    command: ['sh', '-c', 'pg_dump --format=custom "$$OWNER_DATABASE_URL"']
+    environment: { <<: *owner }
+
+  copy:
+    <<: *api
+    profiles: [tools]
+    command: ['node', 'dist/operations/copy.js']
+    environment:
+      <<: *files
+      COPY_BUCKET: ${COPY_BUCKET:-}
+      COPY_REGION: ${COPY_REGION:-us-east-1}
+      COPY_KEY: ${COPY_KEY:-}
+      COPY_SECRET: ${COPY_SECRET:-}
+
+  alert:
+    <<: *api
+    profiles: [tools]
+    entrypoint: ['node', 'dist/operations/alert.js']
+    environment:
+      <<: *mail
+      ALERT_EMAIL: ${ALERT_EMAIL:?}
+
+volumes:
+  certificates:

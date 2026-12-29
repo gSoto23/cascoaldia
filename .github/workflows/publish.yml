@@ -1,0 +1,88 @@
+name: Publicar en stage
+
+# By hand, from the Actions page. A push never publishes.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-stage
+
+jobs:
+  images:
+    name: Crear las imágenes
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: read
+      packages: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Esta versión pasó todas las revisiones
+        run: |
+          gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$GITHUB_SHA" \
+            --json conclusion --jq '.[].conclusion' | grep -qx success
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: |
+          echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          for part in api web; do
+            image="ghcr.io/gsoto23/cascoaldia-$part:$GITHUB_SHA"
+            docker build --file infra/Dockerfile --target "$part" --tag "$image" .
+            docker push "$image"
+          done
+
+  publish:
+    name: Publicar
+    needs: images
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: { name: stage, url: 'https://${{ vars.STAGE_DOMAIN }}' }
+    permissions:
+      contents: read
+      id-token: write
+      packages: read
+    env:
+      INSTANCE: ${{ vars.INSTANCE }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # AWS trusts this workflow for a few minutes. There is no saved key.
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE }}
+          aws-region: us-east-1
+      - name: Abrir la entrada solo para esta máquina
+        run: |
+          echo "PORT=fromPort=22,toPort=22,protocol=tcp,cidrs=$(curl -fsS https://checkip.amazonaws.com)/32" >>"$GITHUB_ENV"
+      - run: aws lightsail open-instance-public-ports --instance-name "$INSTANCE" --port-info "$PORT" >/dev/null
+      - name: Publicar, o volver a la versión anterior
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          umask 077
+          aws lightsail get-instance-access-details --instance-name "$INSTANCE" --protocol ssh \
+            --query accessDetails >access.json
+          jq -r .privateKey access.json >key
+          jq -r .certKey access.json >key-cert.pub
+          address=$(jq -r .ipAddress access.json)
+          # Only the server that AWS knows, and no other that answers in that address.
+          jq -r --arg address "$address" '.hostKeys[] | "\($address) \(.algorithm) \(.publicKey)"' \
+            access.json >known_hosts
+          server() {
+            ssh -i key -o UserKnownHostsFile=known_hosts -o StrictHostKeyChecking=yes \
+              "$(jq -r .username access.json)@$address" "$@"
+          }
+          folder=/opt/radarepp/releases/$GITHUB_SHA
+          tar -C infra/server -c . | server "sudo mkdir -p $folder && sudo tar --no-same-owner -x -C $folder"
+          echo "$GH_TOKEN" | server "sudo docker login ghcr.io --username $GITHUB_ACTOR --password-stdin"
+          code=0
+          server "sudo $folder/deploy.sh" || code=$?
+          server 'sudo docker logout ghcr.io'
+          exit "$code"
+      - run: aws lightsail close-instance-public-ports --instance-name "$INSTANCE" --port-info "$PORT" >/dev/null
+        if: always() && env.PORT
+      - run: curl -fsS --retry 10 --retry-all-errors "https://${{ vars.STAGE_DOMAIN }}/api/health"

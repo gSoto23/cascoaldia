@@ -1,0 +1,50 @@
+# What AWS puts around the server, for the rehearsal. Added to infra/server/compose.yaml.
+services:
+  db:
+    image: postgres:16-alpine
+    environment: { POSTGRES_PASSWORD: '${DB_OWNER_PASSWORD}' }
+    volumes: ['${REHEARSAL_FOLDER:?}:/rehearsal:ro']
+    # The key must belong to the server of the database.
+    entrypoint:
+      - sh
+      - -c
+      - |
+        install -o postgres -m 600 /rehearsal/db.key /rehearsal/db.pem /var/lib/postgresql/
+        cp /rehearsal/owner.sql /docker-entrypoint-initdb.d/
+        exec docker-entrypoint.sh postgres -c ssl=on \
+          -c ssl_cert_file=/var/lib/postgresql/db.pem -c ssl_key_file=/var/lib/postgresql/db.key
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'stage_owner', '-d', 'radarepp']
+      interval: 1s
+      retries: 60
+
+  files:
+    image: versity/versitygw:v1.12.0
+    command: ['--port', ':7070', '--health', '/health', 'posix', '/data']
+    environment: { ROOT_ACCESS_KEY: rehearsal, ROOT_SECRET_KEY: '${DB_OWNER_PASSWORD}' }
+    volumes: ['${REHEARSAL_FOLDER}/buckets:/data']
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:7070/health']
+      interval: 1s
+      retries: 60
+
+  mail:
+    image: axllent/mailpit:v1.35.1
+    ports: ['127.0.0.1:18025:8025']
+    healthcheck:
+      test: ['CMD', '/mailpit', 'readyz']
+      interval: 1s
+      retries: 60
+
+  api:
+    environment: &files
+      FILES_ENDPOINT: http://files:7070
+      FILES_KEY: rehearsal
+      FILES_SECRET: ${DB_OWNER_PASSWORD}
+  copy:
+    environment:
+      <<: *files
+      COPY_ENDPOINT: http://files:7070
+
+  web:
+    ports: !override ['127.0.0.1:18443:443']
