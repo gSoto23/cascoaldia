@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link, NavLink } from 'react-router';
+import { Logo } from './Logo.js';
 import { Icon } from './signs.js';
 
 interface ShellProps {
@@ -14,7 +15,7 @@ export function Shell({ wide, children }: ShellProps) {
     <div className="shell">
       <nav className="menu" aria-label="Principal">
         <span className="brand">
-          <Icon name="helmet" size={34} /> Casco al Día
+          <Logo />
         </span>
         <NavLink to="/hoy">
           <Icon name="home" /> Hoy

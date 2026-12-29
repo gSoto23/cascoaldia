@@ -381,6 +381,22 @@ a.link {
   display: none;
 }
 
+.logo {
+  --strip: var(--lime);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32em;
+  font-size: 34px;
+}
+
+.mark {
+  height: 1.5em;
+}
+
+.logo .name {
+  height: 0.84em;
+}
+
 /* Today */
 .today {
   display: grid;
@@ -830,17 +846,28 @@ a.link {
 }
 
 .badge header {
+  display: flex;
+  align-items: center;
+  gap: 2mm;
   grid-column: 1 / -1;
   align-self: stretch;
-  padding: 2.4mm 4mm;
+  padding: 0 4mm;
   background: var(--ink);
   color: #fff;
   font-size: 15px;
   line-height: 1.3;
   font-weight: 700;
+}
+
+.badge header span {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.badge .mark {
+  flex: none;
+  color: var(--lime);
 }
 
 .badge .photo {
@@ -970,13 +997,10 @@ a.link {
     align-items: center;
     gap: 10px;
     margin-right: 18px;
-    font-size: 23px;
-    font-weight: 700;
-    letter-spacing: -0.03em;
   }
 
-  .brand svg {
-    --surface: var(--background);
+  .brand .logo {
+    font-size: 23px;
   }
 
   .menu a {

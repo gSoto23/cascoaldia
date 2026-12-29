@@ -57,7 +57,7 @@ test('una póliza vencida detiene a la gente de la empresa, y renovarla la habil
     await page.getByRole('button', { name: 'Guardar' }).click();
     await page.getByRole('link', { name: 'Agregar' }).first().click();
     await page.getByLabel('Nombre del puesto').fill('Soldadura');
-    await page.getByLabel('Casco').check();
+    await page.getByRole('checkbox', { name: 'Casco' }).check();
     await page.getByRole('button', { name: 'Guardar' }).click();
     await expect(page.getByRole('heading', { name: 'Ajustes' })).toBeVisible();
 
@@ -109,7 +109,7 @@ test('una póliza vencida detiene a la gente de la empresa, y renovarla la habil
   await test.step('revisar el equipo que trae una persona', async () => {
     await page.getByRole('link', { name: 'Expediente' }).first().click();
     await page.getByRole('link', { name: 'Revisar su equipo' }).click();
-    await page.getByLabel('Casco').check();
+    await page.getByRole('checkbox', { name: 'Casco' }).check();
     await page.getByLabel('¿Hasta cuándo vale esta revisión?').fill(nextYear);
     await expectNoOverflow(page);
     await page.getByRole('button', { name: 'Guardar la revisión' }).click();

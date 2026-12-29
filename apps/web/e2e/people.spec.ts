@@ -65,7 +65,7 @@ test('una encargada carga 400 personas y firma una entrega', async ({ page }, { 
       await expect(page.getByRole('heading', { name: 'Ajustes' })).toBeVisible();
     }
     await page.getByRole('link', { name: 'Bodega' }).click();
-    await page.getByLabel('Casco').check();
+    await page.getByRole('checkbox', { name: 'Casco' }).check();
     await page.getByLabel('Guantes').check();
     await page.getByRole('button', { name: 'Guardar' }).click();
     await expect(page.getByText('Casco, Guantes')).toBeVisible();
