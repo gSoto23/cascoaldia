@@ -18,7 +18,7 @@
     "check": "prettier --check . && eslint . && tsc -b",
     "format": "prettier --write .",
     "test": "tsc -b packages/schema && vitest run",
-    "e2e": "playwright test -c apps/web/playwright.config.ts"
+    "e2e": "tsc -b packages/schema && playwright test -c apps/web/playwright.config.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
