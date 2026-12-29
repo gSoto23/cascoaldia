@@ -1,0 +1,9 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.env
+coverage/
+playwright-report/
+test-results/
+.DS_Store
+.claude/settings.local.json
