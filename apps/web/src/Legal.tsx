@@ -163,7 +163,8 @@ export function PrivacyPolicy() {
       <ul>
         <li>
           <b>De los trabajadores:</b> nombre, cédula o DIMEX, puesto, talla, foto, contacto de
-          emergencia, equipo recibido y su firma, cursos, respuestas y notas, e ingresos.
+          emergencia, equipo recibido y su firma, cambios de equipo que pide, cursos, respuestas y
+          notas, e ingresos.
         </li>
         <li>
           <b>De los contratistas:</b> la empresa, su contacto, sus documentos y pólizas, y el

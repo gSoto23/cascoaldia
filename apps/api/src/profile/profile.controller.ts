@@ -21,6 +21,8 @@ import {
   type Profile,
   type ProfileSignIn,
   profileSignInSchema,
+  type ReplacementInput,
+  replacementInputSchema,
   termsInputSchema,
 } from '@radarepp/schema';
 import type { Request } from 'express';
@@ -118,6 +120,15 @@ export class ProfileController {
     @Body(new Validate(examInputSchema)) input: ExamInput,
   ): Promise<ExamResult> {
     return this.profiles.takeExam(phone, input);
+  }
+
+  @Post('replacements')
+  @HttpCode(204)
+  askReplacement(
+    @CurrentWorkerPhone() phone: WorkerPhone,
+    @Body(new Validate(replacementInputSchema)) input: ReplacementInput,
+  ): Promise<void> {
+    return this.profiles.askReplacement(phone, input);
   }
 
   @Get('photo')

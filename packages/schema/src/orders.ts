@@ -17,7 +17,38 @@ export const orderSchema = z.object({
 });
 export type Order = z.infer<typeof orderSchema>;
 
+export const replacementReasonSchema = z.enum(['worn', 'broken', 'lost', 'size']);
+export type ReplacementReason = z.infer<typeof replacementReasonSchema>;
+
+export const replacementInputSchema = z.object({
+  equipmentId: z.uuid(),
+  reason: replacementReasonSchema,
+});
+export type ReplacementInput = z.infer<typeof replacementInputSchema>;
+
+/** The equipment of a worker, as they see it. */
+export const ownEquipmentSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  picture: pictureSchema,
+  expiresOn: daySchema.nullable(),
+  /** Of the last replacement they asked for, until they receive it. */
+  replacement: z.enum(['none', 'asked', 'ordered', 'refused']),
+});
+export type OwnEquipment = z.infer<typeof ownEquipmentSchema>;
+
 export const ordersSchema = z.object({
+  /** What workers asked to replace and have not received. The oldest first. */
+  replacements: z.array(
+    z.object({
+      id: z.uuid(),
+      person: z.object({ id: z.uuid(), name: z.string(), photoId: z.uuid().nullable() }),
+      equipment: z.object({ id: z.uuid(), name: z.string() }),
+      reason: replacementReasonSchema,
+      askedOn: daySchema,
+      ordered: z.boolean(),
+    }),
+  ),
   /** What the people of the plant lack, or will. Contractors bring their own. */
   needs: z.array(
     z.object({

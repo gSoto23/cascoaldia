@@ -1,12 +1,20 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import type { Order, OrderInput, Orders } from '@radarepp/schema';
-import { desc, eq, inArray, isNull } from 'drizzle-orm';
+import type {
+  Catalog,
+  Order,
+  OrderInput,
+  Orders,
+  OwnEquipment,
+  Person,
+  ReplacementInput,
+} from '@radarepp/schema';
+import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
 import type { Manager } from '../access/access.service.js';
 import { Database, type Transaction } from '../db/database.js';
 import { EquipmentService } from '../equipment/equipment.service.js';
 import { PeopleService } from '../people/people.service.js';
 import { addDays, dayOf, today } from '../today.js';
-import { orderItems, orderPeople, orders } from './schema.js';
+import { orderItems, orderPeople, orders, replacements } from './schema.js';
 
 /** The screen shows only the last ones. */
 const LAST = 50;
@@ -20,6 +28,17 @@ const bySize = (a: { size: string }, b: { size: string }) =>
 
 const key = (...parts: string[]) => parts.join(' ');
 
+interface Situation {
+  people: Person[];
+  equipment: Catalog['equipment'];
+  /** By person and thing. */
+  ordered: Set<string>;
+  asked: Map<
+    string,
+    Omit<typeof replacements.$inferSelect, 'companyId' | 'createdAt'> & { at: Date }
+  >;
+}
+
 @Injectable()
 export class OrdersService {
   constructor(
@@ -29,9 +48,11 @@ export class OrdersService {
   ) {}
 
   async list(companyId: string, days: number): Promise<Orders> {
-    const needs = await this.needs(companyId, days);
+    const situation = await this.situation(companyId);
+    const needs = this.needs(situation, days);
     const done = await this.database.withCompany(companyId, (tx) => this.read(tx));
     return {
+      replacements: this.askedFor(situation),
       needs: needs.map(({ equipment, sizes }) => ({
         equipmentId: equipment.id,
         name: equipment.name,
@@ -57,9 +78,9 @@ export class OrdersService {
    * those who have waited longest go first, and the rest stays in the list.
    */
   async add({ companyId, name }: Manager, { id, days, items }: OrderInput): Promise<void> {
-    const needs = await this.needs(companyId, days);
-    const { equipment } = await this.equipment.catalog(companyId);
-    const names = new Map(equipment.map((item) => [item.id, item.name]));
+    const situation = await this.situation(companyId);
+    const needs = this.needs(situation, days);
+    const names = new Map(situation.equipment.map((item) => [item.id, item.name]));
     if (items.some((item) => !names.has(item.equipmentId))) throw new BadRequestException();
     const covered = items.flatMap(({ equipmentId, size, quantity }) => {
       const need = needs.find((one) => one.equipment.id === equipmentId);
@@ -95,20 +116,96 @@ export class OrdersService {
     if (saved.length === 0) throw new NotFoundException();
   }
 
-  /** What each thing lacks by size, with the people who wait for it. */
-  private async needs(companyId: string, days: number) {
-    const until = addDays(today(), days);
+  /** For the profile of a worker, inside its transaction. */
+  async ownEquipment(tx: Transaction, person: Person): Promise<OwnEquipment[]> {
+    if (person.kind !== 'plant') return [];
+    const { ordered, asked } = await this.pending(tx, person.id);
+    return (await this.equipment.items(tx)).flatMap(({ id, name, picture }) => {
+      const own = person.equipment.find((one) => one.id === id);
+      if (!own) return [];
+      const last = asked.get(key(person.id, id));
+      const replacement = !last
+        ? 'none'
+        : last.refusedAt
+          ? 'refused'
+          : ordered.has(key(person.id, id))
+            ? 'ordered'
+            : 'asked';
+      return [{ id, name, picture, expiresOn: own.expiresOn, replacement }];
+    });
+  }
+
+  /** Only of what they have. Asking again before receiving it changes nothing. */
+  async askReplacement(
+    companyId: string,
+    personId: string,
+    { equipmentId, reason }: ReplacementInput,
+  ): Promise<void> {
+    await this.database.withCompany(companyId, async (tx) => {
+      const own = await this.ownEquipment(tx, await this.people.record(tx, personId));
+      const item = own.find((one) => one.id === equipmentId);
+      if (!item?.expiresOn) throw new BadRequestException();
+      if (item.replacement === 'asked' || item.replacement === 'ordered') return;
+      await tx.insert(replacements).values({ personId, equipmentId, reason });
+    });
+  }
+
+  async refuseReplacement(companyId: string, id: string): Promise<void> {
+    const saved = await this.database.withCompany(companyId, (tx) =>
+      tx
+        .update(replacements)
+        .set({ refusedAt: new Date() })
+        .where(eq(replacements.id, id))
+        .returning({ id: replacements.id }),
+    );
+    if (saved.length === 0) throw new NotFoundException();
+  }
+
+  /** The people of the plant, and what they wait for. Contractors bring their own. */
+  private async situation(companyId: string): Promise<Situation> {
     const { people } = await this.people.list(companyId);
-    const { equipment } = await this.equipment.catalog(companyId);
-    const waiting = await this.database.withCompany(companyId, (tx) => this.waiting(tx));
+    return this.database.withCompany(companyId, async (tx) => ({
+      people: people.filter((person) => person.kind === 'plant'),
+      equipment: await this.equipment.items(tx),
+      ...(await this.pending(tx)),
+    }));
+  }
+
+  private askedFor({ people, equipment, ordered, asked }: Situation): Orders['replacements'] {
+    const byId = new Map(people.map((person) => [person.id, person]));
+    const oldestFirst = [...asked.values()].sort((a, b) => a.at.getTime() - b.at.getTime());
+    return oldestFirst.flatMap(({ id, personId, equipmentId, reason, at, refusedAt }) => {
+      const person = byId.get(personId);
+      const item = equipment.find((one) => one.id === equipmentId);
+      // They may have left, or have a position that no longer needs it.
+      if (refusedAt || !item || !person?.equipment.some((own) => own.id === equipmentId)) return [];
+      return [
+        {
+          id,
+          person: { id: personId, name: person.name, photoId: person.photoId },
+          equipment: { id: equipmentId, name: item.name },
+          reason,
+          askedOn: dayOf(at),
+          ordered: ordered.has(key(personId, equipmentId)),
+        },
+      ];
+    });
+  }
+
+  /** What each thing lacks by size, with the people who wait for it. */
+  private needs({ people, equipment, ordered: waiting, asked }: Situation, days: number) {
+    const until = addDays(today(), days);
 
     return equipment.flatMap((item) => {
       const lacking = people
-        .filter((person) => person.kind === 'plant')
         .flatMap((person) => {
           const own = person.equipment.find(({ id }) => id === item.id);
+          if (!own) return [];
+          const last = asked.get(key(person.id, item.id));
+          // It no longer serves, whatever its date says.
+          if (last && !last.refusedAt) return [{ ...person, expiresOn: '' }];
           // What lasts until that same day still has to be replaced by then.
-          if (!own || (own.expiresOn && own.expiresOn > until)) return [];
+          if (own.expiresOn && own.expiresOn > until) return [];
           return [{ ...person, expiresOn: own.expiresOn ?? '' }];
         })
         .sort((a, b) => a.expiresOn.localeCompare(b.expiresOn));
@@ -132,15 +229,18 @@ export class OrdersService {
     });
   }
 
-  /** Who has something ordered and has not received it since. */
-  private async waiting(tx: Transaction): Promise<Set<string>> {
+  /** What was ordered or asked for, by person and thing, and was not handed out since. */
+  private async pending(tx: Transaction, personId?: string) {
     const received = new Map(
-      (await this.equipment.handedOut(tx)).map((row) => [
+      (await this.equipment.handedOut(tx, personId)).map((row) => [
         key(row.personId, row.equipmentId),
         row.at,
       ]),
     );
-    const asked = await tx
+    const waits = (row: { personId: string; equipmentId: string; at: Date }) =>
+      (received.get(key(row.personId, row.equipmentId))?.getTime() ?? 0) < row.at.getTime();
+
+    const ordered = await tx
       .select({
         personId: orderPeople.personId,
         equipmentId: orderPeople.equipmentId,
@@ -148,13 +248,26 @@ export class OrdersService {
       })
       .from(orderPeople)
       .innerJoin(orders, eq(orders.id, orderPeople.orderId))
-      .where(isNull(orders.cancelledAt));
-    return new Set(
-      asked
-        .map(({ personId, equipmentId, at }) => ({ id: key(personId, equipmentId), at }))
-        .filter(({ id, at }) => (received.get(id)?.getTime() ?? 0) < at.getTime())
-        .map(({ id }) => id),
-    );
+      .where(
+        and(isNull(orders.cancelledAt), personId ? eq(orderPeople.personId, personId) : undefined),
+      );
+    const asked = await tx
+      .select({
+        id: replacements.id,
+        personId: replacements.personId,
+        equipmentId: replacements.equipmentId,
+        reason: replacements.reason,
+        at: replacements.createdAt,
+        refusedAt: replacements.refusedAt,
+      })
+      .from(replacements)
+      .where(personId ? eq(replacements.personId, personId) : undefined)
+      .orderBy(replacements.createdAt);
+    return {
+      ordered: new Set(ordered.filter(waits).map((row) => key(row.personId, row.equipmentId))),
+      // The last one of each decides.
+      asked: new Map(asked.filter(waits).map((row) => [key(row.personId, row.equipmentId), row])),
+    };
   }
 
   private async read(tx: Transaction, id?: string): Promise<Order[]> {

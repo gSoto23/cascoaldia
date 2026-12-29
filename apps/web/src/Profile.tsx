@@ -16,6 +16,7 @@ import { EmergencyInputs, emergencyOf } from './EmergencyInputs.js';
 import { field, Form } from './Form.js';
 import { Footer } from './Footer.js';
 import { IdNumberInput } from './IdNumber.js';
+import { OwnEquipment } from './OwnEquipment.js';
 import { Logo, Mark } from './Logo.js';
 import { initials, shrinkPhoto } from './Photo.js';
 import {
@@ -345,6 +346,8 @@ function Own({ onSignOut }: { onSignOut: (why: string) => void }) {
             <p>{plant} todavía no la ha publicado. Avisale a la persona encargada.</p>
           ))}
       </section>
+
+      <OwnEquipment equipment={own.equipment} today={today} onChange={reload} />
 
       <PhotoSection photo={own.photo} onChange={reload} />
 

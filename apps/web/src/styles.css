@@ -592,7 +592,8 @@ body:has(.shell, .solo) {
   font-size: 32px;
 }
 
-.exam label {
+.exam label,
+.reasons label {
   display: flex;
   align-items: center;
   gap: 14px;
@@ -607,21 +608,25 @@ body:has(.shell, .solo) {
   cursor: pointer;
 }
 
-.exam label:has(:checked) {
+.exam label:has(:checked),
+.reasons label:has(:checked) {
   border-color: var(--ink);
   background: var(--lime);
 }
 
-.exam label:has(:focus-visible) {
+.exam label:has(:focus-visible),
+.reasons label:has(:focus-visible) {
   outline: 3px solid var(--ink);
   outline-offset: 3px;
 }
 
-.exam label input {
+.exam label input,
+.reasons label input {
   outline: none;
 }
 
 .exam label input,
+.reasons label input,
 .option input[type='radio'] {
   flex: none;
   width: 26px;
@@ -2076,6 +2081,45 @@ body:has(.decision) {
 
 .need .grow {
   flex: 1 1 150px;
+}
+
+.own {
+  flex-wrap: wrap;
+}
+
+.own .grow {
+  flex: 1 1 150px;
+}
+
+.reasons {
+  display: grid;
+  gap: 8px;
+  margin: 6px 0 10px;
+  padding: 0;
+  border: 0;
+}
+
+.reasons legend {
+  margin-bottom: 10px;
+  font-weight: 700;
+}
+
+.reasons label {
+  min-height: 56px;
+  font-size: 18px;
+}
+
+.asked {
+  margin-bottom: 34px;
+}
+
+.asked .muted {
+  margin-bottom: 12px;
+}
+
+.answers-row {
+  display: flex;
+  gap: 8px;
 }
 
 .sizes {

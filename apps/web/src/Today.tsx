@@ -114,6 +114,13 @@ export function Today() {
                 </Task>
                 <Task
                   tone="do"
+                  count={orders.replacements.filter((one) => !one.ordered).length}
+                  to="/pedidos"
+                >
+                  Piden reemplazo
+                </Task>
+                <Task
+                  tone="do"
                   count={orders.needs
                     .flatMap((one) => one.sizes)
                     .reduce((sum, one) => sum + one.needed, 0)}
