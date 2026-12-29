@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   Body,
   Controller,
   Get,
@@ -9,9 +8,12 @@ import {
   ParseUUIDPipe,
   Post,
   Put,
+  Req,
   StreamableFile,
 } from '@nestjs/common';
 import {
+  type CheckInput,
+  checkInputSchema,
   type ImportResult,
   type ImportRow,
   importSchema,
@@ -20,8 +22,10 @@ import {
   type PersonInput,
   personInputSchema,
 } from '@casco/schema';
+import type { Request } from 'express';
 import { CurrentManager } from '../access/access.guard.js';
 import type { Manager } from '../access/access.service.js';
+import { readFile } from '../files/body.js';
 import { Validate } from '../validate.js';
 import { PeopleService } from './people.service.js';
 
@@ -74,10 +78,10 @@ export class PeopleController {
   async setPhoto(
     @CurrentManager() { companyId }: Manager,
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() photo: unknown,
+    @Req() request: Request,
   ): Promise<void> {
-    if (!Buffer.isBuffer(photo)) throw new BadRequestException();
-    await this.people.setPhoto(companyId, id, photo);
+    // The phone already reduced it.
+    await this.people.setPhoto(companyId, id, await readFile(request, 2));
   }
 
   @Get(':id/photo')
@@ -107,6 +111,16 @@ export class PeopleController {
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<void> {
     return this.people.renewBadge(companyId, id);
+  }
+
+  @Post(':id/checks')
+  @HttpCode(204)
+  checkEquipment(
+    @CurrentManager() manager: Manager,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new Validate(checkInputSchema)) input: CheckInput,
+  ): Promise<void> {
+    return this.people.checkEquipment(manager, id, input);
   }
 
   @Post(':id/leave')

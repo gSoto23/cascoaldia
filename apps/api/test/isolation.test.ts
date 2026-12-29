@@ -58,6 +58,43 @@ const rows: Record<string, (company: string) => Record<string, unknown>> = {
     reason: 'Prueba',
     corrected_by: 'Persona Inventada',
   }),
+  contractors: (company) => ({
+    company_id: company,
+    id: sameId(company),
+    name: 'Taller Inventado',
+    legal_id: '',
+    contact_name: '',
+    contact_email: '',
+    contact_phone: '',
+  }),
+  contractor_links: (company) => ({
+    company_id: company,
+    contractor_id: sameId(company),
+    token_hash: company,
+    expires_at: '2099-01-01',
+  }),
+  contractor_documents: (company) => ({
+    company_id: company,
+    id: sameId(company),
+    contractor_id: sameId(company),
+    kind: 'payroll',
+    file_type: 'application/pdf',
+    expires_on: '2099-01-01',
+    status: 'approved',
+  }),
+  contractor_workers: (company) => ({
+    company_id: company,
+    id: sameId(company),
+    contractor_id: sameId(company),
+    name: 'Persona Inventada',
+    job: 'Soldadura',
+    person_id: sameId(company),
+  }),
+  payroll_people: (company) => ({
+    company_id: company,
+    document_id: sameId(company),
+    person_id: sameId(company),
+  }),
 };
 
 const tables = Object.keys(rows);
@@ -171,10 +208,16 @@ test('a row cannot point to something of another company', async () => {
     ['position_equipment', 'equipment_id'],
     ['deliveries', 'person_id'],
     ['delivery_items', 'equipment_id'],
+    ['contractor_documents', 'contractor_id'],
+    ['contractor_workers', 'contractor_id'],
+    ['contractor_workers', 'person_id'],
+    ['payroll_people', 'document_id'],
+    ['payroll_people', 'person_id'],
   ] as const) {
     const fresh = randomUUID();
     const row = { ...rows[table]?.(A), [column]: B };
     if ('id' in row) row.id = fresh;
+
     if ('badge_code' in row) Object.assign(row, { badge_code: fresh, employee_number: fresh });
     await expect(asCompanyA(() => insert(app, table, row))).rejects.toMatchObject({
       code: '23503',
@@ -190,6 +233,30 @@ test('what was signed cannot be changed or deleted', async () => {
     ]) {
       await expect(asCompanyA(() => app.query(statement))).rejects.toMatchObject({ code: '42501' });
     }
+  }
+});
+
+test('what was reviewed or authorized for a contractor cannot be deleted', async () => {
+  for (const table of ['contractor_documents', 'contractor_workers']) {
+    expect((await asCompanyA(() => app.query(`delete from ${table}`))).rowCount).toBe(0);
+  }
+  for (const table of ['contractors', 'payroll_people']) {
+    await expect(asCompanyA(() => app.query(`delete from ${table}`))).rejects.toMatchObject({
+      code: '42501',
+    });
+  }
+});
+
+test('someone of the plant always has a number, and a delivery always a signature', async () => {
+  for (const [table, column] of [
+    ['people', 'size'],
+    ['people', 'employee_number'],
+    ['deliveries', 'signature'],
+  ] as const) {
+    const row = { ...rows[table]?.(A), id: randomUUID(), [column]: null };
+    await expect(asCompanyA(() => insert(app, table, row))).rejects.toMatchObject({
+      code: '23514',
+    });
   }
 });
 

@@ -14,7 +14,7 @@ type ManagerRequest = Request & { manager: Manager };
 
 const PUBLIC = Symbol('PUBLIC');
 
-/** Opens a route to anyone. Without it, a route needs a session, a second step and a company. */
+/** Opens a route, or all of a controller, to anyone. Without it, a route needs a session, a second step and a company. */
 export const Public = () => SetMetadata(PUBLIC, true);
 
 export const CurrentManager = createParamDecorator(
@@ -29,7 +29,13 @@ export class AccessGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    if (this.reflector.get<boolean | undefined>(PUBLIC, context.getHandler())) return true;
+    if (
+      this.reflector.getAllAndOverride<boolean | undefined>(PUBLIC, [
+        context.getHandler(),
+        context.getClass(),
+      ])
+    )
+      return true;
     const request = context.switchToHttp().getRequest<ManagerRequest>();
     request.manager = await this.access.identify(request.headers);
     return true;

@@ -6,6 +6,10 @@ import { toNodeHandler } from 'better-auth/node';
 import { AccessController } from './access/access.controller.js';
 import { AccessGuard } from './access/access.guard.js';
 import { AccessService } from './access/access.service.js';
+import { ContractorAccessController } from './contractors/contractor-access.controller.js';
+import { ContractorsController } from './contractors/contractors.controller.js';
+import { ContractorsService } from './contractors/contractors.service.js';
+import { LinkGuard } from './contractors/link.guard.js';
 import { Database } from './db/database.js';
 import { ENV, type Env } from './env.js';
 import { EquipmentController } from './equipment/equipment.controller.js';
@@ -20,7 +24,14 @@ class AppModule {
   static with(env: Env): DynamicModule {
     return {
       module: AppModule,
-      controllers: [HealthController, AccessController, PeopleController, EquipmentController],
+      controllers: [
+        HealthController,
+        AccessController,
+        PeopleController,
+        EquipmentController,
+        ContractorsController,
+        ContractorAccessController,
+      ],
       providers: [
         { provide: ENV, useValue: env },
         Database,
@@ -28,6 +39,8 @@ class AppModule {
         AccessService,
         EquipmentService,
         PeopleService,
+        ContractorsService,
+        LinkGuard,
         { provide: APP_GUARD, useClass: AccessGuard },
       ],
     };
@@ -43,9 +56,8 @@ export async function createApp(env: Env): Promise<NestExpressApplication> {
   app.disable('x-powered-by');
   app.setGlobalPrefix('api');
   app.use('/api/auth', toNodeHandler(app.get(AccessService).auth));
-  // Room for a spreadsheet of 2000 people, and for a photo the phone already reduced.
+  // Room for a spreadsheet of 2000 people. A route that takes a file reads it itself.
   app.useBodyParser('json', { limit: '1mb' });
-  app.useBodyParser('raw', { type: 'image/jpeg', limit: '2mb' });
   app.enableShutdownHooks();
   return app;
 }

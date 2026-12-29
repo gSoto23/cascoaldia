@@ -11,7 +11,7 @@ import { eq } from 'drizzle-orm';
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { IncomingHttpHeaders } from 'node:http';
 import pg from 'pg';
-import { Database } from '../db/database.js';
+import { Database, type Transaction } from '../db/database.js';
 import { ENV, type Env } from '../env.js';
 import { type Auth, createAuth } from './auth.js';
 import { companies, managers } from './schema.js';
@@ -57,11 +57,15 @@ export class AccessService implements OnApplicationShutdown {
   }
 
   async describe({ name, email, companyId }: Manager): Promise<Me> {
-    const [company] = await this.database.withCompany(companyId, (tx) =>
-      tx.select({ name: companies.name }).from(companies),
-    );
+    const company = await this.database.withCompany(companyId, (tx) => this.company(tx));
     if (!company) throw new ForbiddenException(denied('COMPANY_REQUIRED'));
     return { name, email, company };
+  }
+
+  /** The company of the current transaction. */
+  async company(tx: Transaction): Promise<Me['company'] | undefined> {
+    const [company] = await tx.select({ name: companies.name }).from(companies);
+    return company;
   }
 
   async onApplicationShutdown(): Promise<void> {

@@ -1,4 +1,6 @@
+import { sql } from 'drizzle-orm';
 import {
+  check,
   date,
   foreignKey,
   index,
@@ -55,19 +57,23 @@ export const positionEquipment = pgTable(
   ],
 ).enableRLS();
 
-/** Signed deliveries. The app can add them, never change or delete them. */
+/** Signed deliveries, and checks of what contractors bring. The app can add them, never change or delete them. */
 export const deliveries = pgTable(
   'deliveries',
   {
     id: uuid().primaryKey(),
     companyId: companyId(),
     personId: uuid('person_id').notNull(),
+    kind: text({ enum: ['delivered', 'checked'] })
+      .notNull()
+      .default('delivered'),
     deliveredOn: date('delivered_on').notNull(),
     deliveredBy: text('delivered_by').notNull(),
-    signature: text().notNull(),
+    signature: text(),
     createdAt: createdAt(),
   },
   (t) => [
+    check('deliveries_are_signed', sql`${t.kind} = 'checked' or ${t.signature} is not null`),
     unique().on(t.companyId, t.id),
     index().on(t.companyId, t.personId),
     foreignKey({

@@ -56,11 +56,20 @@ export const deliveryInputSchema = z.object({
 });
 export type DeliveryInput = z.infer<typeof deliveryInputSchema>;
 
+/** The manager looked at what a contractor brought: nothing is handed out, so nobody signs. */
+export const checkInputSchema = z.object({
+  id: z.uuid(),
+  equipmentIds: z.array(z.uuid()).min(1).max(50),
+  validUntil: daySchema,
+});
+export type CheckInput = z.infer<typeof checkInputSchema>;
+
 export const correctionInputSchema = z.object({ reason: z.string().trim().min(3).max(300) });
 export type CorrectionInput = z.infer<typeof correctionInputSchema>;
 
 export const deliverySchema = z.object({
   id: z.uuid(),
+  kind: z.enum(['delivered', 'checked']),
   deliveredOn: daySchema,
   deliveredBy: z.string(),
   items: z.array(z.object({ name: z.string(), expiresOn: daySchema })),

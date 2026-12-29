@@ -5,11 +5,12 @@ const employeeNumber = z.string().trim().min(1).max(30);
 const name = z.string().trim().min(3).max(120);
 const size = z.string().trim().min(1).max(10);
 
+/** The plant gives its own people a number and a size. Contractors have neither. */
 export const personInputSchema = z.object({
-  employeeNumber,
+  employeeNumber: employeeNumber.nullable(),
   name,
   positionId: z.uuid(),
-  size,
+  size: size.nullable(),
 });
 export type PersonInput = z.infer<typeof personInputSchema>;
 
@@ -35,9 +36,10 @@ export type ImportResult = z.infer<typeof importResultSchema>;
 
 export const personSchema = z.object({
   id: z.uuid(),
-  employeeNumber: z.string(),
+  kind: z.enum(['plant', 'contractor']),
+  employeeNumber: z.string().nullable(),
   name: z.string(),
-  size: z.string(),
+  size: z.string().nullable(),
   badgeCode: z.string(),
   photoId: z.uuid().nullable(),
   position: z.object({ id: z.uuid(), name: z.string() }),
@@ -60,6 +62,12 @@ export const createdSchema = z.object({ id: z.uuid() });
 
 /** Refusals the screens explain. */
 export const conflictSchema = z.object({
-  code: z.enum(['EMPLOYEE_NUMBER_TAKEN', 'NAME_TAKEN', 'IMAGE_REJECTED', 'SIGNATURE_EMPTY']),
+  code: z.enum([
+    'EMPLOYEE_NUMBER_TAKEN',
+    'NAME_TAKEN',
+    'IMAGE_REJECTED',
+    'SIGNATURE_EMPTY',
+    'DOCUMENT_REJECTED',
+  ]),
 });
 export type Conflict = z.infer<typeof conflictSchema>;
