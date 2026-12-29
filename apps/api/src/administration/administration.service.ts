@@ -9,11 +9,12 @@ import {
 import type { Companies, CompanyInput, Conflict, ManagerInput } from '@casco/schema';
 import { and, eq, exists, inArray } from 'drizzle-orm';
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
-import pg from 'pg';
+import type pg from 'pg';
 import { AccessService } from '../access/access.service.js';
 import { account, companies, managers, user } from '../access/schema.js';
 import { explain } from '../db/errors.js';
 import { ENV, type Env } from '../env.js';
+import { openPool } from '../db/pool.js';
 import { dayOf } from '../today.js';
 
 /** Client companies and who enters. Its role, `casco_admin`, cannot read what a company keeps. */
@@ -27,7 +28,7 @@ export class AdministrationService implements OnApplicationShutdown {
     @Inject(ENV) env: Env,
     @Inject(AccessService) private readonly access: AccessService,
   ) {
-    this.pool = new pg.Pool({ connectionString: env.ADMIN_DATABASE_URL, max: 2 });
+    this.pool = openPool(env.ADMIN_DATABASE_URL, 2);
     this.db = drizzle(this.pool);
   }
 

@@ -12,7 +12,7 @@ Hace falta Docker y Node.js 26.
 npm run up
 ```
 
-La primera vez crea `.env` con claves locales al azar. Al terminar, el sistema queda en http://localhost:8080 con datos inventados. Cómo entrar: [docs/acceso.md](docs/acceso.md).
+La primera vez crea `.env` con claves locales al azar. Al terminar, el sistema queda en http://localhost:8080 con datos inventados. Cómo entrar: [docs/acceso.md](docs/acceso.md). El ambiente de pruebas en AWS: [docs/stage.md](docs/stage.md).
 
 ## Probarlo
 

@@ -7,6 +7,14 @@ import {
 import { Inject, Injectable, type OnApplicationShutdown } from '@nestjs/common';
 import { ENV, type Env } from '../env.js';
 
+/** The local server needs an address and keys. On AWS, the server's own role is enough. */
+export const openFiles = (at: { region: string; endpoint: string; key: string; secret: string }) =>
+  new S3Client({
+    region: at.region,
+    ...(at.endpoint && { endpoint: at.endpoint, forcePathStyle: true }),
+    ...(at.key && { credentials: { accessKeyId: at.key, secretAccessKey: at.secret } }),
+  });
+
 /** Private files. Nobody gets an address: they leave only through a route that checks access. */
 @Injectable()
 export class FilesService implements OnApplicationShutdown {
@@ -15,13 +23,11 @@ export class FilesService implements OnApplicationShutdown {
 
   constructor(@Inject(ENV) env: Env) {
     this.bucket = env.FILES_BUCKET;
-    this.client = new S3Client({
+    this.client = openFiles({
       region: env.FILES_REGION,
-      // The local server needs an address and keys. On AWS, the server's own role is enough.
-      ...(env.FILES_ENDPOINT && { endpoint: env.FILES_ENDPOINT, forcePathStyle: true }),
-      ...(env.FILES_KEY && {
-        credentials: { accessKeyId: env.FILES_KEY, secretAccessKey: env.FILES_SECRET },
-      }),
+      endpoint: env.FILES_ENDPOINT,
+      key: env.FILES_KEY,
+      secret: env.FILES_SECRET,
     });
   }
 
