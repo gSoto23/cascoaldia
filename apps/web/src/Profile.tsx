@@ -14,6 +14,7 @@ import { Entry } from './Entry.js';
 import { expiration, ExpirationSign, ExpirationText } from './expiration.js';
 import { EmergencyInputs, emergencyOf } from './EmergencyInputs.js';
 import { field, Form } from './Form.js';
+import { Footer } from './Footer.js';
 import { IdNumberInput } from './IdNumber.js';
 import { Logo, Mark } from './Logo.js';
 import { initials, shrinkPhoto } from './Photo.js';
@@ -92,18 +93,21 @@ function BackToRecord() {
 /** A banner, and what follows small and centered: these are for a phone. */
 function Page({ title, text, children }: { title: string; text: string; children: ReactNode }) {
   return (
-    <main className="profile">
-      <header className="hero">
-        <div className="row">
-          <Logo />
-          <BackToRecord />
-        </div>
-        <h1>{title}</h1>
-        <p>{text}</p>
-        <Worker outfit={{ helmet: 'worn', vest: 'worn', gloves: 'worn', shoes: 'worn' }} />
-      </header>
-      {children}
-    </main>
+    <div className="whole">
+      <main className="profile">
+        <header className="hero">
+          <div className="row">
+            <Logo />
+            <BackToRecord />
+          </div>
+          <h1>{title}</h1>
+          <p>{text}</p>
+          <Worker outfit={{ helmet: 'worn', vest: 'worn', gloves: 'worn', shoes: 'worn' }} />
+        </header>
+        {children}
+      </main>
+      <Footer />
+    </div>
   );
 }
 

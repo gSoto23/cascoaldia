@@ -15,17 +15,33 @@ export function Terms({ plant }: { plant: string }) {
         Para que {plant} sepa que tenés tu equipo y tus cursos al día antes de entrar. No se usa
         para nada más ni se vende.
       </p>
-      <h2>Quién lo ve</h2>
+      <h2>Quién responde y quién lo ve</h2>
       <p>
-        Las personas encargadas en {plant}. El guarda ve tu nombre, tu foto y si podés pasar, pero
-        no tu cédula.
+        Responde {plant}, y lo ven sus personas encargadas. El guarda ve tu nombre, tu foto y si
+        podés pasar, pero no tu cédula. RadarEPP lo guarda por encargo de {plant}, en servidores en
+        Estados Unidos.
       </p>
       <h2>Tu contacto de emergencia</h2>
       <p>Solo se usa si te pasa algo. Contale a esa persona que diste su nombre y su teléfono.</p>
       <h2>Tu PIN y tu carné</h2>
       <p>Son personales. No le digás tu PIN a nadie ni prestés tu carné.</p>
-      <h2>Si algo está mal</h2>
-      <p>Pedile a la persona encargada que lo corrija, o que te diga qué hay guardado sobre vos.</p>
+      <h2>Tus derechos</h2>
+      <p>
+        Podés pedirle a la persona encargada ver tus datos, corregirlos o borrarlos, y retirar tu
+        permiso. Si no aceptás, no se abre tu perfil: hablá con ella para hacer la inducción de otra
+        forma.
+      </p>
+      <p>
+        Aquí están completos los{' '}
+        <a href="/terminos" target="_blank" rel="noreferrer">
+          términos y condiciones
+        </a>{' '}
+        y la{' '}
+        <a href="/privacidad" target="_blank" rel="noreferrer">
+          política de privacidad
+        </a>
+        .
+      </p>
     </div>
   );
 }

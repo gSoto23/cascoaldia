@@ -1,4 +1,5 @@
 import { type ReactNode, useState } from 'react';
+import { Footer } from './Footer.js';
 import { Logo } from './Logo.js';
 import { Sign } from './signs.js';
 import { Worker } from './Worker.js';
@@ -24,7 +25,7 @@ const forWorkers = {
 export function Entry({ worker, children }: { worker?: boolean; children: ReactNode }) {
   const { motto, points } = worker ? forWorkers : forManagers;
   return (
-    <main className="entrance">
+    <div className="entrance">
       <section className="pitch">
         <Logo />
         <p className="motto">{motto}</p>
@@ -44,8 +45,11 @@ export function Entry({ worker, children }: { worker?: boolean; children: ReactN
           </li>
         </ul>
       </section>
-      <section className="access">{children}</section>
-    </main>
+      <div className="side">
+        <main className="access">{children}</main>
+        <Footer />
+      </div>
+    </div>
   );
 }
 
