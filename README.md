@@ -29,3 +29,5 @@ El recorrido en el navegador necesita el sistema levantado:
 npx playwright install --no-shell chromium
 npm run e2e
 ```
+
+Para probar la carga desde Excel hay una planta inventada en [docs/ejemplos/planta-400-personas.xlsx](docs/ejemplos/planta-400-personas.xlsx).

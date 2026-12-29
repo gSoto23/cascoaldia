@@ -1,0 +1,59 @@
+import type { Person } from '@casco/schema';
+
+type Subject = Pick<Person, 'id' | 'name' | 'photoId'>;
+
+const initials = (name: string) =>
+  name
+    .split(' ')
+    .slice(0, 2)
+    .map((word) => word[0])
+    .join('');
+
+interface Props {
+  person: Subject;
+  size: number;
+  full?: boolean;
+  /** Loads at once. Printing needs it: paper does not scroll. */
+  eager?: boolean;
+}
+
+/** The photo, or the initials until there is one. */
+export function Photo({ person, size, full, eager }: Props) {
+  const style = { width: size, height: size, fontSize: size * 0.37 };
+  if (!person.photoId) {
+    return (
+      <span className="photo" style={style} aria-hidden="true">
+        {initials(person.name)}
+      </span>
+    );
+  }
+  // The photo id only makes the browser ask again when the photo changes.
+  const path = `/api/people/${person.id}/photo${full ? '' : '/small'}?v=${person.photoId}`;
+  return (
+    <img className="photo" style={style} src={path} alt="" loading={eager ? 'eager' : 'lazy'} />
+  );
+}
+
+/** Cuts and shrinks it here, so the original never leaves the phone. */
+export async function shrinkPhoto(file: File): Promise<Blob> {
+  const image = await createImageBitmap(file);
+  const canvas = document.createElement('canvas');
+  canvas.width = 800;
+  canvas.height = 1000;
+  const scale = Math.max(canvas.width / image.width, canvas.height / image.height);
+  const [width, height] = [image.width * scale, image.height * scale];
+  canvas
+    .getContext('2d')
+    ?.drawImage(image, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
+  image.close();
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(
+      (blob) => {
+        if (blob) resolve(blob);
+        else reject(new Error('The browser could not write the photo'));
+      },
+      'image/jpeg',
+      0.85,
+    );
+  });
+}

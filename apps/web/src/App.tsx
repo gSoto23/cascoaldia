@@ -1,7 +1,7 @@
 import type { AccessDenied, Me } from '@casco/schema';
 import { useCallback, useEffect, useState } from 'react';
 import { auth, loadMe } from './access.js';
-import { Home } from './Home.js';
+import { Manager } from './Manager.js';
 import { SetUpSecondStep } from './SetUpSecondStep.js';
 import { SignIn } from './SignIn.js';
 import { Screen } from './signs.js';
@@ -51,6 +51,6 @@ export function App() {
         </Screen>
       );
     default:
-      return <Home me={state} onSignOut={() => void signOut()} />;
+      return <Manager me={state} onSignOut={() => void signOut()} />;
   }
 }
