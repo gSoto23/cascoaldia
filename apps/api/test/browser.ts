@@ -14,6 +14,7 @@ export const testEnv = (): Env => ({
   APP_URL,
   APP_DATABASE_URL: inject('appUrl'),
   AUTH_DATABASE_URL: inject('authUrl'),
+  ADMIN_DATABASE_URL: inject('adminUrl'),
   AUTH_SECRET: randomBytes(24).toString('hex'),
   ...inject('files'),
   SMTP_URL: inject('smtpUrl'),

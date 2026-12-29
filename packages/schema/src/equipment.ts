@@ -22,6 +22,8 @@ export const equipmentInputSchema = z.object({
   name: shortText,
   picture: pictureSchema,
   lifeDays: z.int().min(1).max(3650),
+  /** It is bought by size. */
+  sized: z.boolean(),
   doTip: tip,
   dontTip: tip,
 });

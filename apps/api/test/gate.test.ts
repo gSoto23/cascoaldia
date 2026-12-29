@@ -44,6 +44,7 @@ async function newPlant() {
     name: 'Casco',
     picture: 'helmet',
     lifeDays: 365,
+    sized: false,
     doTip: '',
     dontTip: '',
   });

@@ -1,4 +1,7 @@
 import { dayOf } from '@casco/rules';
+import type { Range } from '@casco/schema';
+import { and, gte, lte } from 'drizzle-orm';
+import type { PgColumn } from 'drizzle-orm/pg-core';
 
 export { dayOf };
 
@@ -9,3 +12,7 @@ export function addDays(day: string, days: number): string {
   date.setUTCDate(date.getUTCDate() + days);
   return date.toISOString().slice(0, 10);
 }
+
+/** Both days count. Only for a column that holds a day. */
+export const daysBetween = (column: PgColumn, { from, to }: Range) =>
+  and(gte(column, from), lte(column, to));

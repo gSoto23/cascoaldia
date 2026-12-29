@@ -1,9 +1,15 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { type Entries, type EntryInput, type GateList, LIST_HOURS } from '@casco/schema';
-import { and, desc, eq, sql } from 'drizzle-orm';
+import {
+  type Entries,
+  type EntryInput,
+  type GateList,
+  LIST_HOURS,
+  type Range,
+} from '@casco/schema';
+import { and, desc, eq, inArray, type SQL, sql } from 'drizzle-orm';
 import { createHash } from 'node:crypto';
 import { ContractorsService } from '../contractors/contractors.service.js';
-import { Database } from '../db/database.js';
+import { Database, type Transaction } from '../db/database.js';
 import { EquipmentService } from '../equipment/equipment.service.js';
 import { PeopleService } from '../people/people.service.js';
 import { today } from '../today.js';
@@ -101,40 +107,54 @@ export class GateService {
   }
 
   entries(companyId: string, day = today()): Promise<Entries> {
-    return this.database.withCompany(companyId, async (tx) => {
-      const start = sql`(${day}::timestamp at time zone 'America/Costa_Rica')`;
-      const found = await tx
-        .select({
-          id: gateEntries.id,
-          scannedAt: gateEntries.scannedAt,
-          listMadeAt: gateEntries.listMadeAt,
-          passed: gateEntries.passed,
-          reasons: gateEntries.reasons,
-          personId: gateEntries.personId,
-          phone: gatePhones.name,
-        })
-        .from(gateEntries)
-        .innerJoin(gatePhones, eq(gatePhones.id, gateEntries.phoneId))
-        .where(
-          and(
-            sql`${gateEntries.scannedAt} >= ${start}`,
-            sql`${gateEntries.scannedAt} < ${start} + interval '1 day'`,
-          ),
-        )
-        .orderBy(desc(gateEntries.scannedAt));
-      const names = await this.people.names(tx, [
-        ...new Set(found.flatMap(({ personId }) => personId ?? [])),
-      ]);
-      return {
-        today: today(),
-        day,
-        entries: found.map(({ scannedAt, listMadeAt, personId, ...entry }) => ({
-          ...entry,
-          scannedAt: scannedAt.toISOString(),
-          person: personId ? { id: personId, name: names.get(personId) ?? '' } : null,
-          oldList: scannedAt.getTime() - listMadeAt.getTime() > LIST_HOURS * 3_600_000,
-        })),
-      };
-    });
+    return this.database.withCompany(companyId, async (tx) => ({
+      today: today(),
+      day,
+      entries: await this.read(tx, scannedIn({ from: day, to: day })),
+    }));
+  }
+
+  /** What was scanned between two days, up to a number of entries. */
+  scannedBetween(tx: Transaction, range: Range, limit: number) {
+    return this.read(tx, scannedIn(range), limit);
+  }
+
+  scansOf(tx: Transaction, personIds: string[], limit: number) {
+    return this.read(tx, inArray(gateEntries.personId, personIds), limit);
+  }
+
+  private async read(tx: Transaction, where?: SQL, limit = 100_000): Promise<Entries['entries']> {
+    const found = await tx
+      .select({
+        id: gateEntries.id,
+        scannedAt: gateEntries.scannedAt,
+        listMadeAt: gateEntries.listMadeAt,
+        passed: gateEntries.passed,
+        reasons: gateEntries.reasons,
+        personId: gateEntries.personId,
+        phone: gatePhones.name,
+      })
+      .from(gateEntries)
+      .innerJoin(gatePhones, eq(gatePhones.id, gateEntries.phoneId))
+      .where(where)
+      .orderBy(desc(gateEntries.scannedAt))
+      .limit(limit);
+    const names = await this.people.names(tx, [
+      ...new Set(found.flatMap(({ personId }) => personId ?? [])),
+    ]);
+    return found.map(({ scannedAt, listMadeAt, personId, ...entry }) => ({
+      ...entry,
+      scannedAt: scannedAt.toISOString(),
+      person: personId ? { id: personId, name: names.get(personId) ?? '' } : null,
+      oldList: scannedAt.getTime() - listMadeAt.getTime() > LIST_HOURS * 3_600_000,
+    }));
   }
 }
+
+const startOf = (day: string) => sql`(${day}::timestamp at time zone 'America/Costa_Rica')`;
+
+const scannedIn = ({ from, to }: Range) =>
+  and(
+    sql`${gateEntries.scannedAt} >= ${startOf(from)}`,
+    sql`${gateEntries.scannedAt} < ${startOf(to)} + interval '1 day'`,
+  );

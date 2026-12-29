@@ -48,6 +48,7 @@ async function newPlant(requirements: Requirement[] = ['work_risk', 'liability']
     name: 'Casco',
     picture: 'helmet',
     lifeDays: 730,
+    sized: false,
     doTip: '',
     dontTip: '',
   });

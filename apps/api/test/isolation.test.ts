@@ -147,6 +147,25 @@ const rows: Record<string, (company: string) => Record<string, unknown>> = {
     day: '2026-01-01',
     subject_id: sameId(company),
   }),
+  orders: (company) => ({
+    company_id: company,
+    id: sameId(company),
+    ordered_by: 'Persona Inventada',
+  }),
+  order_items: (company) => ({
+    company_id: company,
+    order_id: sameId(company),
+    equipment_id: sameId(company),
+    size: 'M',
+    name: 'Casco',
+    quantity: 1,
+  }),
+  order_people: (company) => ({
+    company_id: company,
+    order_id: sameId(company),
+    equipment_id: sameId(company),
+    person_id: sameId(company),
+  }),
 };
 
 const tables = Object.keys(rows);
@@ -269,6 +288,11 @@ test('a row cannot point to something of another company', async () => {
     ['induction_attempts', 'version_id'],
     ['gate_entries', 'phone_id'],
     ['gate_entries', 'person_id'],
+    ['order_items', 'order_id'],
+    ['order_items', 'equipment_id'],
+    ['order_people', 'order_id'],
+    ['order_people', 'equipment_id'],
+    ['order_people', 'person_id'],
   ] as const) {
     const fresh = randomUUID();
     const row = { ...rows[table]?.(A), [column]: B };
@@ -306,6 +330,8 @@ test('what was signed, taught, answered or scanned cannot be changed or deleted'
     'induction_corrections',
     'gate_entries',
     'gate_notices',
+    'order_items',
+    'order_people',
   ]) {
     for (const statement of [
       `update ${table} set company_id = company_id`,
@@ -325,6 +351,18 @@ test('what was reviewed, authorized or connected cannot be deleted', async () =>
       code: '42501',
     });
   }
+});
+
+test('an order can only be cancelled', async () => {
+  for (const statement of [
+    `update orders set ordered_by = 'Otra Persona'`,
+    `update orders set created_at = now()`,
+    'delete from orders',
+  ]) {
+    await expect(asCompanyA(() => app.query(statement))).rejects.toMatchObject({ code: '42501' });
+  }
+  const cancelled = await asCompanyA(() => app.query('update orders set cancelled_at = now()'));
+  expect(cancelled.rowCount).toBe(1);
 });
 
 test('someone of the plant always has a number, and a delivery always a signature', async () => {
@@ -348,7 +386,31 @@ test('company data and access data stay apart', async () => {
   await auth.connect();
   await expect(auth.query('select * from companies')).rejects.toMatchObject(denied);
   await expect(auth.query('delete from managers')).rejects.toMatchObject(denied);
+  await expect(auth.query('select name from companies')).rejects.toMatchObject(denied);
+  await expect(
+    auth.query('insert into auth.administrators select id from auth.user limit 1'),
+  ).rejects.toMatchObject(denied);
   await auth.end();
+});
+
+test('the role of the platform reads nothing that a company keeps, and no password', async () => {
+  const admin = new pg.Client({ connectionString: inject('adminUrl') });
+  await admin.connect();
+  const denied = { code: '42501' };
+  for (const table of tables.filter((name) => !['companies', 'managers'].includes(name))) {
+    await expect(admin.query(`select * from ${table}`)).rejects.toMatchObject(denied);
+  }
+  for (const statement of [
+    'select password from auth.account',
+    'select token from auth.session',
+    'select secret from auth.two_factor',
+    'select * from auth.administrators',
+    'delete from companies',
+    `update auth.user set email = 'otro@example.test'`,
+  ]) {
+    await expect(admin.query(statement)).rejects.toMatchObject(denied);
+  }
+  await admin.end();
 });
 
 test('the company does not leak to the next query of the same connection', async () => {

@@ -3,7 +3,7 @@ import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import pg from 'pg';
 import { and, eq } from 'drizzle-orm';
 import { randomBytes } from 'node:crypto';
-import { account, companies, managers, user } from '../access/schema.js';
+import { account, administrators, companies, managers, user } from '../access/schema.js';
 import { contractors, contractorWorkers } from '../contractors/schema.js';
 import { equipment, positionEquipment, positions } from '../equipment/schema.js';
 import { courseVersions } from '../induction/schema.js';
@@ -43,6 +43,26 @@ export async function seed(ownerUrl: string, password: string): Promise<void> {
       password,
       companyId: plants[1].id,
     });
+    await createManager(db, {
+      name: 'Administración',
+      email: 'administracion@radarepp.test',
+      password,
+      administrator: true,
+    });
+  } finally {
+    await client.end();
+  }
+}
+
+/** Runs the platform. Only from here, with the owner connection: no route can do it. */
+export async function addAdministrator(
+  ownerUrl: string,
+  person: { name: string; email: string },
+): Promise<void> {
+  const client = new pg.Client({ connectionString: ownerUrl });
+  await client.connect();
+  try {
+    await createManager(drizzle(client), { ...person, administrator: true });
   } finally {
     await client.end();
   }
@@ -101,6 +121,7 @@ async function seedPlant(db: NodePgDatabase, companyId: string): Promise<void> {
         name,
         picture,
         lifeDays,
+        sized: picture === 'gloves' || picture === 'vest',
         doTip,
         dontTip,
       })),
@@ -191,16 +212,18 @@ async function seedCourse(db: NodePgDatabase, companyId: string): Promise<void> 
 interface NewManager {
   name: string;
   email: string;
-  password: string;
+  /** Without one, the person asks for a link in the entrance. */
+  password?: string;
   companyId?: string;
+  administrator?: boolean;
 }
 
 /** Needs the owner connection. Does nothing when the email already exists. */
 export async function createManager(
   db: NodePgDatabase,
-  { name, email, password, companyId }: NewManager,
+  { name, email, password, companyId, administrator }: NewManager,
 ): Promise<void> {
-  const hash = await hashPassword(password);
+  const hash = password && (await hashPassword(password));
   await db.transaction(async (tx) => {
     const [created] = await tx
       .insert(user)
@@ -208,12 +231,15 @@ export async function createManager(
       .onConflictDoNothing()
       .returning();
     if (!created) return;
-    await tx.insert(account).values({
-      userId: created.id,
-      accountId: created.id,
-      providerId: 'credential',
-      password: hash,
-    });
+    if (hash) {
+      await tx.insert(account).values({
+        userId: created.id,
+        accountId: created.id,
+        providerId: 'credential',
+        password: hash,
+      });
+    }
+    if (administrator) await tx.insert(administrators).values({ userId: created.id });
     if (companyId) await tx.insert(managers).values({ userId: created.id, companyId });
   });
 }

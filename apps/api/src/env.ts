@@ -6,6 +6,7 @@ const envSchema = z.object({
   APP_URL: z.url(),
   APP_DATABASE_URL: z.url(),
   AUTH_DATABASE_URL: z.url(),
+  ADMIN_DATABASE_URL: z.url(),
   AUTH_SECRET: z.string().min(32),
   FILES_BUCKET: z.string().min(1),
   FILES_REGION: z.string().default('us-east-1'),

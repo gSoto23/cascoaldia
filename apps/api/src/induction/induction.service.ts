@@ -14,12 +14,13 @@ import {
   type Courses,
   type ExamInput,
   type ExamResult,
+  type Range,
 } from '@casco/schema';
-import { and, desc, eq, gt, isNotNull, isNull } from 'drizzle-orm';
+import { and, desc, eq, gt, isNotNull, isNull, type SQL } from 'drizzle-orm';
 import type { Manager } from '../access/access.service.js';
 import { Database, type Transaction } from '../db/database.js';
 import { explain } from '../db/errors.js';
-import { dayOf, today } from '../today.js';
+import { dayOf, daysBetween, today } from '../today.js';
 import { grade } from './exam.js';
 import {
   courseVersions,
@@ -99,6 +100,12 @@ export class InductionService {
   async history(tx: Transaction, personId: string): Promise<Attempt[]> {
     const found = await this.attempts(tx, eq(inductionAttempts.personId, personId));
     return found.map((row) => describe(row));
+  }
+
+  /** The exams of everyone between two days, up to a number of them. */
+  async takenBetween(tx: Transaction, range: Range, limit: number) {
+    const found = await this.attempts(tx, daysBetween(inductionAttempts.takenOn, range), limit);
+    return found.map((row) => ({ ...describe(row), personId: row.personId }));
   }
 
   /** Until when the personal link of someone works, if there is one. */
@@ -181,7 +188,7 @@ export class InductionService {
       .orderBy(courseVersions.audience, desc(courseVersions.number));
   }
 
-  private attempts(tx: Transaction, where: ReturnType<typeof eq>) {
+  private attempts(tx: Transaction, where?: SQL, limit = 100_000) {
     return tx
       .select({
         id: inductionAttempts.id,
@@ -199,7 +206,8 @@ export class InductionService {
       .innerJoin(courseVersions, eq(courseVersions.id, inductionAttempts.versionId))
       .leftJoin(inductionCorrections, eq(inductionCorrections.attemptId, inductionAttempts.id))
       .where(where)
-      .orderBy(desc(inductionAttempts.createdAt));
+      .orderBy(desc(inductionAttempts.createdAt))
+      .limit(limit);
   }
 }
 
