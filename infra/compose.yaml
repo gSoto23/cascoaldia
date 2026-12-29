@@ -29,13 +29,22 @@ services:
     environment:
       OWNER_DATABASE_URL: postgres://casco_owner:${DB_OWNER_PASSWORD}@db:5432/casco
       APP_DATABASE_URL: postgres://casco_app:${DB_APP_PASSWORD:?}@db:5432/casco
+      AUTH_DATABASE_URL: postgres://casco_auth:${DB_AUTH_PASSWORD:?}@db:5432/casco
+      SEED_PASSWORD: ${SEED_PASSWORD:?}
     depends_on:
       db: { condition: service_healthy }
 
   api:
     <<: *api
     environment:
+      APP_URL: http://localhost:${WEB_PORT}
       APP_DATABASE_URL: postgres://casco_app:${DB_APP_PASSWORD}@db:5432/casco
+      AUTH_DATABASE_URL: postgres://casco_auth:${DB_AUTH_PASSWORD}@db:5432/casco
+      AUTH_SECRET: ${AUTH_SECRET:?}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
+      MICROSOFT_CLIENT_ID: ${MICROSOFT_CLIENT_ID}
+      MICROSOFT_CLIENT_SECRET: ${MICROSOFT_CLIENT_SECRET}
     depends_on:
       prepare: { condition: service_completed_successfully }
     healthcheck:

@@ -15,6 +15,20 @@
       "when": 1798511377483,
       "tag": "0001_companies_security",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798511587692,
+      "tag": "0002_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798511588295,
+      "tag": "0003_access_security",
+      "breakpoints": true
     }
   ]
 }

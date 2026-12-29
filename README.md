@@ -12,7 +12,7 @@ Hace falta Docker y Node.js 26.
 npm run up
 ```
 
-La primera vez crea `.env` con claves locales al azar. Al terminar, el sistema queda en http://localhost:8080 con datos inventados.
+La primera vez crea `.env` con claves locales al azar. Al terminar, el sistema queda en http://localhost:8080 con datos inventados. Cómo entrar: [docs/acceso.md](docs/acceso.md).
 
 ## Probarlo
 
@@ -21,4 +21,11 @@ npm ci
 npm run db
 npm test
 npm run check
+```
+
+El recorrido en el navegador necesita el sistema levantado:
+
+```bash
+npx playwright install --no-shell chromium
+npm run e2e
 ```

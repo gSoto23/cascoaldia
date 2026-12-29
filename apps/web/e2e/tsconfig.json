@@ -1,0 +1,11 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "../../..",
+    "outDir": "../../../node_modules/.cache/tsc/e2e",
+    "lib": ["es2024", "dom"],
+    "types": ["node"]
+  },
+  "include": [".", "../playwright.config.ts"],
+  "references": [{ "path": "../../api" }, { "path": "../../api/test" }]
+}

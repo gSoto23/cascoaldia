@@ -11,6 +11,15 @@ const defaults = {
   DB_PORT: '54329',
   DB_OWNER_PASSWORD: secret(),
   DB_APP_PASSWORD: secret(),
+  DB_AUTH_PASSWORD: secret(),
+  AUTH_SECRET: secret(),
+  // Password of the invented managers.
+  SEED_PASSWORD: secret(),
+  // Empty hides the button. How to fill them: docs/acceso.md.
+  GOOGLE_CLIENT_ID: '',
+  GOOGLE_CLIENT_SECRET: '',
+  MICROSOFT_CLIENT_ID: '',
+  MICROSOFT_CLIENT_SECRET: '',
 };
 
 if (!existsSync(file)) writeFileSync(file, '', { mode: 0o600 });

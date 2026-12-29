@@ -1,0 +1,34 @@
+# Acceso
+
+## Entrar en local
+
+`npm run up` crea dos encargados inventados. La contraseña de los dos es `SEED_PASSWORD`, en `.env`:
+
+| Empresa             | Correo                               |
+| ------------------- | ------------------------------------ |
+| Planta Ejemplo      | `encargada@planta-ejemplo.test`      |
+| Planta Demostración | `encargado@planta-demostracion.test` |
+
+La primera vez, cada cuenta configura su segundo paso con una aplicación de códigos.
+
+## Reglas
+
+- La cuenta la crea quien administra el sistema. Nadie se registra solo, tampoco con Google o Microsoft.
+- Con contraseña, el segundo paso es obligatorio y no se puede apagar.
+- Con Google o Microsoft no se pide otro paso: lo pone esa cuenta.
+- Una cuenta externa entra solo si el correo ya está registrado y el proveedor lo da por verificado.
+- La sesión vence a las 12 horas sin uso. Se pueden cerrar las demás desde la pantalla de inicio.
+- Límites: 10 intentos de contraseña cada 5 minutos y 20 consultas del segundo paso por minuto, por dirección de red; 10 códigos malos seguidos bloquean la cuenta 15 minutos.
+
+## Encender Google
+
+1. En [Google Cloud](https://console.cloud.google.com/auth/clients), crear un cliente OAuth de tipo aplicación web.
+2. Dirección de retorno: `http://localhost:8080/api/auth/callback/google`.
+3. Poner `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` en `.env` y correr `npm run up`.
+
+## Encender Microsoft
+
+1. En [Microsoft Entra](https://entra.microsoft.com), registrar una aplicación para cuentas de cualquier organización y personales.
+2. Dirección de retorno, de tipo web: `http://localhost:8080/api/auth/callback/microsoft`.
+3. En configuración del token, agregar al token de identidad las notificaciones opcionales `email` y `verified_primary_email`. Sin la segunda, nadie entra: cualquier organización puede escribir un correo ajeno en una cuenta suya, y ese dato es el que confirma que es propio.
+4. Poner `MICROSOFT_CLIENT_ID` y `MICROSOFT_CLIENT_SECRET` en `.env` y correr `npm run up`.
