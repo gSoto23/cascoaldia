@@ -1,0 +1,101 @@
+import { REASONS } from '@casco/rules';
+import { z } from 'zod';
+import { permitSchema } from './contractors.js';
+import { daySchema } from './equipment.js';
+
+/** How long the code that connects a phone works. */
+export const PAIRING_MINUTES = 15;
+
+export const phoneInputSchema = z.object({ name: z.string().trim().min(2).max(60) });
+export type PhoneInput = z.infer<typeof phoneInputSchema>;
+
+/** The token is shown once, inside a QR. The phone changes it for its own. */
+export const pairingSchema = z.object({ token: z.string() });
+export type Pairing = z.infer<typeof pairingSchema>;
+
+/** The phones of the guards, as the manager sees them. */
+export const phonesSchema = z.object({
+  phones: z.array(
+    z.object({
+      id: z.uuid(),
+      name: z.string(),
+      connected: z.boolean(),
+      lastSeenAt: z.iso.datetime().nullable(),
+    }),
+  ),
+});
+export type Phones = z.infer<typeof phonesSchema>;
+
+export const connectionSchema = z.object({
+  token: z.string(),
+  plant: z.string(),
+  phone: z.string(),
+});
+export type Connection = z.infer<typeof connectionSchema>;
+
+/** The least a guard needs to decide without signal. */
+export const gateListSchema = z.object({
+  madeAt: z.iso.datetime(),
+  people: z.array(
+    z.object({
+      id: z.uuid(),
+      /** Fingerprint of the badge code. A lost phone does not give away codes to copy. */
+      badge: z.string(),
+      name: z.string(),
+      /** The position, or the companies of a contractor. */
+      detail: z.string(),
+      photoId: z.uuid().nullable(),
+      inductionExpiresOn: daySchema.nullable(),
+      equipment: z.array(z.object({ name: z.string(), expiresOn: daySchema.nullable() })),
+      permits: z.array(permitSchema).nullable(),
+    }),
+  ),
+});
+export type GateList = z.infer<typeof gateListSchema>;
+export type GatePerson = GateList['people'][number];
+
+/** Besides the rule, what a guard finds or decides. */
+export const entryReasonSchema = z.object({
+  code: z.enum([...REASONS, 'unknown_badge', 'other_person', 'not_confirmed']),
+  name: z.string().max(80).optional(),
+});
+export type EntryReason = z.infer<typeof entryReasonSchema>;
+
+export const entryInputSchema = z.object({
+  /** Chosen by the phone, so sending it twice saves it once. */
+  id: z.uuid(),
+  personId: z.uuid().nullable(),
+  passed: z.boolean(),
+  reasons: z.array(entryReasonSchema).max(60),
+  scannedAt: z.iso.datetime(),
+  /** Of the list that decided. */
+  listMadeAt: z.iso.datetime(),
+});
+export type EntryInput = z.infer<typeof entryInputSchema>;
+
+export const MAX_ENTRIES = 200;
+export const entriesInputSchema = z.object({
+  entries: z.array(entryInputSchema).min(1).max(MAX_ENTRIES),
+});
+export type EntriesInput = z.infer<typeof entriesInputSchema>;
+
+/** After this, a list may be wrong and the guard has to ask. */
+export const LIST_HOURS = 24;
+
+export const entriesSchema = z.object({
+  today: daySchema,
+  day: daySchema,
+  entries: z.array(
+    z.object({
+      id: z.uuid(),
+      scannedAt: z.iso.datetime(),
+      passed: z.boolean(),
+      reasons: z.array(entryReasonSchema),
+      phone: z.string(),
+      /** Null for a badge that is not on the list. */
+      person: z.object({ id: z.uuid(), name: z.string() }).nullable(),
+      oldList: z.boolean(),
+    }),
+  ),
+});
+export type Entries = z.infer<typeof entriesSchema>;

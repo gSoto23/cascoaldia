@@ -1,3 +1,4 @@
+import { decide } from '@casco/rules';
 import {
   type Permits,
   type Person,
@@ -6,7 +7,7 @@ import {
   type WorkerProblem,
 } from '@casco/schema';
 import type { ReactNode } from 'react';
-import { expiration, ExpirationSign, ExpirationText, overall } from './expiration.js';
+import { expiration, ExpirationSign, ExpirationText } from './expiration.js';
 
 export const requirementName: Record<Requirement, string> = {
   work_risk: 'Póliza de riesgos del trabajo',
@@ -38,14 +39,17 @@ export function stoppedBy(person: Person, permits: Permits['permits']): string |
 export const needsInduction = (person: Person, today: string) =>
   ['missing', 'expired'].includes(expiration(person.inductionExpiresOn, today));
 
-/** Induction and equipment, and for a contractor also the company and the permit. */
+/** The same rule of the gate. */
 export const isReady = (person: Person, permits: Permits['permits'], today: string) =>
-  !needsInduction(person, today) &&
-  ['soon', 'good'].includes(overall(person, today)) &&
-  !stoppedBy(
-    person,
-    permits.filter((permit) => permit.personId === person.id),
-  );
+  decide(
+    {
+      inductionExpiresOn: person.inductionExpiresOn,
+      equipment: person.equipment.map(({ id, expiresOn }) => ({ name: id, expiresOn })),
+      permits:
+        person.kind === 'plant' ? null : permits.filter((permit) => permit.personId === person.id),
+    },
+    today,
+  ).passes;
 
 /** The worst thing about the papers of a company. */
 export function standing(requirements: RequirementState[], today: string) {

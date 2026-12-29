@@ -1,0 +1,77 @@
+import type { EntryReason } from '@casco/schema';
+import {
+  boolean,
+  date,
+  foreignKey,
+  index,
+  jsonb,
+  pgTable,
+  primaryKey,
+  text,
+  unique,
+  uuid,
+} from 'drizzle-orm/pg-core';
+import { companyId } from '../access/schema.js';
+import { createdAt, id, time } from '../db/columns.js';
+import { people } from '../people/schema.js';
+
+/** Phones of the guards. One that was disconnected stays, to name its entries. */
+export const gatePhones = pgTable(
+  'gate_phones',
+  {
+    id: id(),
+    companyId: companyId(),
+    name: text().notNull(),
+    /** First of the code in the QR, and then of the phone's own token. */
+    tokenHash: text('token_hash').notNull().unique(),
+    /** Only of the code in the QR. */
+    expiresAt: time('expires_at').notNull(),
+    connectedAt: time('connected_at'),
+    lastSeenAt: time('last_seen_at'),
+    disconnectedAt: time('disconnected_at'),
+    createdBy: text('created_by').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [unique().on(t.companyId, t.id)],
+).enableRLS();
+
+/** Every scan, with what the phone decided. The app can add them, never change or delete them. */
+export const gateEntries = pgTable(
+  'gate_entries',
+  {
+    id: uuid().primaryKey(),
+    companyId: companyId(),
+    phoneId: uuid('phone_id').notNull(),
+    /** Empty for a badge that is not on the list. */
+    personId: uuid('person_id'),
+    passed: boolean().notNull(),
+    reasons: jsonb().$type<EntryReason[]>().notNull(),
+    scannedAt: time('scanned_at').notNull(),
+    listMadeAt: time('list_made_at').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index().on(t.companyId, t.scannedAt),
+    foreignKey({
+      columns: [t.companyId, t.phoneId],
+      foreignColumns: [gatePhones.companyId, gatePhones.id],
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [t.companyId, t.personId],
+      foreignColumns: [people.companyId, people.id],
+    }).onDelete('cascade'),
+  ],
+).enableRLS();
+
+/** What the managers were already told that day, so they are told once. */
+export const gateNotices = pgTable(
+  'gate_notices',
+  {
+    companyId: companyId(),
+    day: date().notNull(),
+    /** The id of a person, or of the contractor that stops all of its people. */
+    subjectId: uuid('subject_id').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.companyId, t.day, t.subjectId] })],
+).enableRLS();

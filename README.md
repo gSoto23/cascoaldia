@@ -32,4 +32,6 @@ npm run e2e
 
 Los datos de ejemplo traen una empresa contratista sin documentos, para probar pólizas, personas y el enlace.
 
+Para probar la portería, entrá a Ajustes, conectá un celular y abrí el enlace en otra ventana. En otro teléfono la cámara y el modo sin internet necesitan HTTPS, así que esa prueba queda para el primer despliegue.
+
 Para probar la carga desde Excel hay una planta inventada en [docs/ejemplos/planta-400-personas.xlsx](docs/ejemplos/planta-400-personas.xlsx).

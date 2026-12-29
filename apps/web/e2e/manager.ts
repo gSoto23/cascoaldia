@@ -4,6 +4,7 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import { randomBytes, randomUUID } from 'node:crypto';
 import pg from 'pg';
 import { createManager } from '../../api/src/db/seed.js';
+import { exampleCourse } from '../../api/src/db/seed-course.js';
 import { totp } from '../../api/test/totp.js';
 
 /** An invented company of its own for each journey, deleted at the end. */
@@ -31,6 +32,85 @@ export async function newCompany(name: string) {
          where company_id = $1 and kind = $2 and status = 'approved'`,
         [companyId, kind],
       );
+    },
+    /** Someone with induction and helmet until those days, or without them. */
+    async person(name: string, { induction, helmet }: { induction?: string; helmet?: string }) {
+      const [id, badge] = [randomUUID(), randomBytes(16).toString('base64url')];
+      const add = async (table: string, row: Record<string, unknown>) => {
+        const { rows } = await owner.query<{ id: string }>(
+          `insert into ${table} (${['company_id', ...Object.keys(row)].join(', ')})
+           values ($1, ${Object.keys(row)
+             .map((_, i) => `$${i + 2}`)
+             .join(', ')}) on conflict do nothing returning *`,
+          [companyId, ...Object.values(row)],
+        );
+        return rows[0]?.id;
+      };
+      // The things of the plant use the id of the company, so they are created once.
+      const own = companyId;
+      const tips = { do_tip: '', dont_tip: '' };
+      await add('equipment', {
+        id: own,
+        name: 'Casco',
+        picture: 'helmet',
+        life_days: 365,
+        ...tips,
+      });
+      await add('positions', { id: own, name: 'Bodega' });
+      await add('position_equipment', { position_id: own, equipment_id: own });
+      await add('course_versions', {
+        id: own,
+        audience: 'plant',
+        number: 1,
+        content: exampleCourse,
+        published_by: 'Karla Méndez',
+      });
+      await add('people', {
+        id,
+        employee_number: name,
+        name,
+        position_id: own,
+        size: 'M',
+        badge_code: badge,
+      });
+      if (induction) {
+        await add('induction_attempts', {
+          id: randomUUID(),
+          person_id: id,
+          version_id: own,
+          answers: [0],
+          correct: 1,
+          taken_on: '2026-01-01',
+          expires_on: induction,
+        });
+      }
+      if (helmet) {
+        const delivery = {
+          person_id: id,
+          delivered_on: '2026-01-01',
+          delivered_by: 'Karla Méndez',
+        };
+        const deliveryId = await add('deliveries', {
+          id: randomUUID(),
+          ...delivery,
+          signature: 'x',
+        });
+        await add('delivery_items', {
+          delivery_id: deliveryId,
+          equipment_id: own,
+          name: 'Casco',
+          expires_on: helmet,
+        });
+      }
+      return { id, badge };
+    },
+    /** What the server saved from the gate. */
+    async entries() {
+      const { rows } = await owner.query<{ id: string }>(
+        'select id from gate_entries where company_id = $1',
+        [companyId],
+      );
+      return rows;
     },
     async remove() {
       await owner.query('delete from companies where id = $1', [companyId]);

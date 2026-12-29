@@ -1,6 +1,7 @@
 {
   "files": [],
   "references": [
+    { "path": "packages/rules/test" },
     { "path": "apps/api" },
     { "path": "apps/api/test" },
     { "path": "apps/web" },

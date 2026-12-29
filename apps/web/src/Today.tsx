@@ -3,6 +3,8 @@ import {
   catalogSchema,
   contractorsSchema,
   coursesSchema,
+  type Entries,
+  entriesSchema,
   peopleSchema,
   type Permits,
   permitsSchema,
@@ -26,8 +28,9 @@ export function Today() {
   const { data: permits } = useData(permitsSchema, '/permits');
   const { data: courses } = useData(coursesSchema, '/courses');
   const { data: companies } = useData(contractorsSchema, '/contractors');
+  const { data: log } = useData(entriesSchema, '/entries');
 
-  if (!data || !catalog || !permits || !companies || !courses) {
+  if (!data || !catalog || !permits || !companies || !courses || !log) {
     return (
       <Shell wide>
         <h1>Hoy</h1>
@@ -102,6 +105,9 @@ export function Today() {
                 <Task tone="stop" count={stopped} to="/contratistas">
                   Empresas detenidas
                 </Task>
+                <Task tone="stop" count={stoppedToday(log.entries)} to="/ingresos?ver=no">
+                  No pasaron hoy
+                </Task>
               </>
             }
           />
@@ -109,6 +115,13 @@ export function Today() {
       )}
     </Shell>
   );
+}
+
+/** People, not tries: someone who solved it and passed no longer counts. */
+function stoppedToday(entries: Entries['entries']): number {
+  // The newest comes first.
+  const last = new Map([...entries].reverse().map(({ person, passed }) => [person?.id, passed]));
+  return [...last].filter(([id, passed]) => id && !passed).length;
 }
 
 interface PendingProps {

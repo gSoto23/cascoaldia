@@ -5,6 +5,7 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
+import { permitProblems } from '@casco/rules';
 import type {
   Approval,
   ContractorAccess,
@@ -33,7 +34,7 @@ import {
   contractorWorkers,
   payrollPeople,
 } from './schema.js';
-import { currentDocument, requirementStates, workerProblems } from './standing.js';
+import { currentDocument, requirementStates } from './standing.js';
 
 export const MAX_MEGABYTES = 10;
 const LINK_DAYS = 30;
@@ -75,14 +76,17 @@ export class ContractorsService {
   /** Who may come today, and what stops the rest. */
   permits(companyId: string): Promise<Permits> {
     return this.database.withCompany(companyId, async (tx) => ({
-      permits: (await this.read(tx)).flatMap(({ contractor, workers }) =>
-        workers.flatMap(({ personId, endsOn, areas, problems }) =>
-          personId && endsOn
+      permits: (await this.read(tx)).flatMap(({ contractor, states, onPayroll, workers }) =>
+        workers.flatMap(({ personId, startsOn, endsOn, areas, problems }) =>
+          personId && startsOn && endsOn
             ? [
                 {
                   personId,
                   contractor: { id: contractor.id, name: contractor.name },
+                  startsOn,
                   endsOn,
+                  papers: states.map(({ kind, expiresOn }) => ({ kind, expiresOn })),
+                  onPayroll: onPayroll.has(personId),
                   areas,
                   problems,
                 },
@@ -398,6 +402,7 @@ export class ContractorsService {
       return {
         contractor,
         states,
+        onPayroll,
         documents: own,
         workers: workers
           .filter((worker) => worker.contractorId === contractor.id)
@@ -413,7 +418,10 @@ export class ContractorsService {
             areas,
             problems:
               personId && startsOn && endsOn
-                ? workerProblems({ personId, startsOn, endsOn }, states, onPayroll, day)
+                ? permitProblems(
+                    { startsOn, endsOn, papers: states, onPayroll: onPayroll.has(personId) },
+                    day,
+                  )
                 : [],
           })),
       };

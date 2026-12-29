@@ -7,6 +7,7 @@ import { ContractorForm } from './ContractorForm.js';
 import { ContractorPage } from './ContractorPage.js';
 import { Contractors } from './Contractors.js';
 import { ChoosePerson, Deliver } from './Deliver.js';
+import { Entries } from './Entries.js';
 import { Today } from './Today.js';
 import { CourseForm } from './CourseForm.js';
 import { AttemptPage } from './PersonInduction.js';
@@ -14,6 +15,7 @@ import { ImportPeople } from './ImportPeople.js';
 import { People } from './People.js';
 import { PersonForm } from './PersonForm.js';
 import { PersonPage } from './PersonPage.js';
+import { ConnectPhone } from './Phones.js';
 import { Permit } from './Permit.js';
 import { SecondStepSettings } from './SecondStepSettings.js';
 import { EquipmentForm, PositionForm, Settings } from './Settings.js';
@@ -53,6 +55,7 @@ export function Manager({ me, onChange, onSignOut }: Props) {
         <Route path="/contratistas/:id" element={<ContractorPage />} />
         <Route path="/contratistas/:id/editar" element={<ContractorForm />} />
         <Route path="/contratistas/:id/personas/:workerId" element={<Permit />} />
+        <Route path="/ingresos" element={<Entries />} />
         <Route path="/entregar" element={<ChoosePerson />} />
         <Route path="/entregar/:id" element={<Deliver />} />
         <Route path="/ajustes" element={<Settings me={me} onSignOut={onSignOut} />} />
@@ -60,6 +63,7 @@ export function Manager({ me, onChange, onSignOut }: Props) {
           path="/ajustes/segundo-paso"
           element={<SecondStepSettings me={me} onChange={onChange} />}
         />
+        <Route path="/ajustes/porteria/nuevo" element={<ConnectPhone />} />
         <Route path="/ajustes/puestos/nuevo" element={<PositionForm />} />
         <Route path="/ajustes/puestos/:id" element={<PositionForm />} />
         <Route path="/ajustes/equipo/nuevo" element={<EquipmentForm />} />

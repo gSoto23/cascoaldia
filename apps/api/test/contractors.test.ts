@@ -18,7 +18,7 @@ import pg from 'pg';
 import sharp from 'sharp';
 import { afterAll, beforeAll, describe, expect, inject, test } from 'vitest';
 import { createApp } from '../src/app.js';
-import { requirementStates, workerProblems } from '../src/contractors/standing.js';
+import { requirementStates } from '../src/contractors/standing.js';
 import { createManager } from '../src/db/seed.js';
 import { addDays, today } from '../src/today.js';
 import { Browser, testEnv } from './browser.js';
@@ -154,17 +154,6 @@ describe('the rule', () => {
 
   test('what is not required does not stop anyone', () => {
     expect(requirementStates([], [document('ccss', '2020-01-01')], '2026-05-10')).toEqual([]);
-  });
-
-  test('a permit covers its first and last day', () => {
-    const permit = { personId: 'p', startsOn: '2026-05-10', endsOn: '2026-05-12' };
-    const on = (day: string) => workerProblems(permit, [], new Set(), day);
-    expect(['2026-05-09', '2026-05-10', '2026-05-12', '2026-05-13'].map(on)).toEqual([
-      ['not_started'],
-      [],
-      [],
-      ['ended'],
-    ]);
   });
 });
 

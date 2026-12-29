@@ -471,3 +471,21 @@ Sin dependencias nuevas.
 | Celular del encargado | Abre un enlace de esa persona y al pasar vuelve a su expediente | El mismo recorrido, sin otra pantalla |
 | Error en un examen | Se anula con motivo y el original queda | Igual que las entregas firmadas |
 | Corregir sus datos | La persona ve su nombre y su puesto, y avisa al encargado si hay un error | Nadie cambia su expediente sin revisión |
+
+### Fase 5
+
+| Tema | Decisión | Por qué |
+| --- | --- | --- |
+| Regla de ingreso | Un solo código en `packages/rules`, sin dependencias. Lo usan la portería, la pantalla Hoy y el servidor, y las mismas 380 combinaciones se prueban en el servidor y en el navegador | El celular decide sin internet y no puede decir otra cosa que el sistema |
+| Puesto sin equipo elegido | No pasa, y la pantalla dice la razón | Un puesto sin configurar no debe abrir la puerta |
+| Conectar un celular | El encargado crea un código QR de 15 minutos que sirve una vez. El celular lo cambia por una clave propia, y el servidor guarda solo su huella | El guarda no necesita cuenta, y una foto del código no sirve después |
+| PIN | De 4 números, lo elige el guarda y no sale del celular. Se pide al abrir y tras media hora sin uso; cinco errores obligan a esperar un minuto | Es un bloqueo de pantalla: no cifra los datos. Contra un celular perdido protegen la lista mínima y la desconexión |
+| Lista | Nombre, puesto o empresa, foto pequeña, fechas y la huella del carné. Sin número de empleado ni código | Con el celular no se puede fabricar un carné |
+| Fechas en vez de una respuesta | El celular recibe los vencimientos y decide con la fecha del momento | Lo que vence a medianoche deja de pasar aunque no haya señal |
+| Lista de más de 24 horas | Nadie pasa solo: el guarda llama al encargado y anota la respuesta | La planta sigue trabajando, y queda dicho quién decidió |
+| Ingresos | Se guardan en el celular antes de mostrarse, con un número único. Se borran del celular cuando el servidor los confirma, y el servidor ignora los repetidos | Una respuesta perdida no pierde ni duplica nada |
+| Celular desconectado | Borra todo en su próxima conexión, incluso lo que no había enviado | Es lo seguro si se perdió. La pantalla lo advierte antes |
+| Avisos | Un correo por persona por día cuando no pasa, o uno por empresa si la detiene un documento | Un aviso que se repite se deja de leer |
+| Avisos en el celular y de vencimientos | Quedan para el primer despliegue | Necesitan HTTPS y un correo real para comprobarse |
+| Lector de códigos | `qr` 0.7.2, sin dependencias. En 144 imágenes inventadas leyó 136 en 91 ms; `jsqr` leyó 133 en 769 ms | Lee más, gasta menos batería y tiene mantenimiento |
+| Abrir sin internet | Un service worker propio de pocas líneas, solo para `/porteria`, y nunca guarda respuestas del servidor | No hace falta otra dependencia, y las demás pantallas no quedan con versiones viejas |

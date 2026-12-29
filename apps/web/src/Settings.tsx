@@ -11,6 +11,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { auth } from './access.js';
 import { explainError, send, useData } from './api.js';
 import { field, Form } from './Form.js';
+import { Phones } from './Phones.js';
 import { Back, Shell, Waiting } from './Shell.js';
 import { Icon, Sign } from './signs.js';
 
@@ -23,6 +24,7 @@ export function Settings({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
       <div className="sections">
         {catalog ? <CatalogLists catalog={catalog} /> : <Waiting error={error} onRetry={reload} />}
         <Courses />
+        <Phones />
         <Account me={me} onSignOut={onSignOut} />
       </div>
     </Shell>
