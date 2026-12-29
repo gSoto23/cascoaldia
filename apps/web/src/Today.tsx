@@ -14,6 +14,7 @@ import {
 import { type ReactNode, useState } from 'react';
 import { Link } from 'react-router';
 import { useData } from './api.js';
+import { hasPendingCourse, stoppingCourses } from './courses.js';
 import { expiresSoon } from './expiration.js';
 import { type State, states, useFilters } from './filters.js';
 import { PeopleList } from './PeopleList.js';
@@ -83,7 +84,10 @@ export function Today() {
           </Link>
           <Pending
             people={people.filter(
-              (person) => waiting.includes(person) || expiresSoon(person, today),
+              (person) =>
+                waiting.includes(person) ||
+                expiresSoon(person, today) ||
+                hasPendingCourse(person, today),
             )}
             today={today}
             catalog={catalog}
@@ -184,6 +188,11 @@ function Pending({ people, today, catalog, permits, others }: PendingProps) {
         <h2>Por hacer</h2>
         <div>
           {task('induction', 'stop', 'Sin inducción')}
+          {task(
+            'course',
+            people.some((person) => stoppingCourses(person, today).length > 0) ? 'stop' : 'do',
+            'Cursos por hacer',
+          )}
           {task('missing', 'stop', 'Falta equipo')}
           {task('soon', 'warn', 'Por vencer')}
           {others}

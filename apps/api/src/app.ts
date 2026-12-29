@@ -24,6 +24,7 @@ import { GateService } from './gate/gate.service.js';
 import { NoticesService } from './gate/notices.service.js';
 import { PhonesService } from './gate/phones.service.js';
 import { HealthController } from './health.controller.js';
+import { CoursesService } from './induction/courses.service.js';
 import { InductionController } from './induction/induction.controller.js';
 import { InductionService } from './induction/induction.service.js';
 import { WorkerGuard } from './induction/worker.guard.js';
@@ -76,6 +77,7 @@ class AppModule {
         AccessService,
         EquipmentService,
         InductionService,
+        CoursesService,
         PinsService,
         PeopleService,
         ContractorsService,

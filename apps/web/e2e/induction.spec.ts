@@ -28,6 +28,17 @@ async function takeCourse(page: Page, answers: string[]) {
   }
 }
 
+/** One lesson and one question. */
+async function writeCourse(page: Page) {
+  await page.getByLabel('Título').fill('Antes de empezar');
+  await page.getByLabel('Explicación').fill('Revisá el equipo.');
+  await page.getByRole('button', { name: /Pregunta sin texto/ }).click();
+  await page.getByLabel('Pregunta', { exact: true }).fill('¿Cómo se maneja?');
+  await page.getByLabel('Opción 1', { exact: true }).fill('Despacio');
+  await page.getByLabel('Opción 2', { exact: true }).fill('Rápido');
+  await page.getByRole('button', { name: 'Publicar' }).click();
+}
+
 async function createPin(page: Page, pin: string) {
   await page.getByLabel('PIN nuevo').fill(pin);
   await page.getByLabel('Repetilo').fill(pin);
@@ -125,6 +136,9 @@ test('una persona no pasa, hace su inducción sola en su celular, recibe su equi
     await phone.getByLabel('Nombre del contacto').fill('Rosa Mora, mamá');
     await phone.getByLabel('Teléfono del contacto').fill('0000-0001');
     await phone.getByRole('button', { name: 'Guardar' }).click();
+    await expect(heading(phone, 'Agregá tu foto')).toBeVisible();
+    await expectNoOverflow(phone);
+    await phone.getByRole('button', { name: 'Ahora no' }).click();
     await expect(heading(phone, 'Ana Inventada')).toBeVisible();
     await expect(phone.getByRole('img', { name: 'Código QR del carné' })).toBeVisible();
     await expectNoOverflow(phone);
@@ -142,6 +156,9 @@ test('una persona no pasa, hace su inducción sola en su celular, recibe su equi
   });
 
   await test.step('manda su foto, y la ve cuando la encargada la aprueba', async () => {
+    await expect(phone.getByLabel('Agregar mi foto')).toBeHidden();
+    await phone.getByRole('button', { name: 'Actualizar mis datos' }).click();
+    await expectNoOverflow(phone);
     await phone.getByLabel('Agregar mi foto').setInputFiles('apps/web/public/icon-512.png');
     await expect(phone.getByText('Falta que la persona encargada la apruebe')).toBeVisible();
     await page.reload();
@@ -234,7 +251,7 @@ test('una persona no pasa, hace su inducción sola en su celular, recibe su equi
   });
 
   await test.step('también se puede hacer en el celular de la encargada', async () => {
-    await page.getByRole('button', { name: 'Hacerla ahora en este celular' }).click();
+    await page.getByRole('button', { name: 'Hacer lo pendiente en este celular' }).click();
     await createPin(page, '1470');
     await page.getByRole('button', { name: 'Hacer la inducción' }).click();
     await takeCourse(page, ['Para los golpes', 'Voy al punto de reunión']);
@@ -244,6 +261,63 @@ test('una persona no pasa, hace su inducción sola en su celular, recibe su equi
     // The new PIN closed the phone that used the previous one.
     await phone.reload();
     await expect(phone.getByText('Entrá otra vez con tu cédula y tu PIN.')).toBeVisible();
+  });
+
+  await test.step('un curso del puesto la detiene, y lo hace en su celular', async () => {
+    const expediente = page.url();
+    await page.goto('/ajustes/induccion');
+    await page.getByRole('link', { name: 'Agregar' }).click();
+    await page.getByLabel('Nombre del curso').fill('Montacargas');
+    await page.getByLabel('Obligatorio para entrar').check();
+    await page.getByRole('checkbox', { name: 'Bodega' }).check();
+    await expectNoOverflow(page);
+    await page.getByRole('button', { name: 'Seguir con las lecciones' }).click();
+    await writeCourse(page);
+    await expectNoOverflow(page);
+    await expect(page.getByText('Obligatorio para entrar. Lecciones: 1.')).toBeVisible();
+
+    await page.goto('/hoy');
+    await expect(heading(page, '0 de 1 personas están al día')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Cursos por hacer' })).toBeVisible();
+    await expectNoOverflow(page);
+    await page.goto(expediente);
+    await expect(heading(page, 'Le falta: montacargas')).toBeVisible();
+    await expectNoOverflow(page);
+
+    await phone.getByLabel('Cédula').fill('1-9999-0001');
+    await phone.getByLabel('PIN').fill('1470');
+    await phone.getByRole('button', { name: 'Entrar' }).click();
+    await phone.getByRole('button', { name: 'Hacer el curso: Montacargas' }).click();
+    await phone.getByRole('button', { name: 'Ir al examen' }).click();
+    await phone.getByText('Despacio', { exact: true }).click();
+    await phone.getByRole('button', { name: 'Entregar el examen' }).click();
+    await expect(phone.getByText('Montacargas vale hasta el')).toBeVisible();
+    await phone.getByRole('button', { name: 'Volver a mi perfil' }).click();
+    await expect(phone.getByRole('button', { name: 'Hacer el curso' })).toBeHidden();
+    await expectNoOverflow(phone);
+    await page.reload();
+    await expect(heading(page, 'Al día')).toBeVisible();
+  });
+
+  await test.step('otro curso, asignado solo a ella, queda pendiente sin detenerla', async () => {
+    const expediente = page.url();
+    await page.goto('/ajustes/cursos/nuevo');
+    await page.getByLabel('Nombre del curso').fill('Primeros auxilios');
+    await page.getByRole('button', { name: 'Seguir con las lecciones' }).click();
+    await writeCourse(page);
+    await expect(page.getByText('No detiene el ingreso. Lecciones: 1.')).toBeVisible();
+    await page.goto(expediente);
+    await page.getByLabel('Asignarle otro curso').selectOption({ label: 'Primeros auxilios' });
+    await expect(page.getByRole('button', { name: 'Quitar: Primeros auxilios' })).toBeVisible();
+    await expect(heading(page, 'Al día')).toBeVisible();
+    await expectNoOverflow(page);
+    await phone.reload();
+    await expect(phone.getByRole('button', { name: /Primeros auxilios/ })).toBeVisible();
+    await page.goto('/hoy');
+    await expect(heading(page, '1 de 1 personas están al día')).toBeVisible();
+    // In words on a phone, and counted on a computer.
+    const pending = page.getByText(/^(Por hacer: primeros auxilios|1 curso por hacer)$/);
+    await expect(pending.filter({ visible: true })).toBeVisible();
   });
 
   await outside.close();

@@ -514,6 +514,11 @@ Sin dependencias nuevas.
 | Tema | Decisión | Por qué |
 | --- | --- | --- |
 | Entrada | Cédula y un PIN de 4 números, que la persona crea la primera vez con el enlace que le da el encargado. Después su celular lo recuerda | La cédula sola es fácil de conseguir: otro podría mostrar el carné o hacer el curso |
+| Foto y contacto de emergencia | Se piden la primera vez. La foto se puede dejar para después, y todo se cambia en “Actualizar mis datos” | El perfil diario queda solo con carné, cursos y equipo |
+| Otros cursos | Aparte de la inducción. Se asignan por puesto, desde el curso o desde el puesto, y también a una sola persona | El puesto ya decide el equipo, y siempre hay excepciones |
+| Curso obligatorio | Lo marca el encargado en cada curso. Sin él no se pasa en la portería; si no es obligatorio, solo queda pendiente. La inducción siempre es obligatoria | No todo curso debe dejar a alguien afuera |
+| Curso sin publicar | No se le pide a nadie | Nadie debe quedar afuera por algo que no puede hacer |
+| Quitar un curso | Deja de pedirse, y sus exámenes quedan en el historial | Los exámenes son constancia |
 | Permiso | La persona acepta los términos y condiciones, y queda guardada la versión y la fecha. El texto lo aprueba el abogado | Gerardo confirmó que ya tiene la autorización legal |
 | Enlace | Sirve una vez, para crear el PIN. Uno nuevo cambia el PIN y saca a los celulares que tenía | Quien encuentre un enlace viejo no puede entrar |
 | Clave del PIN | El PIN se guarda mezclado con `AUTH_SECRET`. Si esa clave cambia, cada persona crea su PIN de nuevo | Con solo la base robada no se pueden adivinar |

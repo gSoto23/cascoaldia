@@ -1,6 +1,7 @@
 import type { Catalog, Permits, Person } from '@radarepp/schema';
 import type { CSSProperties } from 'react';
 import { Link } from 'react-router';
+import { CourseSign, isPending, stoppingCourses, worstCourse } from './courses.js';
 import { daysUntil } from './dates.js';
 import { ExpirationSign, expiration, isMissing, overall, withNames } from './expiration.js';
 import { Photo } from './Photo.js';
@@ -19,10 +20,11 @@ interface ListProps {
 /** One line for each person. A computer also shows a column for each equipment. */
 export function PeopleList({ people, today, catalog, permits, pending }: ListProps) {
   const needed = new Set(people.flatMap((person) => person.equipment.map((item) => item.id)));
+  const withCourses = people.some((person) => person.courses.length > 0);
   const columns = catalog.equipment.filter((item) => needed.has(item.id));
   return (
     <div className={`table ${pending ? 'pending' : ''}`}>
-      <ul style={{ '--columns': columns.length + 1 } as CSSProperties}>
+      <ul style={{ '--columns': columns.length + (withCourses ? 2 : 1) } as CSSProperties}>
         {people.length > 0 && (
           <li className="line heads" aria-hidden="true">
             <span />
@@ -30,6 +32,12 @@ export function PeopleList({ people, today, catalog, permits, pending }: ListPro
               <Icon name="document" />
               Inducción
             </small>
+            {withCourses && (
+              <small>
+                <Icon name="document" />
+                Cursos
+              </small>
+            )}
             {columns.map((item) => (
               <small key={item.id}>
                 <Icon name={item.picture} />
@@ -42,6 +50,7 @@ export function PeopleList({ people, today, catalog, permits, pending }: ListPro
         )}
         {people.map((person) => {
           const own = permits.filter((permit) => permit.personId === person.id);
+          const course = worstCourse(person, today);
           return (
             <li className="line" key={person.id}>
               <span className="row grow">
@@ -65,6 +74,15 @@ export function PeopleList({ people, today, catalog, permits, pending }: ListPro
                   missing="Sin hacer"
                 />
               </span>
+              {withCourses && (
+                <span className="cell">
+                  {course ? (
+                    <CourseSign course={course} today={today} size={30} named />
+                  ) : (
+                    <i aria-hidden="true">–</i>
+                  )}
+                </span>
+              )}
               {columns.map((column) => {
                 const item = person.equipment.find((one) => one.id === column.id);
                 return (
@@ -107,12 +125,16 @@ function Solve({ person, today, permits }: SignProps) {
       ? link(`/contratistas/${permit.contractor.id}`, 'Ver empresa', permit.contractor.name)
       : link('/contratistas', 'Autorizar', person.name);
   }
-  if (overall(person, today) === 'unknown' && !needsInduction(person, today)) {
+  const learning = needsInduction(person, today)
+    ? 'Inducción'
+    : stoppingCourses(person, today).length > 0 && 'Curso';
+  if (overall(person, today) === 'unknown' && !learning) {
     return link(`/ajustes/puestos/${person.position.id}`, 'Elegir', person.position.name);
   }
   const state = overall(person, today);
-  if (state !== 'missing' && (state !== 'soon' || needsInduction(person, today))) {
-    return link(`/personal/${person.id}`, 'Inducción', person.name);
+  if (state !== 'missing' && (state !== 'soon' || learning)) {
+    const soon = expiration(person.inductionExpiresOn, today) === 'soon' ? 'Inducción' : 'Curso';
+    return link(`/personal/${person.id}`, learning || soon, person.name);
   }
   return person.kind === 'contractor'
     ? link(`/personal/${person.id}/revisar`, 'Revisar', person.name)
@@ -136,6 +158,10 @@ function OverallSign({ person, today, permits }: SignProps) {
   if (state !== 'missing' && needsInduction(person, today)) {
     return <Sign tone="stop" show="cross" size={36} label="Le falta la inducción" />;
   }
+  const [course] = stoppingCourses(person, today);
+  if (state !== 'missing' && course) {
+    return <Sign tone="stop" show="cross" size={36} label={`Le falta el curso ${course.name}`} />;
+  }
   switch (state) {
     case 'unknown':
       return (
@@ -155,7 +181,12 @@ function OverallSign({ person, today, permits }: SignProps) {
 /** The columns of a computer already say what is missing. A phone needs the words. */
 function Summary({ person, today, permits, catalog }: SignProps & { catalog: Catalog }) {
   const items = withNames(person, catalog);
-  const all = [{ id: '', name: 'Inducción', expiresOn: person.inductionExpiresOn }, ...items];
+  const pending = person.courses.filter((one) => !one.required && isPending(one, today));
+  const all = [
+    { id: '', name: 'Inducción', expiresOn: person.inductionExpiresOn },
+    ...person.courses.filter((one) => !pending.includes(one)),
+    ...items,
+  ];
   const missing = all.filter((item) => isMissing(item, today));
   const stopped = stoppedBy(person, permits);
   if (stopped) return <b className="summary bad">{stopped}</b>;
@@ -172,6 +203,18 @@ function Summary({ person, today, permits, catalog }: SignProps & { catalog: Cat
   }
   if (items.length === 0) return <b className="summary">Puesto sin equipo</b>;
   const soon = all.filter((item) => expiration(item.expiresOn, today) === 'soon');
+  if (soon.length === 0 && pending.length > 0) {
+    return (
+      <b className="summary">
+        <span className="phone-only">
+          Por hacer: {pending.map((one) => one.name.toLowerCase()).join(', ')}
+        </span>
+        <span className="computer-only">
+          {pending.length === 1 ? '1 curso' : `${pending.length} cursos`} por hacer
+        </span>
+      </b>
+    );
+  }
   if (soon.length === 0) return <b className="summary good">Al día</b>;
   const left = soon.map((item) => ({ ...item, days: daysUntil(item.expiresOn ?? today, today) }));
   return (

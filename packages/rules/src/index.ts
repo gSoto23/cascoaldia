@@ -16,6 +16,8 @@ export const REASONS = [
   'no_permit',
   'induction_missing',
   'induction_expired',
+  'course_missing',
+  'course_expired',
   'no_equipment_chosen',
   'equipment_missing',
   'equipment_expired',
@@ -23,7 +25,7 @@ export const REASONS = [
 
 export interface Reason {
   code: (typeof REASONS)[number];
-  /** Of the equipment. */
+  /** Of the course or the equipment. */
   name?: string | undefined;
 }
 
@@ -37,6 +39,11 @@ export interface Permit {
 
 export interface Subject {
   inductionExpiresOn: string | null;
+  /**
+   * Only the ones needed to enter. A phone may still have a list from before there were courses,
+   * and that one brings none.
+   */
+  courses?: { name: string; expiresOn: string | null }[] | undefined;
   /** What the position needs. */
   equipment: { name: string; expiresOn: string | null }[];
   /** Null for the plant's own people, who need none. */
@@ -80,10 +87,17 @@ function contractorReasons(permits: Permit[], day: string): Reason[] {
   return best ? best.map((code) => ({ code })) : [{ code: 'no_permit' }];
 }
 
-export function decide({ permits, inductionExpiresOn, equipment }: Subject, day: string): Decision {
+export function decide(
+  { permits, inductionExpiresOn, courses = [], equipment }: Subject,
+  day: string,
+): Decision {
   const reasons: Reason[] = permits ? contractorReasons(permits, day) : [];
   const induction = stateOn(inductionExpiresOn, day);
   if (induction !== 'valid') reasons.push({ code: `induction_${induction}` });
+  for (const { name, expiresOn } of courses) {
+    const state = stateOn(expiresOn, day);
+    if (state !== 'valid') reasons.push({ code: `course_${state}`, name });
+  }
   if (equipment.length === 0) reasons.push({ code: 'no_equipment_chosen' });
   for (const { name, expiresOn } of equipment) {
     const state = stateOn(expiresOn, day);

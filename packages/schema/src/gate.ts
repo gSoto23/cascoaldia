@@ -46,6 +46,8 @@ export const gateListSchema = z.object({
       detail: z.string(),
       photoId: z.uuid().nullable(),
       inductionExpiresOn: daySchema.nullable(),
+      /** Only the ones needed to enter. */
+      courses: z.array(z.object({ name: z.string(), expiresOn: daySchema.nullable() })),
       equipment: z.array(z.object({ name: z.string(), expiresOn: daySchema.nullable() })),
       permits: z.array(permitSchema).nullable(),
     }),
@@ -66,7 +68,7 @@ export const entryInputSchema = z.object({
   id: z.uuid(),
   personId: z.uuid().nullable(),
   passed: z.boolean(),
-  reasons: z.array(entryReasonSchema).max(60),
+  reasons: z.array(entryReasonSchema).max(200),
   scannedAt: z.iso.datetime(),
   /** Of the list that decided. */
   listMadeAt: z.iso.datetime(),

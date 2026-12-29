@@ -1,6 +1,7 @@
 import type { Catalog, Permits, Person } from '@radarepp/schema';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
+import { hasPendingCourse } from './courses.js';
 import { expiresSoon, isMissing, overall } from './expiration.js';
 import { idNumberText } from './IdNumber.js';
 import { contractorsOf } from './PeopleList.js';
@@ -11,6 +12,7 @@ import { needsInduction } from './standing.js';
 export const states = {
   missing: (person: Person, today: string) => overall(person, today) === 'missing',
   induction: needsInduction,
+  course: hasPendingCourse,
   soon: expiresSoon,
   unknown: (person: Person, today: string) => overall(person, today) === 'unknown',
   contractor: (person: Person) => person.kind === 'contractor',

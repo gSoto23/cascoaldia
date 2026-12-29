@@ -95,6 +95,22 @@ const rows: Record<string, (company: string) => Record<string, unknown>> = {
     document_id: sameId(company),
     person_id: sameId(company),
   }),
+  courses: (company) => ({
+    company_id: company,
+    id: sameId(company),
+    name: 'Montacargas',
+    required: true,
+  }),
+  position_courses: (company) => ({
+    company_id: company,
+    position_id: sameId(company),
+    course_id: sameId(company),
+  }),
+  person_courses: (company) => ({
+    company_id: company,
+    person_id: sameId(company),
+    course_id: sameId(company),
+  }),
   course_versions: (company) => ({
     company_id: company,
     id: sameId(company),
@@ -317,6 +333,10 @@ test('a row cannot point to something of another company', async () => {
     ['order_people', 'order_id'],
     ['order_people', 'equipment_id'],
     ['order_people', 'person_id'],
+    ['position_courses', 'position_id'],
+    ['position_courses', 'course_id'],
+    ['person_courses', 'person_id'],
+    ['person_courses', 'course_id'],
     ['replacements', 'equipment_id'],
     ['replacements', 'person_id'],
   ] as const) {
@@ -376,7 +396,7 @@ test('what was reviewed, authorized or connected cannot be deleted', async () =>
   for (const table of ['contractor_documents', 'contractor_workers']) {
     expect((await asCompanyA(() => app.query(`delete from ${table}`))).rowCount).toBe(0);
   }
-  for (const table of ['contractors', 'payroll_people', 'gate_phones']) {
+  for (const table of ['contractors', 'payroll_people', 'gate_phones', 'courses']) {
     await expect(asCompanyA(() => app.query(`delete from ${table}`))).rejects.toMatchObject({
       code: '42501',
     });
@@ -393,6 +413,18 @@ test('an order can only be cancelled', async () => {
   }
   const cancelled = await asCompanyA(() => app.query('update orders set cancelled_at = now()'));
   expect(cancelled.rowCount).toBe(1);
+});
+
+test('a version is of one course, and of the same company', async () => {
+  const version = { ...rows.course_versions?.(A), id: randomUUID(), number: 9 };
+  for (const [change, code] of [
+    [{ course_id: A }, '23514'],
+    [{ audience: null }, '23514'],
+    [{ audience: null, course_id: B }, '23503'],
+  ] as const) {
+    const attempt = asCompanyA(() => insert(app, 'course_versions', { ...version, ...change }));
+    await expect(attempt).rejects.toMatchObject({ code });
+  }
 });
 
 test('what a worker asked to replace can only be refused', async () => {

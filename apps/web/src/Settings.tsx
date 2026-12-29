@@ -1,16 +1,17 @@
 import {
   type Catalog,
   catalogSchema,
-  type Courses,
   coursesSchema,
+  createdSchema,
   phonesSchema,
   type Picture,
   pictureSchema,
 } from '@radarepp/schema';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { AccountSection, useAccount, Who } from './Account.js';
 import { explainError, send, useData } from './api.js';
+import { CourseList } from './CourseSettings.js';
 import { QrCode } from './Badge.js';
 import { field, Form } from './Form.js';
 import { Phones } from './Phones.js';
@@ -21,7 +22,7 @@ import { Icon, Sign } from './signs.js';
 const topics = [
   { key: 'puestos', name: 'Puestos', icon: 'person' },
   { key: 'equipo', name: 'Equipo de protección', icon: 'helmet' },
-  { key: 'induccion', name: 'Inducción', icon: 'document' },
+  { key: 'induccion', name: 'Inducción y cursos', icon: 'document' },
   { key: 'perfil', name: 'Perfil de los trabajadores', icon: 'person' },
   { key: 'porteria', name: 'Celulares de portería', icon: 'barrier' },
   { key: 'cuenta', name: 'Tu cuenta', icon: 'lock' },
@@ -44,7 +45,7 @@ export function Settings() {
     induccion:
       courses.data &&
       (courses.data.courses.some((one) => one.audience === 'plant') ? (
-        'Lista para hacerla'
+        `Inducción lista. Otros cursos: ${courses.data.extra.length}`
       ) : (
         <span className="bad">Sin crear</span>
       )),
@@ -67,7 +68,7 @@ export function Settings() {
       ),
     induccion: () =>
       courses.data ? (
-        <InductionCourses courses={courses.data.courses} />
+        <CourseList {...courses.data} />
       ) : (
         <Waiting error={courses.error} onRetry={courses.reload} />
       ),
@@ -178,7 +179,7 @@ function Positions({ catalog }: { catalog: Catalog }) {
           Agregar
         </Link>
       </div>
-      <p className="muted">El puesto de cada persona decide qué equipo se le pide.</p>
+      <p className="muted">El puesto de cada persona decide qué equipo y qué cursos se le piden.</p>
       {catalog.equipment.length === 0 && (
         <Link className="pill gray" to="/ajustes/equipo">
           Primero agregá el equipo
@@ -245,44 +246,8 @@ function Equipment({ catalog }: { catalog: Catalog }) {
   );
 }
 
-function InductionCourses({ courses }: Courses) {
-  const describe = (audience: 'plant' | 'contractor') => {
-    const course = courses.find((one) => one.audience === audience);
-    if (!course) return undefined;
-    const { lessons, questions, validDays } = course.content;
-    return `Lecciones: ${lessons.length}. Preguntas: ${questions.length}. Vale ${validDays} días.`;
-  };
-  const plant = describe('plant');
-  return (
-    <section>
-      <h2>Inducción</h2>
-      <p className="muted">Lo que cada persona lee y responde en su celular antes de entrar.</p>
-      <ul className="list">
-        <li>
-          <Link className="line" to="/ajustes/induccion/planta">
-            <span className="grow">
-              <b>De la planta</b>
-              {plant ? <small>{plant}</small> : <small className="bad">Sin crear</small>}
-            </span>
-            <Next />
-          </Link>
-        </li>
-        <li>
-          <Link className="line" to="/ajustes/induccion/contratistas">
-            <span className="grow">
-              <b>De contratistas</b>
-              <small>{describe('contractor') ?? 'Hacen la misma de la planta'}</small>
-            </span>
-            <Next />
-          </Link>
-        </li>
-      </ul>
-    </section>
-  );
-}
-
 /** Says that the line opens something. */
-const Next = () => (
+export const Next = () => (
   <span className="next">
     <Icon name="back" size={20} />
   </span>
@@ -306,12 +271,35 @@ function useEditing(back: string) {
 }
 
 export function PositionForm() {
-  const { data: catalog, error, reload, id, save } = useEditing('/ajustes/puestos');
-  if (!catalog) {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const { data: catalog, error, reload } = useData(catalogSchema, '/catalog');
+  const { data: courses, error: coursesError } = useData(coursesSchema, '/courses');
+  /** Once created, trying again changes it instead of adding another. */
+  const saved = useRef(id);
+
+  async function save(data: FormData) {
+    const input = { name: field(data, 'name'), equipmentIds: data.getAll('equipment') };
+    try {
+      if (saved.current) await send(`/positions/${saved.current}`, input, 'PUT');
+      else {
+        const response = await send('/positions', input);
+        saved.current = createdSchema.parse(await response.json()).id;
+      }
+      const courseIds = data.getAll('course');
+      await send(`/positions/${saved.current}/courses`, { courseIds }, 'PUT');
+      await navigate('/ajustes/puestos');
+      return undefined;
+    } catch (problem) {
+      return explainError(problem);
+    }
+  }
+
+  if (!catalog || !courses) {
     return (
       <Shell>
         <Back to="/ajustes/puestos" />
-        <Waiting error={error} onRetry={reload} />
+        <Waiting error={error ?? coursesError} onRetry={reload} />
       </Shell>
     );
   }
@@ -320,14 +308,9 @@ export function PositionForm() {
     <FormPage
       back="/ajustes/puestos"
       title={id ? 'Editar el puesto' : 'Agregar un puesto'}
-      hint="Lo que marqués aquí se le pide a cada persona de este puesto para dejarla pasar."
+      hint="Lo que marqués aquí se le pide a cada persona de este puesto."
     >
-      <Form
-        action="Guardar"
-        onSubmit={(data) =>
-          save('/positions', { name: field(data, 'name'), equipmentIds: data.getAll('equipment') })
-        }
-      >
+      <Form action="Guardar" onSubmit={save}>
         <label>
           Nombre del puesto
           <input name="name" defaultValue={position?.name} maxLength={80} required />
@@ -352,6 +335,26 @@ export function PositionForm() {
             {catalog.equipment.length === 0 && <li>Todavía no hay equipo.</li>}
           </ul>
         </fieldset>
+        {courses.extra.length > 0 && (
+          <fieldset className="choices">
+            <legend>¿Qué cursos necesita, además de la inducción?</legend>
+            <ul>
+              {courses.extra.map((course) => (
+                <li key={course.id}>
+                  <label>
+                    <b>{course.name}</b>
+                    <input
+                      type="checkbox"
+                      name="course"
+                      value={course.id}
+                      defaultChecked={id !== undefined && course.positionIds.includes(id)}
+                    />
+                  </label>
+                </li>
+              ))}
+            </ul>
+          </fieldset>
+        )}
       </Form>
     </FormPage>
   );

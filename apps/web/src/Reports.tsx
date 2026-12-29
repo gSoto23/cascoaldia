@@ -17,7 +17,7 @@ import { Icon } from './signs.js';
 const kinds: Record<ReportKind, string> = {
   entries: 'Ingresos',
   deliveries: 'Entregas firmadas',
-  inductions: 'Inducciones',
+  inductions: 'Inducciones y cursos',
 };
 
 /** The history of someone, of a contractor, or of everyone between two days. */

@@ -4,12 +4,12 @@ import {
   type Profile as Data,
   profileSchema,
   TERMS_VERSION,
-  writtenPhone,
 } from '@radarepp/schema';
 import { type ChangeEvent, type ReactNode, useEffect, useState } from 'react';
 import { ApiError, explainError, send, useData } from './api.js';
 import { QrCode } from './Badge.js';
 import { Course } from './Course.js';
+import { CourseSign, CourseText } from './courses.js';
 import { Entry } from './Entry.js';
 import { expiration, ExpirationSign, ExpirationText } from './expiration.js';
 import { EmergencyInputs, emergencyOf } from './EmergencyInputs.js';
@@ -228,8 +228,13 @@ function Failed({ error, onRetry }: { error: string; onRetry: () => Promise<void
 
 function Own({ onSignOut }: { onSignOut: (why: string) => void }) {
   const { data, error, status, reload } = useData(profileSchema, '/profile');
-  const [taking, setTaking] = useState(false);
-  const [changing, setChanging] = useState(false);
+  const [taking, setTaking] = useState<string>();
+  const [updating, setUpdating] = useState(false);
+  /** The photo is offered only the first time. After that, it is changed with the other data. */
+  const [first, setFirst] = useState(false);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [updating]);
   const ended = status === 401;
   useEffect(() => {
     if (ended) onSignOut('Entrá otra vez con tu cédula y tu PIN.');
@@ -248,6 +253,7 @@ function Own({ onSignOut }: { onSignOut: (why: string) => void }) {
           onSubmit={async () => {
             try {
               await send('/profile/terms', { version: TERMS_VERSION });
+              setFirst(true);
               await reload();
               return undefined;
             } catch (problem) {
@@ -270,7 +276,7 @@ function Own({ onSignOut }: { onSignOut: (why: string) => void }) {
     try {
       await send('/profile/emergency', emergency, 'PUT');
       await reload();
-      setChanging(false);
+      setUpdating(false);
       return undefined;
     } catch (problem) {
       return explainError(problem);
@@ -289,13 +295,52 @@ function Own({ onSignOut }: { onSignOut: (why: string) => void }) {
     );
   }
 
-  const { today, course, expiresOn } = own;
-  if (taking && course) {
+  if (first && own.photo === 'none') {
+    return (
+      <Page title="Agregá tu foto" text="Sale en tu carné, para que el guarda te reconozca.">
+        <PhotoSection photo={own.photo} onChange={reload} />
+        <button
+          className="link"
+          onClick={() => {
+            setFirst(false);
+          }}
+        >
+          Ahora no
+        </button>
+      </Page>
+    );
+  }
+  if (updating) {
+    return (
+      <Page title="Actualizar mis datos" text="Tu foto y a quién llamar en una emergencia.">
+        <PhotoSection photo={own.photo} onChange={reload} />
+        <section className="part stack">
+          <Form action="Guardar el contacto" onSubmit={saveEmergency}>
+            <EmergencyInputs emergency={own.emergency} required />
+          </Form>
+        </section>
+        <button
+          className="pill gray"
+          onClick={() => {
+            setUpdating(false);
+          }}
+        >
+          Volver a mi perfil
+        </button>
+      </Page>
+    );
+  }
+
+  const { today, course, courses, expiresOn } = own;
+  const wanted = courses.find((one) => one.id === taking);
+  const material = taking === 'induction' ? course : wanted?.material;
+  if (material) {
     return (
       <Course
-        course={course}
+        course={material}
+        name={wanted?.name ?? 'Tu inducción'}
         onClose={() => {
-          setTaking(false);
+          setTaking(undefined);
           void reload();
         }}
       />
@@ -337,7 +382,7 @@ function Own({ onSignOut }: { onSignOut: (why: string) => void }) {
             <button
               className="pill main"
               onClick={() => {
-                setTaking(true);
+                setTaking('induction');
               }}
             >
               Hacer la inducción
@@ -345,33 +390,46 @@ function Own({ onSignOut }: { onSignOut: (why: string) => void }) {
           ) : (
             <p>{plant} todavía no la ha publicado. Avisale a la persona encargada.</p>
           ))}
+        {courses.map((one) => (
+          <div className="stack" key={one.id}>
+            <div className="row">
+              <CourseSign course={one} today={today} size={40} />
+              <span className="grow">
+                <b>{one.name}</b>
+                <CourseText course={one} today={today} />
+                {!one.required && <small>No lo necesitás para entrar</small>}
+              </span>
+            </div>
+            {expiration(one.expiresOn, today) !== 'good' && (
+              <button
+                className={`pill ${one.required ? 'main' : 'gray'}`}
+                aria-label={`Hacer el curso: ${one.name}`}
+                onClick={() => {
+                  setTaking(one.id);
+                }}
+              >
+                Hacer el curso
+              </button>
+            )}
+          </div>
+        ))}
       </section>
 
       <OwnEquipment equipment={own.equipment} today={today} onChange={reload} />
 
-      <PhotoSection photo={own.photo} onChange={reload} />
-
       <section className="part stack">
-        {changing ? (
-          <Form action="Guardar" onSubmit={saveEmergency}>
-            <EmergencyInputs emergency={own.emergency} required />
-          </Form>
-        ) : (
-          <>
-            <h2>Contacto de emergencia</h2>
-            <p>
-              {own.emergency.name}, {writtenPhone(own.emergency.phone)}
-            </p>
-            <button
-              className="link"
-              onClick={() => {
-                setChanging(true);
-              }}
-            >
-              Cambiarlo
-            </button>
-          </>
+        <h2>Tus datos</h2>
+        {own.photo === 'refused' && (
+          <p className="bad">La foto que mandaste no sirvió. Mandá otra.</p>
         )}
+        <button
+          className="pill gray"
+          onClick={() => {
+            setUpdating(true);
+          }}
+        >
+          Actualizar mis datos
+        </button>
       </section>
 
       <section className="part">

@@ -78,6 +78,17 @@ export const personSchema = z.object({
   equipment: z.array(z.object({ id: z.uuid(), expiresOn: daySchema.nullable() })),
   /** Without a date, the induction was never passed. */
   inductionExpiresOn: daySchema.nullable(),
+  /** Besides the induction. */
+  courses: z.array(
+    z.object({
+      id: z.uuid(),
+      name: z.string(),
+      required: z.boolean(),
+      /** Given to this person, and not only to their position. */
+      own: z.boolean(),
+      expiresOn: daySchema.nullable(),
+    }),
+  ),
 });
 export type Person = z.infer<typeof personSchema>;
 
@@ -88,7 +99,8 @@ export const personDetailSchema = z.object({
   today: daySchema,
   person: personSchema,
   deliveries: z.array(deliverySchema),
-  inductions: z.array(attemptSchema),
+  /** Of the induction and of the other courses. */
+  exams: z.array(attemptSchema),
   inductionLinkExpiresOn: daySchema.nullable(),
   /** Whether they already chose a PIN for their profile. */
   hasPin: z.boolean(),

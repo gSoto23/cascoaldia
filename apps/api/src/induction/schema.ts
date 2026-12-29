@@ -1,18 +1,79 @@
 import type { CourseContent } from '@radarepp/schema';
+import { sql } from 'drizzle-orm';
 import {
+  boolean,
+  check,
   date,
   foreignKey,
   index,
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   unique,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 import { companyId } from '../access/schema.js';
 import { createdAt, id, time } from '../db/columns.js';
+import { positions } from '../equipment/positions.js';
 import { people } from '../people/schema.js';
+
+/** What some people learn besides the induction. Removing one keeps its exams. */
+export const courses = pgTable(
+  'courses',
+  {
+    id: id(),
+    companyId: companyId(),
+    name: text().notNull(),
+    /** Without it nobody passes the gate. */
+    required: boolean().notNull(),
+    active: boolean().notNull().default(true),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique().on(t.companyId, t.id),
+    uniqueIndex('courses_name')
+      .on(t.companyId, t.name)
+      .where(sql`${t.active}`),
+  ],
+).enableRLS();
+
+const courseId = () => uuid('course_id').notNull();
+
+export const positionCourses = pgTable(
+  'position_courses',
+  { companyId: companyId(), positionId: uuid('position_id').notNull(), courseId: courseId() },
+  (t) => [
+    primaryKey({ columns: [t.positionId, t.courseId] }),
+    foreignKey({
+      columns: [t.companyId, t.positionId],
+      foreignColumns: [positions.companyId, positions.id],
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [t.companyId, t.courseId],
+      foreignColumns: [courses.companyId, courses.id],
+    }).onDelete('cascade'),
+  ],
+).enableRLS();
+
+/** Given to one person, whatever their position is. */
+export const personCourses = pgTable(
+  'person_courses',
+  { companyId: companyId(), personId: uuid('person_id').notNull(), courseId: courseId() },
+  (t) => [
+    primaryKey({ columns: [t.personId, t.courseId] }),
+    foreignKey({
+      columns: [t.companyId, t.personId],
+      foreignColumns: [people.companyId, people.id],
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [t.companyId, t.courseId],
+      foreignColumns: [courses.companyId, courses.id],
+    }).onDelete('cascade'),
+  ],
+).enableRLS();
 
 /** Every published version of a course, whole. The app can add them, never change or delete them. */
 export const courseVersions = pgTable(
@@ -20,13 +81,24 @@ export const courseVersions = pgTable(
   {
     id: id(),
     companyId: companyId(),
-    audience: text({ enum: ['plant', 'contractor'] }).notNull(),
+    /** Of an induction. The other courses have an id. */
+    audience: text({ enum: ['plant', 'contractor'] }),
+    courseId: uuid('course_id'),
     number: integer().notNull(),
     content: jsonb().$type<CourseContent>().notNull(),
     publishedBy: text('published_by').notNull(),
     createdAt: createdAt(),
   },
-  (t) => [unique().on(t.companyId, t.id), unique().on(t.companyId, t.audience, t.number)],
+  (t) => [
+    unique().on(t.companyId, t.id),
+    unique().on(t.companyId, t.audience, t.number),
+    unique().on(t.companyId, t.courseId, t.number),
+    check('course_versions_are_of_one_course', sql`num_nonnulls(${t.audience}, ${t.courseId}) = 1`),
+    foreignKey({
+      columns: [t.companyId, t.courseId],
+      foreignColumns: [courses.companyId, courses.id],
+    }).onDelete('cascade'),
+  ],
 ).enableRLS();
 
 /** What someone answered, passed or not. The app can add them, never change or delete them. */

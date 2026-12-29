@@ -30,7 +30,10 @@ export const expiresSoon = (person: Person, today: string) => {
   const state = overall(person, today);
   return (
     state === 'soon' ||
-    (state !== 'missing' && expiration(person.inductionExpiresOn, today) === 'soon')
+    (state !== 'missing' &&
+      [person.inductionExpiresOn, ...person.courses.map((course) => course.expiresOn)].some(
+        (day) => expiration(day, today) === 'soon',
+      ))
   );
 };
 

@@ -3,6 +3,7 @@ import {
   type Course,
   type CourseContent,
   courseContentSchema,
+  type CourseKey,
   coursesSchema,
   type Lesson,
   pictureSchema,
@@ -24,26 +25,70 @@ const blank: CourseContent = {
   validDays: 365,
 };
 
+/** The lessons and the exam of an induction. */
 export function CourseForm() {
   const { audience: name = '' } = useParams();
   const { data, error, reload } = useData(coursesSchema, '/courses');
-  if (!data) {
-    return (
-      <Shell>
-        <Back to="/ajustes/induccion" />
-        <Waiting error={error} onRetry={reload} />
-      </Shell>
-    );
-  }
-  const audience: Audience = name === 'contratistas' ? 'contractor' : 'plant';
+  if (!data) return <Loading error={error} onRetry={reload} />;
+  const contractor = name === 'contratistas';
   const find = (wanted: Audience) => data.courses.find((course) => course.audience === wanted);
-  return <Editor audience={audience} own={find(audience)} plant={find('plant')} />;
+  const own = find(contractor ? 'contractor' : 'plant');
+  return (
+    <Editor
+      course={contractor ? 'contractor' : 'plant'}
+      own={own}
+      start={(own ?? find('plant'))?.content}
+      title={contractor ? 'Inducción de contratistas' : 'Inducción de la planta'}
+      hint={
+        contractor && !own
+          ? 'Hoy los contratistas hacen la de la planta. Al publicar esta, tendrán la suya.'
+          : 'Al publicar, quien ya la pasó conserva su fecha. Los demás hacen la nueva.'
+      }
+    />
+  );
+}
+
+/** The same for one of the other courses. */
+export function ExtraCourseForm() {
+  const { id = '' } = useParams();
+  const { data, error, reload } = useData(coursesSchema, '/courses');
+  const course = data?.extra.find((one) => one.id === id);
+  if (!course) {
+    return <Loading error={error ?? (data && 'Ese curso ya no existe.')} onRetry={reload} />;
+  }
+  const { name, published } = course;
+  return (
+    <Editor
+      course={id}
+      own={published ?? undefined}
+      start={published?.content}
+      title={name}
+      hint={
+        published
+          ? 'Al publicar, quien ya lo pasó conserva su fecha. Los demás hacen el nuevo.'
+          : 'Al publicarlo, les sale en su perfil a quienes les toca.'
+      }
+    />
+  );
+}
+
+function Loading(props: { error: string | undefined; onRetry: () => Promise<void> }) {
+  return (
+    <Shell>
+      <Back to="/ajustes/induccion" />
+      <Waiting {...props} />
+    </Shell>
+  );
 }
 
 interface EditorProps {
-  audience: Audience;
-  own: Course | undefined;
-  plant: Course | undefined;
+  course: CourseKey;
+  /** What is published now. */
+  own: Pick<Course, 'number'> | undefined;
+  /** What to start writing from. */
+  start: CourseContent | undefined;
+  title: string;
+  hint: string;
 }
 
 /** The lesson or the question that is open. The others show only their title. */
@@ -52,11 +97,11 @@ interface Place {
   index: number;
 }
 
-function Editor({ audience, own, plant }: EditorProps) {
+function Editor({ course, own, start, title, hint }: EditorProps) {
   const navigate = useNavigate();
-  const [content, setContent] = useState(() => (own ?? plant)?.content ?? blank);
+  const [content, setContent] = useState(() => start ?? blank);
   const [open, setOpen] = useState<Place | undefined>(
-    (own ?? plant) ? undefined : { list: 'lessons', index: 0 },
+    start ? undefined : { list: 'lessons', index: 0 },
   );
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
@@ -85,7 +130,7 @@ function Editor({ audience, own, plant }: EditorProps) {
     setBusy(true);
     try {
       await send(
-        `/courses/${audience}`,
+        `/courses/${course}`,
         { replaces: own?.number ?? 0, content: checked.data },
         'PUT',
       );
@@ -133,12 +178,8 @@ function Editor({ audience, own, plant }: EditorProps) {
   return (
     <Shell>
       <Back to="/ajustes/induccion" />
-      <h1>{audience === 'plant' ? 'Inducción de la planta' : 'Inducción de contratistas'}</h1>
-      <p className="muted">
-        {audience === 'contractor' && !own
-          ? 'Hoy los contratistas hacen la de la planta. Al publicar esta, tendrán la suya.'
-          : 'Al publicar, quien ya la pasó conserva su fecha. Los demás hacen la nueva.'}
-      </p>
+      <h1>{title}</h1>
+      <p className="muted">{hint}</p>
 
       <h2>Lecciones</h2>
       <ol className="editor">

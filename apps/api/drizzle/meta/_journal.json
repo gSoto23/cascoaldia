@@ -134,6 +134,13 @@
       "when": 1798584399140,
       "tag": "0018_replacements",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798585253416,
+      "tag": "0019_courses",
+      "breakpoints": true
     }
   ]
 }

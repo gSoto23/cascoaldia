@@ -26,6 +26,7 @@ export const isReady = (person: Person, permits: Permits['permits'], today: stri
   decide(
     {
       inductionExpiresOn: person.inductionExpiresOn,
+      courses: person.courses.filter((course) => course.required),
       equipment: person.equipment.map(({ id, expiresOn }) => ({ name: id, expiresOn })),
       permits:
         person.kind === 'plant' ? null : permits.filter((permit) => permit.personId === person.id),

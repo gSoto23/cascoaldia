@@ -46,22 +46,52 @@ export const courseInputSchema = z.object({
 });
 export type CourseInput = z.infer<typeof courseInputSchema>;
 
-export const courseSchema = z.object({
-  audience: audienceSchema,
+/** What was published last. */
+const versionSchema = z.object({
   number: z.int(),
   publishedOn: daySchema,
   publishedBy: z.string(),
   content: courseContentSchema,
 });
+export const courseSchema = versionSchema.extend({ audience: audienceSchema });
 export type Course = z.infer<typeof courseSchema>;
 
-/** The last version of each course. */
-export const coursesSchema = z.object({ courses: z.array(courseSchema) });
+/** Which course: one of the inductions, or the id of another one. */
+export const courseKeySchema = z.union([audienceSchema, z.uuid()]);
+export type CourseKey = z.infer<typeof courseKeySchema>;
+
+export const extraCourseInputSchema = z.object({
+  name: text(80),
+  /** Without it nobody passes the gate. */
+  required: z.boolean(),
+  /** Who takes it. It can also be given to one person. */
+  positionIds: z.array(z.uuid()).max(500),
+});
+export type ExtraCourseInput = z.infer<typeof extraCourseInputSchema>;
+
+/** The courses of a position, besides the induction. */
+export const positionCoursesSchema = z.object({ courseIds: z.array(z.uuid()).max(500) });
+export type PositionCourses = z.infer<typeof positionCoursesSchema>;
+
+export const extraCourseSchema = extraCourseInputSchema.extend({
+  id: z.uuid(),
+  /** Nobody is asked for it until it is published. */
+  published: versionSchema.nullable(),
+});
+export type ExtraCourse = z.infer<typeof extraCourseSchema>;
+
+export const coursesSchema = z.object({
+  /** The inductions. */
+  courses: z.array(courseSchema),
+  extra: z.array(extraCourseSchema),
+});
 export type Courses = z.infer<typeof coursesSchema>;
 
 /** One exam, as the manager sees it. It is never changed. */
 export const attemptSchema = z.object({
   id: z.uuid(),
+  /** Null for the induction. */
+  course: z.object({ id: z.uuid(), name: z.string() }).nullable(),
   takenOn: daySchema,
   version: z.int(),
   correct: z.int(),
@@ -79,19 +109,31 @@ export const attemptDetailSchema = attemptSchema.extend({
 });
 export type AttemptDetail = z.infer<typeof attemptDetailSchema>;
 
-/** The course someone has to take, without the right answers. */
+/** What someone reads and answers, without the right answers. */
+export const courseMaterialSchema = z.object({
+  versionId: z.uuid(),
+  lessons: z.array(lessonSchema),
+  questions: z.array(z.object({ text: z.string(), options: z.array(z.string()) })),
+  minCorrect: z.int(),
+});
+export type CourseMaterial = z.infer<typeof courseMaterialSchema>;
+
 export const workerAccessSchema = z.object({
   today: daySchema,
   position: z.string(),
   expiresOn: daySchema.nullable(),
-  course: z
-    .object({
-      versionId: z.uuid(),
-      lessons: z.array(lessonSchema),
-      questions: z.array(z.object({ text: z.string(), options: z.array(z.string()) })),
-      minCorrect: z.int(),
-    })
-    .nullable(),
+  /** The induction. */
+  course: courseMaterialSchema.nullable(),
+  /** The other ones they were given. */
+  courses: z.array(
+    z.object({
+      id: z.uuid(),
+      name: z.string(),
+      required: z.boolean(),
+      expiresOn: daySchema.nullable(),
+      material: courseMaterialSchema,
+    }),
+  ),
 });
 export type WorkerAccess = z.infer<typeof workerAccessSchema>;
 

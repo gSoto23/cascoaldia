@@ -55,6 +55,9 @@ export class GateService {
               : person.position.name,
           photoId: person.photoId,
           inductionExpiresOn: person.inductionExpiresOn,
+          courses: person.courses
+            .filter((course) => course.required)
+            .map(({ name, expiresOn }) => ({ name, expiresOn })),
           equipment: person.equipment.map(({ id, expiresOn }) => ({
             name: names.get(id) ?? '',
             expiresOn,

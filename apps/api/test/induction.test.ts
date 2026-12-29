@@ -223,9 +223,9 @@ describe('exam', () => {
     const nextYear = addDays(today(), 365);
     expect(await result(right)).toMatchObject({ correct: 4, expiresOn: nextYear });
     expect((await access())?.expiresOn).toBe(nextYear);
-    const { person, inductions } = await detail();
+    const { person, exams } = await detail();
     expect(person.inductionExpiresOn).toBe(nextYear);
-    expect(inductions.map(({ correct, version }) => [correct, version])).toEqual([
+    expect(exams.map(({ correct, version }) => [correct, version])).toEqual([
       [4, 1],
       [0, 1],
     ]);
@@ -238,7 +238,7 @@ describe('exam', () => {
     const first = await (await answer(right, { id })).json();
     // The answers of the first time are the ones that stay.
     expect(await (await answer(wrong, { id })).json()).toEqual(first);
-    expect((await detail()).inductions).toHaveLength(1);
+    expect((await detail()).exams).toHaveLength(1);
     const other = await worker(await addPerson('dos'));
     expect((await other.answer(right, { id })).status).toBe(400);
   });
@@ -253,7 +253,7 @@ describe('exam', () => {
     await publish({ ...exampleCourse, questions: [changed, ...others], validDays: 30 }, 1);
     // They had it open before the change.
     expect((await answer(right, { versionId })).status).toBe(200);
-    const [attempt] = (await detail()).inductions;
+    const [attempt] = (await detail()).exams;
     expect(attempt).toMatchObject({ version: 1, expiresOn: addDays(today(), 365) });
     const seen = attemptDetailSchema.parse(
       await (await manager.send(`/api/induction-attempts/${attempt?.id ?? ''}`)).json(),
@@ -281,14 +281,14 @@ describe('exam', () => {
   test('a correction stops it from counting and keeps the original', async () => {
     const [one, two] = await Promise.all([newPlant(), newPlant()]);
     await (await one.worker()).result(right);
-    const id = (await one.detail()).inductions[0]?.id ?? '';
+    const id = (await one.detail()).exams[0]?.id ?? '';
     const path = `/api/induction-attempts/${id}/correction`;
     const reason = { reason: 'La hizo otra persona' };
     expect((await two.manager.send(path, reason)).status).toBe(404);
     expect((await one.manager.send(path, reason)).status).toBe(204);
-    const { person, inductions } = await one.detail();
+    const { person, exams } = await one.detail();
     expect(person.inductionExpiresOn).toBeNull();
-    expect(inductions).toMatchObject([
+    expect(exams).toMatchObject([
       { correct: 4, correction: { reason: 'La hizo otra persona', correctedBy: 'Karla Méndez' } },
     ]);
   });

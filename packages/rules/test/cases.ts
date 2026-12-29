@@ -19,6 +19,22 @@ const inductions: Part<string | null>[] = [
   { is: 'induction valid', value: AFTER, reasons: [] },
 ];
 
+const lift = (expiresOn: string | null) => ({ name: 'Montacargas', expiresOn });
+const heights = (expiresOn: string | null) => ({ name: 'Alturas', expiresOn });
+
+const courses: Part<Subject['courses']>[] = [
+  { is: 'no courses', value: undefined, reasons: [] },
+  { is: 'courses valid', value: [lift(DAY), heights(AFTER)], reasons: [] },
+  {
+    is: 'one course missing and one expired',
+    value: [lift(null), heights(BEFORE)],
+    reasons: [
+      { code: 'course_missing', name: 'Montacargas' },
+      { code: 'course_expired', name: 'Alturas' },
+    ],
+  },
+];
+
 const helmet = (expiresOn: string | null) => ({ name: 'Casco', expiresOn });
 const gloves = (expiresOn: string | null) => ({ name: 'Guantes', expiresOn });
 const noGloves: Reason = { code: 'equipment_missing', name: 'Guantes' };
@@ -98,14 +114,17 @@ export interface Case {
 /** Every combination. The tests run them on the server and in the browser of the phone. */
 export const cases: Case[] = permits.flatMap((permit) =>
   inductions.flatMap((induction) =>
-    equipment.map((things) => ({
-      name: [permit.is, induction.is, things.is].join(', '),
-      subject: {
-        permits: permit.value,
-        inductionExpiresOn: induction.value,
-        equipment: things.value,
-      },
-      reasons: [...permit.reasons, ...induction.reasons, ...things.reasons],
-    })),
+    courses.flatMap((course) =>
+      equipment.map((things) => ({
+        name: [permit.is, induction.is, course.is, things.is].join(', '),
+        subject: {
+          permits: permit.value,
+          inductionExpiresOn: induction.value,
+          courses: course.value,
+          equipment: things.value,
+        },
+        reasons: [...permit.reasons, ...induction.reasons, ...course.reasons, ...things.reasons],
+      })),
+    ),
   ),
 );
