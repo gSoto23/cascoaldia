@@ -390,7 +390,7 @@ a.link {
 }
 
 /* Before signing in */
-.entry {
+.entrance {
   min-height: 100dvh;
   background: #fff;
 }
@@ -1219,7 +1219,7 @@ a.solve {
     display: none;
   }
 
-  .entry {
+  .entrance {
     display: grid;
     grid-template-columns: 9fr 7fr;
   }

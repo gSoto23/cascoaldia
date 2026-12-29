@@ -6,7 +6,7 @@ import { Worker } from './Worker.js';
 /** Everything before signing in: what this is on one side, the form on the other. */
 export function Entry({ children }: { children: ReactNode }) {
   return (
-    <main className="entry">
+    <main className="entrance">
       <section className="pitch">
         <Logo />
         <p className="motto">Sabé quién está al día antes de que entre.</p>
