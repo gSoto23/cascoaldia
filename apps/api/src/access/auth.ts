@@ -68,8 +68,6 @@ export function createAuth(env: Env, db: NodePgDatabase) {
       },
     },
     plugins: [twoFactor()],
-    // The second step is mandatory, so nobody can turn it off.
-    disabledPaths: ['/two-factor/disable'],
 
     rateLimit: {
       enabled: true,

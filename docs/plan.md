@@ -13,7 +13,7 @@
 | Portería | Funciona sin internet desde la primera versión |
 | Alcance | Todo de una vez, con contratistas, cámara y expediente médico; los dos últimos esperan la aprobación legal |
 | Inducción | Con un enlace en el celular del trabajador o en el del encargado |
-| Entrada del encargado | Contraseña y segundo paso, o cuenta de Google o Microsoft |
+| Entrada del encargado | Contraseña, con segundo paso opcional, o cuenta de Google o Microsoft |
 | Avisos | Correo y notificaciones en el celular |
 | Cobro | Factura manual; cada empresa se activa desde un panel |
 | Código | Repositorio [gSoto23/cascoaldia](https://github.com/gSoto23/cascoaldia) en GitHub |
@@ -27,7 +27,7 @@ La aplicación es para el encargado de salud ocupacional. Los demás roles le al
 | Rol | Cómo entra | Qué hace |
 | --- | --- | --- |
 | Administrador de la plataforma | Contraseña y segundo paso | Activa empresas y planes, aprueba el módulo médico por empresa. No ve datos médicos |
-| Encargado | Contraseña y segundo paso, Google o Microsoft | Personal, inducción, entregas, pedido, módulos, guardas y reportes |
+| Encargado | Contraseña, con segundo paso opcional, Google o Microsoft | Personal, inducción, entregas, pedido, módulos, guardas y reportes |
 | Guarda | El celular se conecta una vez con un código QR; después, un PIN corto | Escanea y ve si pasa. Nunca ve datos médicos |
 | Trabajador | Enlace personal que vence, sin cuenta | Hace su inducción y consulta o corrige sus datos |
 | Empresa contratista | Enlace que vence, sin cuenta | Sube sus pólizas, su planilla y la lista de su gente. No ve nada de la planta |
@@ -180,7 +180,7 @@ La guía de verificación es OWASP ASVS, nivel 2.
 | Riesgo | Control |
 | --- | --- |
 | Una empresa ve datos de otra | Filtro en la base, usuario de la aplicación sin permiso para saltarlo y una prueba automática por cada tabla |
-| Roban una contraseña | Segundo paso obligatorio, límite de intentos, sesiones que se pueden cerrar a distancia |
+| Roban una contraseña | Segundo paso opcional, límite de intentos, sesiones que se pueden cerrar a distancia |
 | Se pierde el celular del guarda | Lista mínima, PIN, desconexión a distancia, sin datos médicos |
 | Se filtra un enlace de inducción | Vence, sirve para una persona y no muestra otros datos |
 | Ven datos médicos sin permiso | Tablas aparte, cifrado por campo, confirmación de identidad y registro de cada consulta |
@@ -404,7 +404,7 @@ Se agregan al plan conforme se construye. El texto de arriba es la copia del pla
 | Empresa activa | `set_config('app.company_id', …, true)` dentro de una transacción | Se borra sola al terminar y no pasa a la siguiente consulta de la misma conexión |
 | Claves locales | `npm run up` las genera al azar en `.env` | Ninguna queda en el repositorio, que es público |
 | Conexión de Better Auth con NestJS | El conector oficial de Better Auth para Node, sin el paquete de la comunidad | Se probaron los dos y funcionan. El oficial son dos líneas; el otro depende de partes internas de NestJS y trae permisos que aquí se resuelven distinto |
-| Segundo paso | Cada sesión guarda si lo pasó, y el servidor lo exige en cada consulta | Tener el segundo paso encendido en la cuenta no prueba que esa sesión lo haya usado |
+| Segundo paso | Opcional por decisión de Gerardo, el 28 de diciembre de 2026. A quien lo enciende, el servidor se lo exige en cada consulta | Tener el segundo paso encendido en la cuenta no prueba que esa sesión lo haya usado |
 | Cuentas de Google y Microsoft | Se unen a una persona registrada solo con correo verificado por el proveedor | Una organización de Microsoft puede escribir un correo ajeno en una cuenta suya |
 | Empresa del encargado | Una por persona, en `managers` | Es lo que pide el plan; si un cliente necesita más, se cambia la llave de la tabla |
 | `packages/rules` | Se crea en la fase 5 | Ninguna función la usa todavía |

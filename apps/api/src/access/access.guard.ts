@@ -14,7 +14,7 @@ type ManagerRequest = Request & { manager: Manager };
 
 const PUBLIC = Symbol('PUBLIC');
 
-/** Opens a route, or all of a controller, to anyone. Without it, a route needs a session, a second step and a company. */
+/** Opens a route, or all of a controller, to anyone. Without it, a route needs a session and a company. */
 export const Public = () => SetMetadata(PUBLIC, true);
 
 export const CurrentManager = createParamDecorator(

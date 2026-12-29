@@ -9,12 +9,12 @@
 | Planta Ejemplo      | `encargada@planta-ejemplo.test`      |
 | Planta Demostración | `encargado@planta-demostracion.test` |
 
-La primera vez, cada cuenta configura su segundo paso con una aplicación de códigos.
+Con el correo y la contraseña alcanza. El segundo paso es opcional y se enciende en Ajustes.
 
 ## Reglas
 
 - La cuenta la crea quien administra el sistema. Nadie se registra solo, tampoco con Google o Microsoft.
-- Con contraseña, el segundo paso es obligatorio y no se puede apagar.
+- El segundo paso es opcional para cada encargado y empieza apagado. Al encenderlo se cierran las sesiones que no lo usaron; para apagarlo se pide la contraseña.
 - Con Google o Microsoft no se pide otro paso: lo pone esa cuenta.
 - Una cuenta externa entra solo si el correo ya está registrado y el proveedor lo da por verificado.
 - La sesión vence a las 12 horas sin uso. Se pueden cerrar las demás desde Ajustes.

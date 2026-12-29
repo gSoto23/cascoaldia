@@ -91,6 +91,17 @@ function Account({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
           <p>{me.email}</p>
           <p>{me.company.name}</p>
         </span>
+        <span>
+          <b>Segundo paso: {me.secondStep ? 'encendido' : 'apagado'}</b>
+          <p>
+            {me.secondStep
+              ? 'Al entrar con tu contraseña se te pide un código de tu celular.'
+              : 'Es opcional. Si alguien consigue tu contraseña, sin tu celular no entra.'}
+          </p>
+          <Link className="link" to="/ajustes/segundo-paso">
+            {me.secondStep ? 'Apagarlo' : 'Encenderlo'}
+          </Link>
+        </span>
         <p>¿Dejaste tu cuenta abierta en otro celular o computadora? Cerrala desde aquí.</p>
         <button className="pill gray" onClick={() => void closeOthers()}>
           Cerrar las otras sesiones

@@ -3,6 +3,7 @@ import { renderSVG } from 'uqr';
 import { auth, explain } from './access.js';
 import { Form } from './Form.js';
 import { CodeField } from './SecondStep.js';
+import { Back } from './Shell.js';
 import { Screen } from './signs.js';
 
 interface Setup {
@@ -10,14 +11,14 @@ interface Setup {
   backupCodes: string[];
 }
 
-/** First time with a password: nothing else opens until the second step works. */
+/** Turns it on once a first code works. */
 export function SetUpSecondStep({ onDone }: { onDone: () => void }) {
   const [setup, setSetup] = useState<Setup>();
   const [verified, setVerified] = useState(false);
 
   if (!setup) {
     return (
-      <Screen sign="lock">
+      <Screen sign="lock" top={<Back to="/ajustes" />}>
         <h1>Protegé tu cuenta</h1>
         <p>
           Además de la contraseña, vas a usar un código que cambia cada 30 segundos. Necesitás una
@@ -72,6 +73,8 @@ export function SetUpSecondStep({ onDone }: { onDone: () => void }) {
               code: typeof code === 'string' ? code : '',
             });
             if (error) return explain(error);
+            // Whoever was inside with only the password goes out.
+            await auth.revokeOtherSessions();
             setVerified(true);
             return undefined;
           }}

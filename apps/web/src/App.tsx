@@ -2,7 +2,6 @@ import type { AccessDenied, Me } from '@casco/schema';
 import { useCallback, useEffect, useState } from 'react';
 import { auth, loadMe } from './access.js';
 import { Manager } from './Manager.js';
-import { SetUpSecondStep } from './SetUpSecondStep.js';
 import { SignIn } from './SignIn.js';
 import { Screen } from './signs.js';
 
@@ -28,8 +27,6 @@ export function App() {
       return null;
     case 'SIGN_IN_REQUIRED':
       return <SignIn onDone={refresh} />;
-    case 'SECOND_STEP_REQUIRED':
-      return <SetUpSecondStep onDone={refresh} />;
     case 'COMPANY_REQUIRED':
       return (
         <Screen sign="warning">
@@ -51,6 +48,6 @@ export function App() {
         </Screen>
       );
     default:
-      return <Manager me={state} onSignOut={() => void signOut()} />;
+      return <Manager me={state} onChange={refresh} onSignOut={() => void signOut()} />;
   }
 }

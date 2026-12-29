@@ -46,9 +46,11 @@ export async function enterPassword(page: Page, email: string, password: string)
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
 }
 
-/** Turns on the second step the first time, and returns the address of the codes. */
+/** Turns on the second step from the settings, and returns the address of the codes. */
 export async function setUpSecondStep(page: Page, password: string): Promise<string> {
+  await page.getByRole('link', { name: 'Encenderlo' }).click();
   await expect(page.getByRole('heading', { name: 'Protegé tu cuenta' })).toBeVisible();
+  await expectNoOverflow(page);
   await page.getByLabel('Confirmá tu contraseña').fill(password);
   await page.getByRole('button', { name: 'Empezar' }).click();
   await expect(page.getByAltText('Código QR para tu aplicación de códigos')).toBeVisible();

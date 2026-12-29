@@ -16,7 +16,6 @@ let origin: string;
 const newBrowser = (ip?: string) => new Browser(origin, password, ip);
 
 const signedOut = { status: 401, body: { code: 'SIGN_IN_REQUIRED' } };
-const halfway = { status: 403, body: { code: 'SECOND_STEP_REQUIRED' } };
 
 async function newManager(companyId?: string): Promise<string> {
   const email = `${randomUUID()}@planta-ejemplo.test`;
@@ -49,26 +48,30 @@ describe('password and second step', () => {
     expect(await newBrowser().me()).toEqual(signedOut);
   });
 
-  test('a password alone is not enough', async () => {
-    const browser = newBrowser();
-    expect((await browser.signIn(await newManager(plants[0].id))).status).toBe(200);
-    expect(await browser.me()).toEqual(halfway);
-  });
-
-  test('after the second step, each manager sees their own company', async () => {
+  test('with a password, each manager sees their own company', async () => {
     for (const plant of plants) {
       const email = await newManager(plant.id);
       const browser = newBrowser();
-      await browser.signIn(email);
+      expect((await browser.signIn(email)).status).toBe(200);
+      const body = { name: 'Persona Inventada', email, company: { name: plant.name } };
+      expect(await browser.me()).toEqual({ status: 200, body: { ...body, secondStep: false } });
       await browser.enroll();
-      expect(await browser.me()).toEqual({
-        status: 200,
-        body: { name: 'Persona Inventada', email, company: { name: plant.name } },
-      });
+      expect(await browser.me()).toEqual({ status: 200, body: { ...body, secondStep: true } });
     }
   });
 
-  test('the next sign-in asks for a code, and a wrong one does not open', async () => {
+  test('starting to turn it on, without a code, changes nothing', async () => {
+    const email = await newManager(plants[0].id);
+    const browser = newBrowser();
+    await browser.signIn(email);
+    await browser.send('/api/auth/two-factor/enable', { password });
+    expect((await browser.me()).status).toBe(200);
+    const next = newBrowser();
+    await next.signIn(email);
+    expect((await next.me()).status).toBe(200);
+  });
+
+  test('once it is on, the next sign-in asks for a code, and a wrong one does not open', async () => {
     const email = await newManager(plants[0].id);
     const first = newBrowser();
     await first.signIn(email);
@@ -106,20 +109,38 @@ describe('password and second step', () => {
     expect(await third.me()).toEqual(signedOut);
   });
 
-  test('the second step cannot be turned off or faked', async () => {
+  test('turning it on closes the sessions that skipped it, and they cannot fake it', async () => {
+    const email = await newManager(plants[0].id);
+    const before = newBrowser();
+    await before.signIn(email);
     const browser = newBrowser();
-    await browser.signIn(await newManager(plants[0].id));
-    await browser.send('/api/auth/update-session', { secondStep: true });
-    expect(await browser.me()).toEqual(halfway);
-
+    await browser.signIn(email);
     await browser.enroll();
-    expect((await browser.send('/api/auth/two-factor/disable', { password })).status).toBe(404);
+    await before.send('/api/auth/update-session', { secondStep: true });
+    expect(await before.me()).toEqual(signedOut);
+    expect((await browser.me()).status).toBe(200);
+  });
+
+  test('turning it off takes the password, and then the password is enough', async () => {
+    const email = await newManager(plants[0].id);
+    const browser = newBrowser();
+    await browser.signIn(email);
+    await browser.enroll();
+    const turnOff = async (attempt: string) =>
+      (await browser.send('/api/auth/two-factor/disable', { password: attempt })).status;
+    expect(await turnOff('wrong-password')).toBe(400);
+    expect((await browser.me()).body).toMatchObject({ secondStep: true });
+    expect(await turnOff(password)).toBe(200);
+    expect((await browser.me()).body).toMatchObject({ secondStep: false });
+
+    const next = newBrowser();
+    await next.signIn(email);
+    expect((await next.me()).status).toBe(200);
   });
 
   test('a person without a company sees nothing', async () => {
     const browser = newBrowser();
     await browser.signIn(await newManager());
-    await browser.enroll();
     expect(await browser.me()).toEqual({ status: 403, body: { code: 'COMPANY_REQUIRED' } });
   });
 
