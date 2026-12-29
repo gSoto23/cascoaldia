@@ -17,7 +17,7 @@ import {
   entriesInputSchema,
   type GateList,
   LINK_HEADER,
-} from '@casco/schema';
+} from '@radarepp/schema';
 import { Public } from '../access/access.guard.js';
 import { Validate } from '../validate.js';
 import { CurrentPhone, GateGuard } from './gate.guard.js';

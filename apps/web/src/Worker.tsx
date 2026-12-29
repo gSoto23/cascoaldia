@@ -1,4 +1,4 @@
-import type { Picture } from '@casco/schema';
+import type { Picture } from '@radarepp/schema';
 
 /** What the person has on, and what is missing. The rest is not drawn. */
 export type Outfit = Partial<Record<Picture, 'worn' | 'missing'>>;

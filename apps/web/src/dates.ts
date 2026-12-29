@@ -1,4 +1,4 @@
-import { dayOf } from '@casco/rules';
+import { dayOf } from '@radarepp/rules';
 
 /** The day in Costa Rica, wherever the browser is. */
 export const today = () => dayOf(new Date());

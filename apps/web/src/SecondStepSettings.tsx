@@ -1,4 +1,4 @@
-import type { Me } from '@casco/schema';
+import type { Me } from '@radarepp/schema';
 import { useNavigate } from 'react-router';
 import { auth, explain } from './access.js';
 import { Form } from './Form.js';

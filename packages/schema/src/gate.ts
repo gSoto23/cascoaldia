@@ -1,4 +1,4 @@
-import { REASONS } from '@casco/rules';
+import { REASONS } from '@radarepp/rules';
 import { z } from 'zod';
 import { permitSchema } from './contractors.js';
 import { daySchema } from './equipment.js';

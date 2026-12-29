@@ -1,4 +1,4 @@
-import { dayOf, decide } from '@casco/rules';
+import { dayOf, decide } from '@radarepp/rules';
 import {
   type Connection,
   type EntryInput,
@@ -6,7 +6,7 @@ import {
   type GatePerson,
   LIST_HOURS,
   reasonText,
-} from '@casco/schema';
+} from '@radarepp/schema';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Photo } from '../Photo.js';
 import { Sign } from '../signs.js';

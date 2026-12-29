@@ -2,7 +2,7 @@ import {
   type ContractorAccess as Access,
   contractorAccessSchema,
   type Requirement,
-} from '@casco/schema';
+} from '@radarepp/schema';
 import { useState } from 'react';
 import { explainError, send, useData } from './api.js';
 import { RequirementLine } from './standing.js';

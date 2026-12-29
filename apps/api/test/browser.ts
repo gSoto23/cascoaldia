@@ -3,7 +3,7 @@ import { inject } from 'vitest';
 import type { Env } from '../src/env.js';
 import { totp } from './totp.js';
 
-export const APP_URL = 'http://casco.test';
+export const APP_URL = 'http://radarepp.test';
 // Some tests replace the global one to play the part of Google.
 const realFetch = globalThis.fetch;
 // Test files share the database that counts attempts, so each one gets its own network.

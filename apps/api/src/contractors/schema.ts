@@ -1,4 +1,4 @@
-import { REQUIREMENTS } from '@casco/schema';
+import { REQUIREMENTS } from '@radarepp/schema';
 import { sql } from 'drizzle-orm';
 import {
   date,

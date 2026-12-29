@@ -1,4 +1,4 @@
-import { type Company, companiesSchema, createdSchema } from '@casco/schema';
+import { type Company, companiesSchema, createdSchema } from '@radarepp/schema';
 import { type ReactNode, useState } from 'react';
 import { BrowserRouter, Link, Navigate, Route, Routes, useNavigate, useParams } from 'react-router';
 import { explainError, send, useData } from './api.js';

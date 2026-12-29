@@ -1,4 +1,4 @@
-import { contractorsSchema, requirementName } from '@casco/schema';
+import { contractorsSchema, requirementName } from '@radarepp/schema';
 import { Link } from 'react-router';
 import { useData } from './api.js';
 import { standing } from './standing.js';

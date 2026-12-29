@@ -1,5 +1,10 @@
-import { decide } from '@casco/rules';
-import { type Permits, type Person, requirementName, type RequirementState } from '@casco/schema';
+import { decide } from '@radarepp/rules';
+import {
+  type Permits,
+  type Person,
+  requirementName,
+  type RequirementState,
+} from '@radarepp/schema';
 import type { ReactNode } from 'react';
 import { expiration, ExpirationSign, ExpirationText } from './expiration.js';
 

@@ -7,7 +7,7 @@ import type {
   EquipmentInput,
   PositionInput,
   Range,
-} from '@casco/schema';
+} from '@radarepp/schema';
 import { and, desc, eq, inArray, isNull, type SQL } from 'drizzle-orm';
 import type { Manager } from '../access/access.service.js';
 import { Database, type Transaction } from '../db/database.js';

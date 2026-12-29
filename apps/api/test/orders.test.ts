@@ -1,4 +1,4 @@
-import { orderSchema, ordersSchema } from '@casco/schema';
+import { orderSchema, ordersSchema } from '@radarepp/schema';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';

@@ -1,4 +1,4 @@
-import { type Entries as Log, entriesSchema, reasonText } from '@casco/schema';
+import { type Entries as Log, entriesSchema, reasonText } from '@radarepp/schema';
 import { Link, useSearchParams } from 'react-router';
 import { useData } from './api.js';
 import { Shell, Waiting } from './Shell.js';

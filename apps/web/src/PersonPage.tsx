@@ -5,7 +5,7 @@ import {
   personDetailSchema,
   type Picture,
   problemText,
-} from '@casco/schema';
+} from '@radarepp/schema';
 import { type ChangeEvent, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { explainError, send, useData } from './api.js';

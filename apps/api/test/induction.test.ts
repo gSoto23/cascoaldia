@@ -7,7 +7,7 @@ import {
   linkSchema,
   personDetailSchema,
   workerAccessSchema,
-} from '@casco/schema';
+} from '@radarepp/schema';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { randomBytes, randomUUID } from 'node:crypto';

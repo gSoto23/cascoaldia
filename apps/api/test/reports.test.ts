@@ -1,4 +1,4 @@
-import { reportPeopleSchema } from '@casco/schema';
+import { reportPeopleSchema } from '@radarepp/schema';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { strFromU8, unzipSync } from 'fflate';
 import { randomUUID } from 'node:crypto';

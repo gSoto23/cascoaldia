@@ -1,4 +1,4 @@
-import { PAPERS, PERMIT_PROBLEMS } from '@casco/rules';
+import { PAPERS, PERMIT_PROBLEMS } from '@radarepp/rules';
 import { z } from 'zod';
 import { daySchema } from './equipment.js';
 

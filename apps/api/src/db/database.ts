@@ -7,7 +7,7 @@ import { openPool } from './pool.js';
 
 export type Transaction = Parameters<Parameters<NodePgDatabase['transaction']>[0]>[0];
 
-/** Company data, through the `casco_app` role. Row level security applies to every query. */
+/** Company data, through the `radarepp_app` role. Row level security applies to every query. */
 @Injectable()
 export class Database implements OnApplicationShutdown {
   private readonly pool: pg.Pool;

@@ -3,7 +3,7 @@ import {
   examResultSchema,
   type WorkerAccess as Access,
   workerAccessSchema,
-} from '@casco/schema';
+} from '@radarepp/schema';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { explainError, send, useData } from './api.js';
 import { written } from './dates.js';

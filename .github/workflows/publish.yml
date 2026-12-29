@@ -31,7 +31,7 @@ jobs:
       - run: |
           echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           for part in api web; do
-            image="ghcr.io/gsoto23/cascoaldia-$part:$GITHUB_SHA"
+            image="ghcr.io/gsoto23/radarepp-$part:$GITHUB_SHA"
             docker build --file infra/Dockerfile --target "$part" --tag "$image" .
             docker push "$image"
           done

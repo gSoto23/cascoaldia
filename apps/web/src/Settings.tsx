@@ -5,7 +5,7 @@ import {
   type Me,
   type Picture,
   pictureSchema,
-} from '@casco/schema';
+} from '@radarepp/schema';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { auth } from './access.js';

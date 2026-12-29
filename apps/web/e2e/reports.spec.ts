@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { dayOf } from '@casco/rules';
+import { dayOf } from '@radarepp/rules';
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import readExcel from 'read-excel-file/node';

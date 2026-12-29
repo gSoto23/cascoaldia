@@ -1,4 +1,4 @@
-import type { Providers } from '@casco/schema';
+import type { Providers } from '@radarepp/schema';
 import { useEffect, useState } from 'react';
 import { auth, explain, loadProviders } from './access.js';
 import { field, Form } from './Form.js';

@@ -1,5 +1,5 @@
 import { Controller, Get, Inject } from '@nestjs/common';
-import type { Me, Providers } from '@casco/schema';
+import type { Me, Providers } from '@radarepp/schema';
 import { CurrentManager, Public } from './access.guard.js';
 import { AccessService, type Manager } from './access.service.js';
 

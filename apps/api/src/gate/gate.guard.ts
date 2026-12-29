@@ -5,7 +5,7 @@ import {
   Inject,
   Injectable,
 } from '@nestjs/common';
-import { LINK_HEADER } from '@casco/schema';
+import { LINK_HEADER } from '@radarepp/schema';
 import type { Request } from 'express';
 import { type Phone, PhonesService } from './phones.service.js';
 

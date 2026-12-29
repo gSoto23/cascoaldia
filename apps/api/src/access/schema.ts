@@ -24,7 +24,7 @@ export const companyId = () =>
 
 /**
  * The tables Better Auth needs. They live in their own schema because signing in happens before
- * the company is known: only the `casco_auth` role reads them, and `casco_app` has no access.
+ * the company is known: only the `radarepp_auth` role reads them, and `radarepp_app` has no access.
  */
 export const authSchema = pgSchema('auth');
 

@@ -1,4 +1,4 @@
-import { type Requirement, requirementName } from '@casco/schema';
+import { type Requirement, requirementName } from '@radarepp/schema';
 import { useState } from 'react';
 import { explainError, send } from './api.js';
 import { field, Form } from './Form.js';

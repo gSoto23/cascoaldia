@@ -1,5 +1,5 @@
 import { Inject, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
-import type { AttemptDetail, ExamInput, ExamResult, WorkerAccess } from '@casco/schema';
+import type { AttemptDetail, ExamInput, ExamResult, WorkerAccess } from '@radarepp/schema';
 import { and, eq, gt } from 'drizzle-orm';
 import { AccessService } from '../access/access.service.js';
 import { Database, type Transaction } from '../db/database.js';

@@ -5,7 +5,7 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
-import { permitProblems } from '@casco/rules';
+import { permitProblems } from '@radarepp/rules';
 import type {
   Approval,
   ContractorAccess,
@@ -16,7 +16,7 @@ import type {
   PermitInput,
   Permits,
   WorkerInput,
-} from '@casco/schema';
+} from '@radarepp/schema';
 import { and, desc, eq, gt, isNotNull, isNull, ne } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import { AccessService, type Manager } from '../access/access.service.js';

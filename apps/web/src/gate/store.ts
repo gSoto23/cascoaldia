@@ -1,4 +1,4 @@
-import type { Connection, EntryInput, GateList } from '@casco/schema';
+import type { Connection, EntryInput, GateList } from '@radarepp/schema';
 import type { Pin } from './pin.js';
 
 /** What the phone keeps to work without signal. */

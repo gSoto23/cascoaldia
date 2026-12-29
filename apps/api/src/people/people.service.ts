@@ -7,7 +7,7 @@ import type {
   PersonDetail,
   PersonInput,
   ReportPeople,
-} from '@casco/schema';
+} from '@radarepp/schema';
 import { and, eq, inArray, type SQL, sql } from 'drizzle-orm';
 import { randomBytes, randomUUID } from 'node:crypto';
 import type { Manager } from '../access/access.service.js';

@@ -16,7 +16,7 @@ import {
   companyInputSchema,
   type ManagerInput,
   managerInputSchema,
-} from '@casco/schema';
+} from '@radarepp/schema';
 import { ForAdministrators } from '../access/access.guard.js';
 import { Validate } from '../validate.js';
 import { AdministrationService } from './administration.service.js';

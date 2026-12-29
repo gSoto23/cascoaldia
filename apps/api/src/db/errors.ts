@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
-import type { Conflict } from '@casco/schema';
+import type { Conflict } from '@radarepp/schema';
 import { DrizzleQueryError } from 'drizzle-orm';
 
 /** Turns what the database refused into an answer: a repeated value, an unknown reference or a missing value. */

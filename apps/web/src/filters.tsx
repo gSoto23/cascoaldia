@@ -1,4 +1,4 @@
-import type { Catalog, Permits, Person } from '@casco/schema';
+import type { Catalog, Permits, Person } from '@radarepp/schema';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { expiresSoon, isMissing, overall } from './expiration.js';

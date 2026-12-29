@@ -1,4 +1,4 @@
-import { catalogSchema, personDetailSchema } from '@casco/schema';
+import { catalogSchema, personDetailSchema } from '@radarepp/schema';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { explainError, send, useData } from './api.js';

@@ -1,5 +1,5 @@
 {
-  "name": "@casco/rules",
+  "name": "@radarepp/rules",
   "private": true,
   "type": "module",
   "exports": {

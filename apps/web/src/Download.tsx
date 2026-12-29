@@ -1,4 +1,4 @@
-import type { Format } from '@casco/schema';
+import type { Format } from '@radarepp/schema';
 import { useState } from 'react';
 import { download, explainError } from './api.js';
 

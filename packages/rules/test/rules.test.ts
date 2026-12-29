@@ -1,4 +1,4 @@
-import { dayOf, decide } from '@casco/rules';
+import { dayOf, decide } from '@radarepp/rules';
 import { expect, test } from 'vitest';
 import { cases, DAY } from './cases.js';
 

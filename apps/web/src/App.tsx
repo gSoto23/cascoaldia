@@ -1,4 +1,4 @@
-import type { AccessDenied, Me } from '@casco/schema';
+import type { AccessDenied, Me } from '@radarepp/schema';
 import { useCallback, useEffect, useState } from 'react';
 import { auth, loadMe } from './access.js';
 import { Administrator } from './Administrator.js';

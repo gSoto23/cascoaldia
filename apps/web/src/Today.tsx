@@ -10,7 +10,7 @@ import {
   type Permits,
   permitsSchema,
   type Person,
-} from '@casco/schema';
+} from '@radarepp/schema';
 import { type ReactNode, useState } from 'react';
 import { Link } from 'react-router';
 import { useData } from './api.js';

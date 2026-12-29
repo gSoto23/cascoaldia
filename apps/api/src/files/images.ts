@@ -1,5 +1,5 @@
 import { ConflictException } from '@nestjs/common';
-import type { Conflict } from '@casco/schema';
+import type { Conflict } from '@radarepp/schema';
 import sharp from 'sharp';
 
 // One thread per image: the server has little memory, and libuv already queues the rest.

@@ -6,7 +6,7 @@ import {
   orderSchema,
   type Orders as Data,
   ordersSchema,
-} from '@casco/schema';
+} from '@radarepp/schema';
 import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { explainError, send, useData } from './api.js';

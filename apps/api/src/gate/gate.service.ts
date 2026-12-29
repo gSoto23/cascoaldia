@@ -5,7 +5,7 @@ import {
   type GateList,
   LIST_HOURS,
   type Range,
-} from '@casco/schema';
+} from '@radarepp/schema';
 import { and, desc, eq, inArray, type SQL, sql } from 'drizzle-orm';
 import { createHash } from 'node:crypto';
 import { ContractorsService } from '../contractors/contractors.service.js';
