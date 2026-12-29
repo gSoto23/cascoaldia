@@ -720,19 +720,20 @@ body:has(.open) {
 }
 
 .tasks {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  display: grid;
   gap: 8px;
+  min-width: 0;
 }
 
-.today .tasks h2 {
-  width: 100%;
-  margin: 0;
+.tasks div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .task {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 8px;
   min-height: 44px;
@@ -1548,9 +1549,17 @@ select {
     padding-top: 8px;
   }
 
-  .today .tasks h2 {
-    width: auto;
-    margin-right: 10px;
+  /* Always one line. If the numbers grow a lot, it slides. */
+  .tasks div {
+    flex-wrap: nowrap;
+    margin: 0 -4px;
+    padding: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .task {
+    min-height: 40px;
   }
 
   .sections {
@@ -1676,8 +1685,35 @@ select {
     right: -90px;
   }
 
+  .tasks div {
+    gap: 5px;
+  }
+
+  .task {
+    gap: 6px;
+    padding: 4px 8px 4px 6px;
+    font-size: 13.5px;
+  }
+
+  .task svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .task b {
+    font-size: 16px;
+  }
+
   .table .summary {
     width: 116px;
     white-space: normal;
+  }
+}
+
+@media (min-width: 1200px) {
+  .tasks {
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 16px;
   }
 }

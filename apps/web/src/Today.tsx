@@ -97,10 +97,10 @@ export function Today() {
                   count={contractors.reduce((sum, one) => sum + one.waiting, 0)}
                   to="/contratistas"
                 >
-                  Documentos por revisar
+                  Por revisar
                 </Task>
                 <Task tone="stop" count={stopped} to="/contratistas">
-                  Empresas sin documentos
+                  Empresas detenidas
                 </Task>
               </>
             }
@@ -143,10 +143,12 @@ function Pending({ people, today, catalog, permits, others }: PendingProps) {
     <>
       <section className="tasks" aria-label="Por hacer">
         <h2>Por hacer</h2>
-        {task('induction', 'stop', 'Sin inducción')}
-        {task('missing', 'stop', 'Falta equipo')}
-        {task('soon', 'warn', 'Por vencer')}
-        {others}
+        <div>
+          {task('induction', 'stop', 'Sin inducción')}
+          {task('missing', 'stop', 'Falta equipo')}
+          {task('soon', 'warn', 'Por vencer')}
+          {others}
+        </div>
       </section>
       {people.length > 0 && (
         <section className="stack">
@@ -223,7 +225,7 @@ function Task({ tone, count, to, current, children }: TaskProps) {
   if (count === 0) return null;
   return (
     <Link className="task" to={to} replace={to.startsWith('/hoy')} aria-current={current}>
-      <Sign tone={tone} show={shapes[tone]} size={26} />
+      <Sign tone={tone} show={shapes[tone]} size={24} />
       {children}
       <b>{count}</b>
     </Link>

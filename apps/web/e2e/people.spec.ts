@@ -114,6 +114,11 @@ test('una encargada carga 400 personas y firma una entrega', async ({ page }, { 
       page.getByRole('heading', { name: '0 de 400 personas están al día' }),
     ).toBeVisible();
     await expectNoOverflow(page);
+    if (test.info().project.name === 'computadora') {
+      // The tasks fit in one line, also with the numbers of a big plant.
+      const tasks = page.getByRole('region', { name: 'Por hacer' }).locator('div');
+      expect(await tasks.evaluate((one) => one.scrollWidth - one.clientWidth)).toBe(0);
+    }
     const missing = page.getByRole('link', { name: 'Falta equipo' });
     const count = Number((await missing.innerText()).replace(/\D/g, ''));
     expect(count).toBeGreaterThan(0);
