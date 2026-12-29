@@ -54,6 +54,8 @@ test('una encargada saca el historial de una persona y el de un contratista', as
 
   await test.step('desde la página de la persona', async () => {
     await page.getByRole('link', { name: 'Personal', exact: true }).click();
+    // The table of Hoy has the same name, and may still be there.
+    await expect(heading(page, 'Personal')).toBeVisible();
     await page.getByRole('link', { name: /Ana Mora/ }).click();
     const pdf = await take(page, 'Historial de Ana Mora en PDF');
     expect(pdf.name).toBe('historial-ana-mora.pdf');

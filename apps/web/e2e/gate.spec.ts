@@ -147,13 +147,13 @@ test('la portería trabaja en modo avión, y al volver la señal envía todo una
   });
 
   await test.step('la respuesta se pierde, se envía otra vez y queda una sola', async () => {
-    // The server gets them, but the phone never knows.
+    // The server gets them, but the phone never knows, however many times it tries by itself.
     await phone.evaluate(() => {
       const real = window.fetch.bind(window);
+      addEventListener('answers', () => (window.fetch = real), { once: true });
       window.fetch = async (request, options) => {
         const response = await real(request, options);
         if (!response.url.endsWith('/entries')) return response;
-        window.fetch = real;
         document.title = 'lost';
         throw new TypeError('The answer got lost');
       };
@@ -162,6 +162,7 @@ test('la portería trabaja en modo avión, y al volver la señal envía todo una
     await expect(phone).toHaveTitle('lost');
     expect((await company.entries()).length).toBe(4);
     expect((await kept(phone)).entries).toBe(4);
+    await phone.evaluate(() => dispatchEvent(new Event('answers')));
     await phone.getByRole('button', { name: 'actualizar' }).click();
     await expect(phone.getByText('Con señal', { exact: true })).toBeVisible();
     expect((await kept(phone)).entries).toBe(0);
