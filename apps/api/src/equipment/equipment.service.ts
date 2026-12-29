@@ -1,6 +1,7 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import type {
   Catalog,
+  CheckInput,
   Delivery,
   DeliveryInput,
   EquipmentInput,
@@ -134,6 +135,7 @@ export class EquipmentService {
     const found = await tx
       .select({
         id: deliveries.id,
+        kind: deliveries.kind,
         deliveredOn: deliveries.deliveredOn,
         deliveredBy: deliveries.deliveredBy,
         reason: deliveryCorrections.reason,
@@ -165,19 +167,44 @@ export class EquipmentService {
   async deliver(manager: Manager, input: DeliveryInput): Promise<void> {
     const signature = await cleanSignature(Buffer.from(input.signature, 'base64'));
     const key = `${manager.companyId}/signatures/${input.id}.png`;
-    const deliveredOn = today();
+    const day = today();
+    await this.record(
+      manager,
+      { ...input, kind: 'delivered', signature: key },
+      (item) => addDays(day, item.lifeDays),
+      // Inside the transaction: without its signature, the delivery does not exist.
+      () => this.files.save(key, signature, 'image/png'),
+    );
+  }
+
+  /** The people module calls it, once it knows the person is a contractor. */
+  async check(
+    manager: Manager,
+    personId: string,
+    { validUntil, ...input }: CheckInput,
+  ): Promise<void> {
+    if (validUntil < today()) throw new BadRequestException();
+    await this.record(
+      manager,
+      { ...input, personId, kind: 'checked', signature: null },
+      () => validUntil,
+    );
+  }
+
+  private async record(
+    manager: Manager,
+    input: Omit<DeliveryInput, 'signature'> &
+      Pick<typeof deliveries.$inferSelect, 'kind' | 'signature'>,
+    expiresOn: (item: typeof equipment.$inferSelect) => string,
+    finish?: () => Promise<void>,
+  ): Promise<void> {
+    const { equipmentIds, ...entry } = input;
     await this.database
       .withCompany(manager.companyId, async (tx) => {
-        const items = await this.requireEquipment(tx, input.equipmentIds);
+        const items = await this.requireEquipment(tx, equipmentIds);
         const [saved] = await tx
           .insert(deliveries)
-          .values({
-            id: input.id,
-            personId: input.personId,
-            deliveredOn,
-            deliveredBy: manager.name,
-            signature: key,
-          })
+          .values({ ...entry, deliveredOn: today(), deliveredBy: manager.name })
           .onConflictDoNothing()
           .returning({ id: deliveries.id });
         if (!saved) {
@@ -190,15 +217,14 @@ export class EquipmentService {
           return;
         }
         await tx.insert(deliveryItems).values(
-          items.map(({ id, name, lifeDays }) => ({
+          items.map((item) => ({
             deliveryId: input.id,
-            equipmentId: id,
-            name,
-            expiresOn: addDays(deliveredOn, lifeDays),
+            equipmentId: item.id,
+            name: item.name,
+            expiresOn: expiresOn(item),
           })),
         );
-        // Inside the transaction: without its signature, the delivery does not exist.
-        await this.files.save(key, signature, 'image/png');
+        await finish?.();
       })
       .catch(explain('NAME_TAKEN'));
   }
@@ -207,7 +233,7 @@ export class EquipmentService {
     const [found] = await this.database.withCompany(companyId, (tx) =>
       tx.select({ key: deliveries.signature }).from(deliveries).where(eq(deliveries.id, id)),
     );
-    if (!found) throw new NotFoundException();
+    if (!found?.key) throw new NotFoundException();
     return this.files.read(found.key);
   }
 

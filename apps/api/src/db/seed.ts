@@ -1,11 +1,13 @@
 import { hashPassword } from 'better-auth/crypto';
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import pg from 'pg';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { randomBytes } from 'node:crypto';
 import { account, companies, managers, user } from '../access/schema.js';
+import { contractors, contractorWorkers } from '../contractors/schema.js';
 import { equipment, positionEquipment, positions } from '../equipment/schema.js';
 import { people } from '../people/schema.js';
+import { addDays, today } from '../today.js';
 
 export const plants = [
   { id: '00000000-0000-4000-8000-000000000001', name: 'Planta Ejemplo' },
@@ -22,7 +24,10 @@ export async function seed(ownerUrl: string, password: string): Promise<void> {
       .insert(companies)
       .values([...plants])
       .onConflictDoNothing();
-    for (const plant of plants) await seedPlant(db, plant.id);
+    for (const plant of plants) {
+      await seedPlant(db, plant.id);
+      await seedContractor(db, plant.id);
+    }
     await createManager(db, {
       name: 'Karla Méndez',
       email: 'encargada@planta-ejemplo.test',
@@ -121,6 +126,52 @@ async function seedPlant(db: NodePgDatabase, companyId: string): Promise<void> {
       badgeCode: randomBytes(16).toString('base64url'),
     })),
   );
+}
+
+/** Has no documents yet, so nobody of it passes until someone uploads them. */
+async function seedContractor(db: NodePgDatabase, companyId: string): Promise<void> {
+  if ((await db.$count(contractors, eq(contractors.companyId, companyId))) > 0) return;
+  const [position] = await db
+    .select({ id: positions.id })
+    .from(positions)
+    .where(and(eq(positions.companyId, companyId), eq(positions.name, 'Mantenimiento')));
+  if (!position) return;
+  const [contractor] = await db
+    .insert(contractors)
+    .values({
+      companyId,
+      name: 'Taller Ejemplo',
+      legalId: '',
+      contactName: 'Persona Inventada',
+      contactEmail: 'contacto@taller-ejemplo.test',
+      contactPhone: '',
+      requirements: ['work_risk', 'liability'],
+    })
+    .returning();
+  const [person] = await db
+    .insert(people)
+    .values({
+      companyId,
+      kind: 'contractor',
+      name: 'Esteban Vargas Cruz',
+      positionId: position.id,
+      badgeCode: randomBytes(16).toString('base64url'),
+    })
+    .returning();
+  if (!contractor || !person) return;
+  const worker = { companyId, contractorId: contractor.id, job: 'Soldador' };
+  await db.insert(contractorWorkers).values([
+    {
+      ...worker,
+      name: person.name,
+      personId: person.id,
+      startsOn: today(),
+      endsOn: addDays(today(), 90),
+      areas: 'Taller',
+      authorizedBy: 'Karla Méndez',
+    },
+    { ...worker, name: 'Paola Jiménez Mora' },
+  ]);
 }
 
 interface NewManager {

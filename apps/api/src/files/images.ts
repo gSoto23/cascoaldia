@@ -36,6 +36,30 @@ export async function cleanPhoto(input: Buffer): Promise<{ full: Buffer; small: 
   }
 }
 
+export interface CleanDocument {
+  body: Buffer;
+  type: 'application/pdf' | 'image/jpeg';
+}
+
+/** A photo is drawn again. A PDF only has to be one: it is never opened inside the app. */
+export async function cleanDocument(input: Buffer): Promise<CleanDocument> {
+  if (input.subarray(0, 5).toString('latin1') === '%PDF-') {
+    return { body: input, type: 'application/pdf' };
+  }
+  try {
+    const body = await (
+      await open(input, 'jpeg')
+    )
+      .autoOrient()
+      .resize(2200, 2200, { fit: 'inside', withoutEnlargement: true })
+      .jpeg({ quality: 80, mozjpeg: true })
+      .toBuffer();
+    return { body, type: 'image/jpeg' };
+  } catch {
+    throw rejected('DOCUMENT_REJECTED');
+  }
+}
+
 /** Refuses a blank sheet: a delivery needs a real stroke. */
 export async function cleanSignature(input: Buffer): Promise<Buffer> {
   const image = (await open(input, 'png')).flatten({ background: '#fff' }).greyscale();

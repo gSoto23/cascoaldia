@@ -1,7 +1,15 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import type { ImportResult, ImportRow, People, PersonDetail, PersonInput } from '@casco/schema';
+import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import type {
+  CheckInput,
+  ImportResult,
+  ImportRow,
+  People,
+  PersonDetail,
+  PersonInput,
+} from '@casco/schema';
 import { and, eq, sql } from 'drizzle-orm';
 import { randomBytes, randomUUID } from 'node:crypto';
+import type { Manager } from '../access/access.service.js';
 import { Database, type Transaction } from '../db/database.js';
 import { explain } from '../db/errors.js';
 import { EquipmentService } from '../equipment/equipment.service.js';
@@ -54,6 +62,46 @@ export class PeopleService {
       .catch(explain('EMPLOYEE_NUMBER_TAKEN'));
     if (!saved) throw new NotFoundException();
     return saved.id;
+  }
+
+  /**
+   * For the contractors module, inside its own transaction. Creates the person, or gives the
+   * position to someone who already came. Undefined when that is not an active contractor.
+   */
+  async placeContractor(
+    tx: Transaction,
+    { id, name, positionId }: { id: string | null; name: string; positionId: string },
+  ): Promise<string | undefined> {
+    const [saved] = await (id
+      ? tx
+          .update(people)
+          .set({ positionId })
+          .where(and(activePerson(id), eq(people.kind, 'contractor')))
+          .returning({ id: people.id })
+      : tx
+          .insert(people)
+          .values({ kind: 'contractor', name, positionId, badgeCode: newBadgeCode() })
+          .returning({ id: people.id }));
+    return saved?.id;
+  }
+
+  /** Contractors bring their own equipment. The plant's people sign for what they receive. */
+  async checkEquipment(manager: Manager, id: string, input: CheckInput): Promise<void> {
+    const [person] = await this.database.withCompany(manager.companyId, (tx) =>
+      tx.select({ kind: people.kind }).from(people).where(activePerson(id)),
+    );
+    if (!person) throw new NotFoundException();
+    if (person.kind !== 'contractor') throw new BadRequestException();
+    await this.equipment.check(manager, id, input);
+  }
+
+  /** Contractor people still coming to the plant, by id. */
+  async activeContractors(tx: Transaction): Promise<Map<string, string>> {
+    const found = await tx
+      .select({ id: people.id, name: people.name })
+      .from(people)
+      .where(and(eq(people.kind, 'contractor'), eq(people.active, true)));
+    return new Map(found.map((person) => [person.id, person.name]));
   }
 
   /** All the rows or none. Someone already registered is updated, and keeps badge and history. */
@@ -157,6 +205,7 @@ export class PeopleService {
       const dates = expirations.get(person.id);
       return {
         id: person.id,
+        kind: person.kind,
         employeeNumber: person.employeeNumber,
         name: person.name,
         size: person.size,

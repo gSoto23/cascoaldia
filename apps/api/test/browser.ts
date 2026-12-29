@@ -24,6 +24,8 @@ export const testEnv = (): Env => ({
 
 /** A browser: keeps its cookies and has its own network address. */
 export class Browser {
+  /** Sent with everything, like the link of a contractor. */
+  headers: Record<string, string> = {};
   private readonly cookies = new Map<string, string>();
 
   constructor(
@@ -38,6 +40,7 @@ export class Browser {
       method,
       redirect: 'manual',
       headers: {
+        ...this.headers,
         origin: APP_URL,
         'x-forwarded-for': this.ip,
         cookie: [...this.cookies].map(([name, value]) => `${name}=${value}`).join('; '),

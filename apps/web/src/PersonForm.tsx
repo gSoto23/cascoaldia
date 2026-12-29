@@ -65,7 +65,7 @@ export function PersonForm() {
             Número de empleado
             <input
               name="employeeNumber"
-              defaultValue={person?.employeeNumber}
+              defaultValue={person?.employeeNumber ?? ''}
               maxLength={30}
               aria-describedby="number-help"
               required
@@ -87,7 +87,7 @@ export function PersonForm() {
           </label>
           <label>
             Talla
-            <input name="size" defaultValue={person?.size} maxLength={10} required />
+            <input name="size" defaultValue={person?.size ?? ''} maxLength={10} required />
           </label>
         </Form>
       )}
