@@ -1,4 +1,10 @@
-import { catalogSchema, type Delivery, permitsSchema, personDetailSchema } from '@casco/schema';
+import {
+  catalogSchema,
+  type Delivery,
+  permitsSchema,
+  personDetailSchema,
+  type Picture,
+} from '@casco/schema';
 import { type ChangeEvent, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { explainError, send, useData } from './api.js';
@@ -6,11 +12,18 @@ import { QrCode } from './Badge.js';
 import { Confirm } from './Confirm.js';
 import { problemText, stoppedBy } from './standing.js';
 import { written } from './dates.js';
-import { ExpirationSign, ExpirationText, overall, withNames } from './expiration.js';
+import { ExpirationSign, ExpirationText, isMissing, overall, withNames } from './expiration.js';
 import { field, Form } from './Form.js';
 import { Photo, shrinkPhoto } from './Photo.js';
 import { Back, Shell, Waiting } from './Shell.js';
-import { Sign } from './signs.js';
+import { Sign, type SignProps } from './signs.js';
+import { type Outfit, Worker } from './Worker.js';
+
+/** The order of the labels next to the drawing. */
+const fromTheTop: Picture[] = ['helmet', 'glasses', 'earplugs', 'vest', 'gloves', 'shoes', 'other'];
+
+const listed = (items: { name: string }[]) =>
+  new Intl.ListFormat('es').format(items.map((item) => item.name.toLowerCase()));
 
 export function PersonPage() {
   const { id = '' } = useParams();
@@ -37,6 +50,33 @@ export function PersonPage() {
   const permits = allPermits.permits.filter((permit) => permit.personId === id);
   const stopped = stoppedBy(person, permits);
 
+  const items = withNames(person, catalog).sort(
+    (a, b) => fromTheTop.indexOf(a.picture) - fromTheTop.indexOf(b.picture),
+  );
+  const lacking = items.filter((item) => isMissing(item, today));
+  const outfit: Outfit = {};
+  for (const item of items) {
+    // Two things can share a drawing. If one is missing, it shows.
+    if (outfit[item.picture] !== 'missing') {
+      outfit[item.picture] = lacking.includes(item) ? 'missing' : 'worn';
+    }
+  }
+  const verdict = readVerdict();
+
+  function readVerdict(): { text: string; sign: Pick<SignProps, 'tone' | 'show'> } {
+    if (stopped) return { text: stopped, sign: { tone: 'stop', show: 'cross' } };
+    if (state === 'missing') {
+      return { text: `Le falta: ${listed(lacking)}`, sign: { tone: 'stop', show: 'cross' } };
+    }
+    if (state === 'unknown') {
+      return {
+        text: 'Su puesto no tiene equipo elegido',
+        sign: { tone: 'warn', show: 'exclamation' },
+      };
+    }
+    return { text: 'Equipo al día', sign: { tone: 'go', show: 'check' } };
+  }
+
   /** Runs it, shows what went wrong, and brings the fresh data. */
   async function run(work: () => Promise<unknown>) {
     setMessage('');
@@ -62,169 +102,171 @@ export function PersonPage() {
   }
 
   return (
-    <Shell>
-      <Back to="/personal" />
-      <header className="person">
-        <Photo person={person} size={132} full eager />
-        <label className="pill white small upload">
-          {person.photoId ? 'Cambiar la foto' : 'Agregar la foto'}
-          <input type="file" accept="image/*" onChange={changePhoto} />
-        </label>
-        {!person.photoId && (
-          <p className="muted">De frente, con buena luz, sin casco ni lentes oscuros.</p>
-        )}
-        <p role="status">{message}</p>
-        <h1>{person.name}</h1>
-        <p className="muted">
-          {contractor
-            ? `${person.position.name}, contratista`
-            : `${person.position.name}, talla ${person.size ?? ''}, n.º ${person.employeeNumber ?? ''}`}
-        </p>
-        {stopped && (
-          <span className="state missing">
-            <Sign tone="stop" show="cross" size={30} /> {stopped}
-          </span>
-        )}
-        {state === 'missing' && (
-          <span className="state missing">
-            <Sign tone="stop" show="cross" size={30} /> Le falta equipo
-          </span>
-        )}
-        {(state === 'soon' || state === 'good') && (
-          <span className="state">
-            <Sign tone="go" show="check" size={28} /> Equipo al día
-          </span>
-        )}
-      </header>
-
-      {contractor && (
-        <section className="card stack">
-          <h2>Autorización</h2>
-          {permits.map((permit) => (
-            <div key={permit.contractor.id}>
-              <Link className="link" to={`/contratistas/${permit.contractor.id}`}>
-                {permit.contractor.name}
-              </Link>
-              <small>
-                Hasta el {written(permit.endsOn)}. {permit.areas}
-              </small>
-              {permit.problems.map((problem) => (
-                <small key={problem} className="bad">
-                  {problemText[problem]}
-                </small>
-              ))}
-            </div>
-          ))}
-          {permits.length === 0 && <p>Ninguna empresa contratista tiene a esta persona.</p>}
-        </section>
-      )}
-
-      <section className="card needs-grid" aria-label="Equipo del puesto">
-        {withNames(person, catalog).map((item) => (
-          <div key={item.id}>
-            <span className="stacked">
-              <Sign tone="do" show={item.picture} size={68} />
-              <ExpirationSign
-                expiresOn={item.expiresOn}
-                today={today}
-                size={34}
-                missing={missing}
-              />
-            </span>
-            <b>{item.name}</b>
-            <ExpirationText expiresOn={item.expiresOn} today={today} missing={missing} />
-          </div>
-        ))}
-        {state === 'unknown' && (
-          <div>
-            <Sign tone="warn" show="exclamation" size={56} />
-            <p>Todavía no se eligió qué equipo necesita su puesto.</p>
-            <Link className="link" to={`/ajustes/puestos/${person.position.id}`}>
-              Elegir el equipo
-            </Link>
-          </div>
-        )}
-      </section>
-      {person.equipment.length > 0 && (
-        <Link className="pill blue" to={contractor ? `/personal/${id}/revisar` : `/entregar/${id}`}>
-          {contractor ? 'Revisar su equipo' : 'Entregar equipo'}
-        </Link>
-      )}
-
-      <section className="card row">
-        <QrCode code={person.badgeCode} />
+    <Shell wide>
+      <header className="row">
+        <Back to="/personal" />
         <span className="grow">
-          <b>Carné</b>
-          <Link className="link" to={`/personal/${id}/carne`}>
-            Ver o imprimir
-          </Link>
-          <button
-            className="link"
-            onClick={() => {
-              setAsking('badge');
-            }}
-          >
-            Se perdió: hacer otro
-          </button>
+          <h1 className="name">{person.name}</h1>
+          <p className="muted">
+            {contractor
+              ? `${person.position.name}, contratista`
+              : `${person.position.name}, talla ${person.size ?? ''}, n.º ${person.employeeNumber ?? ''}`}
+          </p>
         </span>
-      </section>
-      {asking === 'badge' && (
-        <Confirm
-          question="El carné anterior deja de servir y hay que imprimir el nuevo."
-          action="Hacer otro carné"
-          onCancel={() => {
-            setAsking(undefined);
-          }}
-          onConfirm={async () => {
-            setAsking(undefined);
-            await run(() => send(`/people/${id}/badge`, {}));
-          }}
-        />
-      )}
+      </header>
+      <div className="person">
+        <div className="stage">
+          <Worker outfit={outfit} />
+          <ul>
+            {items.map((item) => (
+              <li key={item.id}>
+                <ExpirationSign
+                  expiresOn={item.expiresOn}
+                  today={today}
+                  size={34}
+                  missing={missing}
+                />
+                <span>
+                  <b>{item.name}</b>
+                  <ExpirationText expiresOn={item.expiresOn} today={today} missing={missing} />
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="details">
+          <section className="card stack">
+            <div className="row verdict">
+              <Sign {...verdict.sign} size={52} />
+              <h2>{verdict.text}</h2>
+            </div>
+            {stopped && lacking.length > 0 && <p>También le falta: {listed(lacking)}.</p>}
+            {state === 'unknown' ? (
+              <Link className="pill main" to={`/ajustes/puestos/${person.position.id}`}>
+                Elegir el equipo de su puesto
+              </Link>
+            ) : (
+              <Link
+                className="pill main"
+                to={contractor ? `/personal/${id}/revisar` : `/entregar/${id}`}
+              >
+                {contractor ? 'Revisar su equipo' : 'Entregar equipo'}
+              </Link>
+            )}
+          </section>
 
-      {deliveries.length > 0 && (
-        <section className="card stack">
-          <h2>{contractor ? 'Equipo revisado' : 'Entregas firmadas'}</h2>
-          {deliveries.map((delivery) => (
-            <SignedDelivery
-              key={delivery.id}
-              delivery={delivery}
-              name={person.name}
-              onChange={reload}
+          {contractor && (
+            <section className="card stack">
+              <h2>Autorización</h2>
+              {permits.map((permit) => (
+                <div key={permit.contractor.id}>
+                  <Link className="link" to={`/contratistas/${permit.contractor.id}`}>
+                    {permit.contractor.name}
+                  </Link>
+                  <small>
+                    Hasta el {written(permit.endsOn)}. {permit.areas}
+                  </small>
+                  {permit.problems.map((problem) => (
+                    <small key={problem} className="bad">
+                      {problemText[problem]}
+                    </small>
+                  ))}
+                </div>
+              ))}
+              {permits.length === 0 && <p>Ninguna empresa contratista tiene a esta persona.</p>}
+            </section>
+          )}
+
+          <section className="card row">
+            <Photo person={person} size={104} full eager />
+            <span className="grow stack">
+              <label className="pill gray small upload">
+                {person.photoId ? 'Cambiar la foto' : 'Agregar la foto'}
+                <input type="file" accept="image/*" onChange={changePhoto} />
+              </label>
+              {!person.photoId && (
+                <small>De frente, con buena luz, sin casco ni lentes oscuros.</small>
+              )}
+              <p role="status">{message}</p>
+            </span>
+          </section>
+
+          <section className="card row">
+            <QrCode code={person.badgeCode} />
+            <span className="grow">
+              <b>Carné</b>
+              <Link className="link" to={`/personal/${id}/carne`}>
+                Ver o imprimir
+              </Link>
+              <button
+                className="link"
+                onClick={() => {
+                  setAsking('badge');
+                }}
+              >
+                Se perdió: hacer otro
+              </button>
+            </span>
+          </section>
+          {asking === 'badge' && (
+            <Confirm
+              question="El carné anterior deja de servir y hay que imprimir el nuevo."
+              action="Hacer otro carné"
+              onCancel={() => {
+                setAsking(undefined);
+              }}
+              onConfirm={async () => {
+                setAsking(undefined);
+                await run(() => send(`/people/${id}/badge`, {}));
+              }}
             />
-          ))}
-        </section>
-      )}
+          )}
 
-      <div className="links">
-        <Link to={`/personal/${id}/editar`}>Editar los datos</Link>
-        <button
-          className="link"
-          onClick={() => {
-            setAsking('leave');
-          }}
-        >
-          {contractor ? 'Ya no viene' : 'Ya no trabaja aquí'}
-        </button>
+          {deliveries.length > 0 && (
+            <section className="card stack">
+              <h2>{contractor ? 'Equipo revisado' : 'Entregas firmadas'}</h2>
+              {deliveries.map((delivery) => (
+                <SignedDelivery
+                  key={delivery.id}
+                  delivery={delivery}
+                  name={person.name}
+                  onChange={reload}
+                />
+              ))}
+            </section>
+          )}
+
+          <div className="links">
+            <Link to={`/personal/${id}/editar`}>Editar los datos</Link>
+            <button
+              className="link"
+              onClick={() => {
+                setAsking('leave');
+              }}
+            >
+              {contractor ? 'Ya no viene' : 'Ya no trabaja aquí'}
+            </button>
+          </div>
+          {asking === 'leave' && (
+            <Confirm
+              question={`${person.name} sale de la lista, el carné deja de servir y la foto se borra. Su historial se conserva.`}
+              action="Sacar de la lista"
+              onCancel={() => {
+                setAsking(undefined);
+              }}
+              onConfirm={async () => {
+                try {
+                  await send(`/people/${id}/leave`, {});
+                  await navigate('/personal');
+                } catch (problem) {
+                  setAsking(undefined);
+                  setMessage(explainError(problem));
+                }
+              }}
+            />
+          )}
+        </div>
       </div>
-      {asking === 'leave' && (
-        <Confirm
-          question={`${person.name} sale de la lista, el carné deja de servir y la foto se borra. Su historial se conserva.`}
-          action="Sacar de la lista"
-          onCancel={() => {
-            setAsking(undefined);
-          }}
-          onConfirm={async () => {
-            try {
-              await send(`/people/${id}/leave`, {});
-              await navigate('/personal');
-            } catch (problem) {
-              setAsking(undefined);
-              setMessage(explainError(problem));
-            }
-          }}
-        />
-      )}
     </Shell>
   );
 }

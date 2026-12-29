@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { auth, explain, loadProviders } from './access.js';
 import { field, Form } from './Form.js';
 import { SecondStep } from './SecondStep.js';
+import { Logo } from './Logo.js';
 import { Screen } from './signs.js';
 
 const names = { google: 'Google', microsoft: 'Microsoft' } as const;
@@ -29,8 +30,10 @@ export function SignIn({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <Screen sign="helmet">
-      <h1>Casco al Día</h1>
+    <Screen scene="worker">
+      <h1>
+        <Logo />
+      </h1>
       <Form
         action="Entrar"
         initialError={outsideError ? explain({ code: outsideError }) : undefined}

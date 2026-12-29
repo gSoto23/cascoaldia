@@ -1,5 +1,4 @@
 import {
-  contractorsSchema,
   type Permits,
   type Person,
   type Requirement,
@@ -7,10 +6,7 @@ import {
   type WorkerProblem,
 } from '@casco/schema';
 import type { ReactNode } from 'react';
-import { Link } from 'react-router';
-import { useData } from './api.js';
-import { expiration, ExpirationSign, ExpirationText } from './expiration.js';
-import { Icon, Sign } from './signs.js';
+import { expiration, ExpirationSign, ExpirationText, overall } from './expiration.js';
 
 export const requirementName: Record<Requirement, string> = {
   work_risk: 'Póliza de riesgos del trabajo',
@@ -39,6 +35,14 @@ export function stoppedBy(person: Person, permits: Permits['permits']): string |
   return problems.includes('not_on_payroll') ? 'No está en la planilla' : 'Fuera de las fechas';
 }
 
+/** Equipment, and for a contractor also the company and the permit. */
+export const isReady = (person: Person, permits: Permits['permits'], today: string) =>
+  ['soon', 'good'].includes(overall(person, today)) &&
+  !stoppedBy(
+    person,
+    permits.filter((permit) => permit.personId === person.id),
+  );
+
 /** The worst thing about the papers of a company. */
 export function standing(requirements: RequirementState[], today: string) {
   if (requirements.some((one) => one.state !== 'valid')) return 'stop';
@@ -66,33 +70,5 @@ export function RequirementLine({ requirement, today, children, action }: LinePr
       </span>
       {action}
     </div>
-  );
-}
-
-/** The way in to the companies on a phone, with what waits for the manager. */
-export function ContractorsLine() {
-  const { data } = useData(contractorsSchema, '/contractors');
-  if (!data) return null;
-  const { contractors, today } = data;
-  const stopped = contractors.filter((one) => standing(one.requirements, today) === 'stop').length;
-  const waiting = contractors.reduce((sum, one) => sum + one.waiting, 0);
-  const notes = [
-    stopped > 0 && `${stopped} sin documentos al día`,
-    waiting > 0 && `${waiting} por revisar`,
-  ].filter(Boolean);
-  return (
-    <Link className="card line narrow" to="/contratistas">
-      {stopped > 0 ? (
-        <Sign tone="stop" show="cross" size={40} />
-      ) : (
-        <Icon name="document" size={34} />
-      )}
-      <span className="grow">
-        <b>Empresas contratistas</b>
-        <small>
-          {notes.join(', ') || (contractors.length > 0 ? 'Todo al día' : 'Todavía no hay ninguna')}
-        </small>
-      </span>
-    </Link>
   );
 }

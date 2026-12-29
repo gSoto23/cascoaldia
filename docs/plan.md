@@ -2,7 +2,7 @@
 
 28 dic 2026
 
-**Casco al Día se construye completo como un solo sistema en TypeScript, en un servidor de Lightsail con base de datos administrada, por unos $47 al mes.** Lo puede mantener una sola persona. El diseño ya está definido en la [demostración](https://claude.ai/artifact/A5PfgATv23T9XpsLjK8PVf) y en [La señal moderna](https://claude.ai/artifact/66Cs8aHawPuEZ46xhVk2B6#page-senal2).
+**Casco al Día se construye completo como un solo sistema en TypeScript, en un servidor de Lightsail con base de datos administrada, por unos $47 al mes.** Lo puede mantener una sola persona. El diseño ya está definido en la [demostración](https://claude.ai/artifact/A5PfgATv23T9XpsLjK8PVf) y en las [propuestas Reflectivo](https://claude.ai/artifact/77dg6JCc7Di4w9vgcQDUki).
 
 ## Decisiones tomadas
 
@@ -405,6 +405,8 @@ Se agregan al plan conforme se construye. El texto de arriba es la copia del pla
 | Claves locales | `npm run up` las genera al azar en `.env` | Ninguna queda en el repositorio, que es público |
 | Conexión de Better Auth con NestJS | El conector oficial de Better Auth para Node, sin el paquete de la comunidad | Se probaron los dos y funcionan. El oficial son dos líneas; el otro depende de partes internas de NestJS y trae permisos que aquí se resuelven distinto |
 | Segundo paso | Opcional por decisión de Gerardo, el 28 de diciembre de 2026. A quien lo enciende, el servidor se lo exige en cada consulta | Tener el segundo paso encendido en la cuenta no prueba que esa sesión lo haya usado |
+| Diseño | Reflectivo, elegido por Gerardo el 28 de diciembre de 2026 en las [propuestas](https://claude.ai/artifact/77dg6JCc7Di4w9vgcQDUki). Reemplaza el aspecto de La señal moderna y conserva sus cuatro señales | La señalética sigue, con una paleta y un dibujo propios |
+| Logo | Tres franjas de cinta reflectiva dobladas en forma de check, elegido por Gerardo el 28 de diciembre de 2026. En tamaños chicos quedan dos franjas | Sale del estilo Reflectivo y se dibuja en `Logo.tsx`, sin agregar otra letra |
 | Cuentas de Google y Microsoft | Se unen a una persona registrada solo con correo verificado por el proveedor | Una organización de Microsoft puede escribir un correo ajeno en una cuenta suya |
 | Empresa del encargado | Una por persona, en `managers` | Es lo que pide el plan; si un cliente necesita más, se cambia la llave de la tabla |
 | `packages/rules` | Se crea en la fase 5 | Ninguna función la usa todavía |

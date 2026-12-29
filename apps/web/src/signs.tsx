@@ -1,59 +1,22 @@
 import type { Picture } from '@casco/schema';
 import type { ReactNode } from 'react';
+import { products, Worker } from './Worker.js';
 
 /** Blue circle: something to do. Green square: go. Red octagon: stop. Yellow triangle: attention. */
 export type Tone = 'do' | 'go' | 'stop' | 'warn';
 
 const shapes: Record<Tone, ReactNode> = {
-  do: (
-    <>
-      <circle cx="50" cy="50" r="50" fill="var(--blue)" />
-      <circle cx="50" cy="50" r="45" fill="none" stroke="#fff" strokeWidth="2.5" />
-    </>
-  ),
-  go: (
-    <>
-      <rect width="100" height="100" rx="26" fill="var(--green)" />
-      <rect
-        x="5"
-        y="5"
-        width="90"
-        height="90"
-        rx="21"
-        fill="none"
-        stroke="#fff"
-        strokeWidth="2.5"
-      />
-    </>
-  ),
-  stop: (
-    <>
-      <path d="M29.3 0h41.4L100 29.3v41.4L70.7 100H29.3L0 70.7V29.3z" fill="var(--red)" />
-      <path
-        d="M31.4 5h37.200L95 31.4v37.200L68.6 95H31.4L5 68.6V31.4z"
-        fill="none"
-        stroke="#fff"
-        strokeWidth="2.5"
-      />
-    </>
-  ),
+  do: <circle cx="50" cy="50" r="50" fill="var(--blue)" />,
+  go: <rect width="100" height="100" rx="22" fill="var(--green)" />,
+  stop: <path d="M29.3 0h41.4L100 29.3v41.4L70.7 100H29.3L0 70.7V29.3z" fill="var(--red)" />,
   warn: (
-    <>
-      <path
-        d="M50 16l37 66H13z"
-        fill="var(--yellow)"
-        stroke="var(--yellow)"
-        strokeWidth="20"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M50 17l36 64H14z"
-        fill="none"
-        stroke="var(--ink)"
-        strokeWidth="4"
-        strokeLinejoin="round"
-      />
-    </>
+    <path
+      d="M50 14l40 72H10z"
+      fill="var(--yellow)"
+      stroke="var(--yellow)"
+      strokeWidth="16"
+      strokeLinejoin="round"
+    />
   ),
 };
 
@@ -141,6 +104,16 @@ const pictures = {
       <circle cx="65" cy="67" r="13" fill={hole} stroke={color} strokeWidth="9" />
     </>
   ),
+  home: (color: string) => <path d="M50 12L12 46h11v40h20V62h14v24h20V46h11z" fill={color} />,
+  barrier: (color: string, hole: string) => (
+    <>
+      <path d="M12 88V24h15v14h61v14H27v36z" fill={color} />
+      <path d="M44 38l-8 14M62 38l-8 14M80 38l-8 14" stroke={hole} strokeWidth="6" />
+    </>
+  ),
+  next: (color: string) => (
+    <path d="M12 50h70M54 20l30 30-30 30" fill="none" stroke={color} strokeWidth="13" />
+  ),
   back: (color: string) => (
     <path
       d="M62 18L30 50l32 32"
@@ -157,20 +130,9 @@ export type PictureName = keyof typeof pictures;
 
 /** These two fill the whole sign. */
 const marks = {
-  check: (
-    <path
-      d="M29 52l14 14 28-31"
-      fill="none"
-      stroke="#fff"
-      strokeWidth="11"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  ),
-  cross: <path d="M36 36l28 28M64 36L36 64" stroke="#fff" strokeWidth="11" strokeLinecap="round" />,
-  exclamation: (
-    <path d="M50 38v20M50 70v1" stroke="var(--ink)" strokeWidth="8" strokeLinecap="round" />
-  ),
+  check: <path d="M31 52l13 13 26-29" fill="none" stroke="#fff" strokeWidth="11" />,
+  cross: <path d="M35 35l30 30M65 35L35 65" stroke="#fff" strokeWidth="11" />,
+  exclamation: <path d="M50 34v27M50 69v10" stroke="var(--ink)" strokeWidth="10" />,
 };
 
 const holes: Record<Tone, string> = {
@@ -180,7 +142,7 @@ const holes: Record<Tone, string> = {
   warn: 'var(--yellow)',
 };
 
-interface SignProps {
+export interface SignProps {
   tone: Tone;
   /** A number writes the days left. */
   show: PictureName | keyof typeof marks | number;
@@ -199,13 +161,13 @@ export function Sign({ tone, show, size, label }: SignProps) {
     >
       {shapes[tone]}
       {typeof show === 'number' ? (
-        <text x="50" y="74" textAnchor="middle" fontSize="36" fontWeight="800" fill="var(--ink)">
+        <text x="50" y="79" textAnchor="middle" fontSize="42" fontWeight="700" fill="var(--ink)">
           {show}
         </text>
       ) : show in marks ? (
         marks[show as keyof typeof marks]
       ) : (
-        <g transform="translate(20 20) scale(.6)">
+        <g transform="translate(19 19) scale(.62)">
           {pictures[show as PictureName](tone === 'warn' ? 'var(--ink)' : '#fff', holes[tone])}
         </g>
       )}
@@ -222,31 +184,51 @@ export function Icon({ name, size = 24 }: { name: PictureName; size?: number }) 
   );
 }
 
-const screens = {
-  helmet: { tone: 'do', show: 'helmet' },
-  lock: { tone: 'do', show: 'lock' },
-  check: { tone: 'go', show: 'check' },
-  warning: { tone: 'warn', show: 'exclamation' },
-} satisfies Record<string, SignProps>;
+/** The same drawing in two tones, with the light from the left. */
+function Drawing({ name, colors }: { name: PictureName; colors: [string, string] }) {
+  return (
+    <svg viewBox="0 0 100 100">
+      {pictures[name](colors[0], 'var(--ink)')}
+      <svg x="50" width="50" height="100" viewBox="50 0 50 100">
+        {pictures[name](colors[1], 'var(--ink)')}
+      </svg>
+    </svg>
+  );
+}
+
+const silver: [string, string] = ['#fff', '#c9d2d1'];
+const orange: [string, string] = ['#f08a24', '#cf6d10'];
+
+const scenes = {
+  worker: <Worker outfit={{ helmet: 'worn', vest: 'worn', gloves: 'worn', shoes: 'worn' }} />,
+  check: <Sign tone="go" show="check" />,
+  warning: <Sign tone="warn" show="exclamation" />,
+  lock: <Drawing name="lock" colors={silver} />,
+  helmet: products.helmet,
+  vest: products.vest,
+  glasses: <Drawing name="glasses" colors={['#8fd3e8', '#5fb0cc']} />,
+  gloves: <Drawing name="gloves" colors={orange} />,
+  shoes: <Drawing name="shoes" colors={['#a9703c', '#84532a']} />,
+  earplugs: <Drawing name="earplugs" colors={orange} />,
+  other: <Drawing name="other" colors={silver} />,
+} satisfies Record<Picture, ReactNode> & Record<string, ReactNode>;
 
 interface ScreenProps {
-  sign: keyof typeof screens | Picture;
-  /** Floats over the sign on a phone. */
+  scene: keyof typeof scenes;
+  /** Floats over the scene. */
   top?: ReactNode;
-  /** Leaves more room under the sign. */
+  /** Leaves more room under the scene. */
   short?: boolean;
   children: ReactNode;
 }
 
-/** The giant sign bleeds off the top on a phone, and stands on the left on a computer. */
-export function Screen({ sign, top, short, children }: ScreenProps) {
-  const props: SignProps =
-    sign in screens ? screens[sign as keyof typeof screens] : { tone: 'do', show: sign as Picture };
+/** One big drawing: on top on a phone, on the left on a computer. */
+export function Screen({ scene, top, short, children }: ScreenProps) {
   return (
-    <main className={`screen ${props.tone} ${short ? 'short' : ''}`}>
-      {top && <div className="top">{top}</div>}
-      <div className="sign">
-        <Sign {...props} />
+    <main className="screen">
+      <div className={`scene ${scene} ${short ? 'short' : ''}`} aria-hidden={!top}>
+        {scenes[scene]}
+        {top && <div className="top">{top}</div>}
       </div>
       <div className="content">{children}</div>
     </main>

@@ -25,19 +25,26 @@ export function overall(person: Person, today: string): 'unknown' | 'missing' | 
   return soon ? 'soon' : 'good';
 }
 
-export function ExpirationSign(props: TextProps & { size: number }) {
+interface SignProps extends TextProps {
+  size: number;
+  /** Of the equipment, when no text next to the sign says it. */
+  name?: string;
+}
+
+export function ExpirationSign(props: SignProps) {
   const { expiresOn, today, size, missing = 'Sin entregar' } = props;
+  const label = (text: string) => (props.name ? `${props.name}: ${text.toLowerCase()}` : text);
   switch (expiration(expiresOn, today)) {
     case 'missing':
-      return <Sign tone="stop" show="cross" size={size} label={missing} />;
+      return <Sign tone="stop" show="cross" size={size} label={label(missing)} />;
     case 'expired':
-      return <Sign tone="stop" show="cross" size={size} label="Vencido" />;
+      return <Sign tone="stop" show="cross" size={size} label={label('Vencido')} />;
     case 'soon': {
       const days = daysUntil(expiresOn ?? today, today);
-      return <Sign tone="warn" show={days} size={size} label={`Vence en ${days} días`} />;
+      return <Sign tone="warn" show={days} size={size} label={label(`Vence en ${days} días`)} />;
     }
     case 'good':
-      return <Sign tone="go" show="check" size={size} label="Al día" />;
+      return <Sign tone="go" show="check" size={size} label={label('Al día')} />;
   }
 }
 

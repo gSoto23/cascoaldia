@@ -29,7 +29,7 @@ export function App() {
       return <SignIn onDone={refresh} />;
     case 'COMPANY_REQUIRED':
       return (
-        <Screen sign="warning">
+        <Screen scene="warning">
           <h1>Falta tu empresa</h1>
           <p>Tu cuenta no tiene una empresa activa. Avisale a quien administra Casco al Día.</p>
           <button className="pill" onClick={() => void signOut()}>
@@ -39,7 +39,7 @@ export function App() {
       );
     case 'OFFLINE':
       return (
-        <Screen sign="warning">
+        <Screen scene="warning">
           <h1>No hay conexión</h1>
           <p>No se pudo hablar con el servidor.</p>
           <button className="pill" onClick={refresh}>

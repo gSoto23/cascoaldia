@@ -18,7 +18,7 @@ export function ContractorAccess() {
   const { data, error, reload } = useData(contractorAccessSchema, path);
   if (error) {
     return (
-      <Screen sign="warning">
+      <Screen scene="warning">
         <h1>No se pudo abrir</h1>
         <p>{error}</p>
         <button className="pill" onClick={() => void reload()}>

@@ -20,7 +20,7 @@ Reglas de trabajo para Claude en este repositorio. El plan completo está en `do
 ## Interfaz
 
 - Español de Costa Rica, con vos. Primero para celular.
-- Estilo La señal moderna: círculo azul es lo que hay que hacer, cuadro verde pasa, octágono rojo no pasa, triángulo amarillo está por vencer.
+- Estilo Reflectivo, el del chaleco de alta visibilidad: lima `--lime` para la acción principal, tinta `--ink`, cinta plateada y la persona dibujada con su equipo (`Worker.tsx`). Se conservan las señales: círculo azul es lo que hay que hacer, cuadro verde pasa, octágono rojo no pasa, triángulo amarillo está por vencer.
 - Sin logos ni material de terceros. Nunca decir que un curso está avalado.
 
 ## Datos y seguridad

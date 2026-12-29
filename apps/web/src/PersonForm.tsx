@@ -30,7 +30,7 @@ export function PersonForm() {
       {catalog.positions.length === 0 ? (
         <div className="card stack">
           <p>Primero hace falta al menos un puesto.</p>
-          <Link className="pill blue" to="/ajustes/puestos/nuevo">
+          <Link className="pill main" to="/ajustes/puestos/nuevo">
             Crear un puesto
           </Link>
         </div>

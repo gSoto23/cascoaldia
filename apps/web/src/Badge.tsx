@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { useParams } from 'react-router';
 import { renderSVG } from 'uqr';
 import { useData } from './api.js';
+import { Mark } from './Logo.js';
 import { Photo } from './Photo.js';
 import { Back, Shell, Waiting } from './Shell.js';
 
@@ -15,7 +16,10 @@ export function QrCode({ code }: { code: string }) {
 function Badge({ person, company }: { person: Person; company: string }) {
   return (
     <article className="badge">
-      <header>{company}</header>
+      <header>
+        <Mark small />
+        <span>{company}</span>
+      </header>
       <Photo person={person} size={80} eager />
       <div>
         <b>{person.name}</b>
@@ -40,7 +44,7 @@ export function Badges({ me }: { me: Me }) {
       {people ? (
         <>
           <button
-            className="pill blue screen-only"
+            className="pill main screen-only"
             onClick={() => {
               window.print();
             }}

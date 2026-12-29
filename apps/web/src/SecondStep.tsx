@@ -12,7 +12,7 @@ export function SecondStep({ onDone, onRestart }: Props) {
   const [backup, setBackup] = useState(false);
 
   return (
-    <Screen sign="lock">
+    <Screen scene="lock">
       <h1>Segundo paso</h1>
       <p>
         {backup

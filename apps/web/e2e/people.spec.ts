@@ -35,7 +35,7 @@ test('una encargada carga 400 personas y firma una entrega', async ({ page }, { 
 
   await page.goto('/');
   await enterPassword(page, company.email, company.password);
-  await expect(page.getByRole('heading', { name: 'Personal' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Hoy' })).toBeVisible();
 
   await test.step('cargar desde Excel', async () => {
     await page.getByRole('link', { name: 'Cargar desde Excel' }).click();
@@ -65,7 +65,7 @@ test('una encargada carga 400 personas y firma una entrega', async ({ page }, { 
       await expect(page.getByRole('heading', { name: 'Ajustes' })).toBeVisible();
     }
     await page.getByRole('link', { name: 'Bodega' }).click();
-    await page.getByLabel('Casco').check();
+    await page.getByRole('checkbox', { name: 'Casco' }).check();
     await page.getByLabel('Guantes').check();
     await page.getByRole('button', { name: 'Guardar' }).click();
     await expect(page.getByText('Casco, Guantes')).toBeVisible();
@@ -79,7 +79,7 @@ test('una encargada carga 400 personas y firma una entrega', async ({ page }, { 
     await page.getByLabel('Buscar').fill('esquivel');
     await expectNoOverflow(page);
     await page.getByRole('listitem').first().getByRole('link').click();
-    await expect(page.getByText('Le falta equipo')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Le falta: casco y guantes' })).toBeVisible();
 
     // As heavy as a real one. The server takes 2 MB at most, so the phone has to shrink it.
     const photo = await sharp({
@@ -113,13 +113,31 @@ test('una encargada carga 400 personas y firma una entrega', async ({ page }, { 
     await expect(page.getByRole('heading', { name: 'Entregado' })).toBeVisible();
 
     await page.getByRole('link', { name: 'Ver el expediente' }).click();
-    await expect(page.getByText('Equipo al día')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Equipo al día' })).toBeVisible();
     const signature = page.getByAltText(/^Firma de/);
     await expect(signature).toBeVisible();
     await signature.scrollIntoViewIfNeeded();
     await expect
       .poll(() => signature.evaluate((image: HTMLImageElement) => image.naturalWidth))
       .toBe(600);
+  });
+
+  await test.step('ver cómo está la planta', async () => {
+    const address = page.url();
+    await page.getByRole('link', { name: 'Hoy' }).click();
+    await expect(
+      page.getByRole('heading', { name: '1 de 400 personas están al día' }),
+    ).toBeVisible();
+    await expectNoOverflow(page);
+    const missing = page.getByRole('link', { name: 'Les falta equipo' });
+    const count = Number((await missing.innerText()).replace(/\D/g, ''));
+    expect(count).toBeGreaterThan(0);
+    await missing.click();
+    // The filter comes open, with the same number.
+    await expect(
+      page.getByRole('button', { name: `Les falta equipo ${count}`, pressed: true }),
+    ).toBeVisible();
+    await page.goto(address);
   });
 
   await test.step('ver el carné', async () => {
