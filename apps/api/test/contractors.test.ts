@@ -38,7 +38,6 @@ async function newPlant(requirements: Requirement[] = ['work_risk', 'liability']
   await createManager(drizzle(owner), { name: 'Karla Méndez', email, password, companyId });
   const manager = new Browser(await app.getUrl(), password);
   await manager.signIn(email);
-  await manager.enroll();
 
   const create = async (path: string, body: unknown) => {
     const response = await manager.send(path, body);

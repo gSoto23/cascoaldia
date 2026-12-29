@@ -29,7 +29,6 @@ async function newCompany() {
   await createManager(drizzle(owner), { name: 'Karla Méndez', email, password, companyId: id });
   const browser = new Browser(await app.getUrl(), password);
   await browser.signIn(email);
-  await browser.enroll();
   return { id, browser };
 }
 

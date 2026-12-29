@@ -20,6 +20,7 @@ export interface Manager {
   name: string;
   email: string;
   companyId: string;
+  secondStep: boolean;
 }
 
 /** Who is asking, and for which company. Uses the `casco_auth` role, which sees no company data. */
@@ -46,20 +47,28 @@ export class AccessService implements OnApplicationShutdown {
   async identify(headers: IncomingHttpHeaders): Promise<Manager> {
     const found = await this.auth.api.getSession({ headers: fromNodeHeaders(headers) });
     if (!found) throw new UnauthorizedException(denied('SIGN_IN_REQUIRED'));
-    if (!found.session.secondStep) throw new ForbiddenException(denied('SECOND_STEP_REQUIRED'));
+    // Each manager may turn on the second step. From then on, a session that skipped it is worthless.
+    if (found.user.twoFactorEnabled && !found.session.secondStep) {
+      throw new UnauthorizedException(denied('SIGN_IN_REQUIRED'));
+    }
 
     const [manager] = await this.db
       .select({ companyId: managers.companyId })
       .from(managers)
       .where(eq(managers.userId, found.user.id));
     if (!manager) throw new ForbiddenException(denied('COMPANY_REQUIRED'));
-    return { name: found.user.name, email: found.user.email, companyId: manager.companyId };
+    return {
+      name: found.user.name,
+      email: found.user.email,
+      companyId: manager.companyId,
+      secondStep: Boolean(found.user.twoFactorEnabled),
+    };
   }
 
-  async describe({ name, email, companyId }: Manager): Promise<Me> {
+  async describe({ name, email, companyId, secondStep }: Manager): Promise<Me> {
     const company = await this.database.withCompany(companyId, (tx) => this.company(tx));
     if (!company) throw new ForbiddenException(denied('COMPANY_REQUIRED'));
-    return { name, email, company };
+    return { name, email, company, secondStep };
   }
 
   /** The company of the current transaction. */

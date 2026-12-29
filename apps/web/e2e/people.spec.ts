@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import sharp from 'sharp';
-import { enterPassword, expectNoOverflow, newCompany, setUpSecondStep, watch } from './manager.js';
+import { enterPassword, expectNoOverflow, newCompany, watch } from './manager.js';
 
 let company: Awaited<ReturnType<typeof newCompany>>;
 
@@ -35,7 +35,7 @@ test('una encargada carga 400 personas y firma una entrega', async ({ page }, { 
 
   await page.goto('/');
   await enterPassword(page, company.email, company.password);
-  await setUpSecondStep(page, company.password);
+  await expect(page.getByRole('heading', { name: 'Personal' })).toBeVisible();
 
   await test.step('cargar desde Excel', async () => {
     await page.getByRole('link', { name: 'Cargar desde Excel' }).click();

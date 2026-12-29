@@ -12,6 +12,7 @@ import { People } from './People.js';
 import { PersonForm } from './PersonForm.js';
 import { PersonPage } from './PersonPage.js';
 import { Permit } from './Permit.js';
+import { SecondStepSettings } from './SecondStepSettings.js';
 import { EquipmentForm, PositionForm, Settings } from './Settings.js';
 
 function ScrollToTop() {
@@ -22,8 +23,15 @@ function ScrollToTop() {
   return null;
 }
 
+interface Props {
+  me: Me;
+  /** Something about the account is different now. */
+  onChange: () => void;
+  onSignOut: () => void;
+}
+
 /** Everything the manager sees after signing in. */
-export function Manager({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
+export function Manager({ me, onChange, onSignOut }: Props) {
   return (
     <BrowserRouter>
       <ScrollToTop />
@@ -44,6 +52,10 @@ export function Manager({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
         <Route path="/entregar" element={<ChoosePerson />} />
         <Route path="/entregar/:id" element={<Deliver />} />
         <Route path="/ajustes" element={<Settings me={me} onSignOut={onSignOut} />} />
+        <Route
+          path="/ajustes/segundo-paso"
+          element={<SecondStepSettings me={me} onChange={onChange} />}
+        />
         <Route path="/ajustes/puestos/nuevo" element={<PositionForm />} />
         <Route path="/ajustes/puestos/:id" element={<PositionForm />} />
         <Route path="/ajustes/equipo/nuevo" element={<EquipmentForm />} />
