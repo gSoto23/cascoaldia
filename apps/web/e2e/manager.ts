@@ -188,7 +188,7 @@ export async function expectNoOverflow(page: Page) {
 /** Collects what the browser complains about. */
 export function watch(page: Page): string[] {
   const problems: string[] = [];
-  page.on('pageerror', (error) => problems.push(error.message));
+  page.on('pageerror', (error) => problems.push(error.stack ?? error.message));
   page.on('console', (message) => {
     if (
       // Before signing in, the server refuses on purpose.

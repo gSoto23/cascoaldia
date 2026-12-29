@@ -54,7 +54,11 @@ describe('password and second step', () => {
       const email = await newManager(plant.id);
       const browser = newBrowser();
       expect((await browser.signIn(email)).status).toBe(200);
-      const body = { name: 'Persona Inventada', email, company: { name: plant.name } };
+      const body = {
+        name: 'Persona Inventada',
+        email,
+        company: { id: plant.id, name: plant.name },
+      };
       expect(await browser.me()).toEqual({ status: 200, body: { ...body, secondStep: false } });
       await browser.enroll();
       expect(await browser.me()).toEqual({ status: 200, body: { ...body, secondStep: true } });

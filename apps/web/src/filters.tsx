@@ -14,6 +14,7 @@ export const states = {
   soon: expiresSoon,
   unknown: (person: Person, today: string) => overall(person, today) === 'unknown',
   contractor: (person: Person) => person.kind === 'contractor',
+  photo: (person: Person) => person.proposedPhotoId !== null,
 };
 export type State = keyof typeof states;
 
@@ -61,7 +62,7 @@ export function useFilters({ people, today, catalog, permits }: Input) {
         <input
           type="search"
           aria-label="Buscar"
-          placeholder="Nombre, puesto o número"
+          placeholder="Nombre, puesto o cédula"
           autoComplete="off"
           value={search}
           onChange={(event) => {

@@ -108,6 +108,10 @@ export class InductionService {
     return found.map((row) => ({ ...describe(row), personId: row.personId }));
   }
 
+  async removeLink(tx: Transaction, personId: string): Promise<void> {
+    await tx.delete(inductionLinks).where(eq(inductionLinks.personId, personId));
+  }
+
   /** Until when the personal link of someone works, if there is one. */
   async linkExpiration(tx: Transaction, personId: string): Promise<string | null> {
     const [link] = await tx

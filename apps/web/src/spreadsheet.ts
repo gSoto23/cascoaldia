@@ -6,14 +6,19 @@ const columns = {
   name: ['nombre completo', 'nombre'],
   position: ['puesto'],
   size: ['talla'],
+  emergencyName: ['contacto de emergencia', 'contacto'],
+  emergencyPhone: ['telefono de emergencia', 'telefono del contacto'],
 } as const;
 type Column = keyof typeof columns;
+const optional: Column[] = ['emergencyName', 'emergencyPhone'];
 
 const titles: Record<Column, string> = {
   idNumber: 'Cédula',
   name: 'Nombre completo',
   position: 'Puesto',
   size: 'Talla',
+  emergencyName: 'Contacto de emergencia',
+  emergencyPhone: 'Teléfono de emergencia',
 };
 
 const plain = (value: unknown) =>
@@ -23,13 +28,22 @@ const plain = (value: unknown) =>
     .trim()
     .toLowerCase();
 
+const columnOf = ([first, second]: PropertyKey[]): Column =>
+  first !== 'emergency'
+    ? (first as Column)
+    : second === 'phone'
+      ? 'emergencyPhone'
+      : 'emergencyName';
+
 /** Reads the first sheet here in the browser: the file itself is never sent. */
 export async function readPeople(file: File): Promise<{ rows: ImportRow[]; problems: string[] }> {
   const [sheet] = await readSheets(await file.arrayBuffer());
   const [header = [], ...lines] = sheet?.data ?? [];
   const position = (column: Column) =>
     header.findIndex((title) => (columns[column] as readonly string[]).includes(plain(title)));
-  const missing = (Object.keys(columns) as Column[]).filter((column) => position(column) < 0);
+  const missing = (Object.keys(columns) as Column[]).filter(
+    (column) => position(column) < 0 && !optional.includes(column),
+  );
   if (missing.length > 0) {
     return {
       rows: [],
@@ -50,14 +64,16 @@ export async function readPeople(file: File): Promise<{ rows: ImportRow[]; probl
       const cell = line[position(column)];
       return typeof cell === 'string' || typeof cell === 'number' ? String(cell) : '';
     };
+    const [name, phone] = [text('emergencyName'), text('emergencyPhone')];
     const row = importRowSchema.safeParse({
       idNumber: text('idNumber'),
       name: text('name'),
       position: text('position'),
       size: text('size'),
+      emergency: name || phone ? { name, phone } : null,
     });
     if (!row.success) {
-      const wrong = new Set(row.error.issues.map((issue) => titles[issue.path[0] as Column]));
+      const wrong = new Set(row.error.issues.map((issue) => titles[columnOf(issue.path)]));
       problems.push(`Fila ${number}: revisá ${[...wrong].join(', ')}.`);
       return;
     }

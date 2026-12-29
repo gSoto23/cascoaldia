@@ -1,0 +1,133 @@
+import {
+  ConflictException,
+  ForbiddenException,
+  Inject,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
+import type {
+  Conflict,
+  Emergency,
+  ExamInput,
+  ExamResult,
+  Profile,
+  ProfileSignIn,
+} from '@radarepp/schema';
+import { AccessService } from '../access/access.service.js';
+import { Database, type Transaction } from '../db/database.js';
+import { type WorkerHolder, WorkerService } from '../induction/worker.service.js';
+import { PeopleService } from '../people/people.service.js';
+import { PinsService, type WorkerPhone } from './pins.service.js';
+
+/** The first ones anybody would try. */
+function tooEasy(pin: string, idNumber: string | null): boolean {
+  const steps = new Set([1, 2, 3].map((i) => Number(pin[i]) - Number(pin[i - 1])));
+  const [step] = steps;
+  return (steps.size === 1 && Math.abs(step ?? 0) <= 1) || Boolean(idNumber?.includes(pin));
+}
+
+/** What a worker sees and does with their own PIN. */
+@Injectable()
+export class ProfileService {
+  constructor(
+    @Inject(Database) private readonly database: Database,
+    @Inject(PinsService) private readonly pins: PinsService,
+    @Inject(PeopleService) private readonly people: PeopleService,
+    @Inject(WorkerService) private readonly workers: WorkerService,
+    @Inject(AccessService) private readonly access: AccessService,
+  ) {}
+
+  invited({ companyId, personId }: WorkerHolder) {
+    return this.database.withCompany(companyId, (tx) => this.who(tx, personId));
+  }
+
+  /** The link serves once: with it, someone else could change the PIN later. */
+  createPin({ companyId, personId }: WorkerHolder, pin: string): Promise<{ token: string }> {
+    return this.database.withCompany(companyId, async (tx) => {
+      await this.who(tx, personId);
+      const { idNumber } = await this.people.record(tx, personId);
+      if (tooEasy(pin, idNumber)) {
+        throw new ConflictException({ code: 'PIN_TOO_EASY' } satisfies Conflict);
+      }
+      if (!(await this.workers.useLink(tx, personId))) throw new UnauthorizedException();
+      await this.pins.set(tx, personId, pin);
+      return { token: await this.pins.connect(tx, companyId, personId) };
+    });
+  }
+
+  /** The same answer for an unknown person, a wrong PIN or a blocked one. */
+  async signIn({ plant, idNumber, pin }: ProfileSignIn): Promise<{ token: string }> {
+    const token = await this.database.withCompany(plant, async (tx) => {
+      const personId = await this.people.byIdNumber(tx, idNumber);
+      if (!personId || !(await this.pins.check(tx, personId, pin))) return undefined;
+      return this.pins.connect(tx, plant, personId);
+    });
+    // Outside, so the failed try is saved.
+    if (!token) throw new UnauthorizedException();
+    return { token };
+  }
+
+  describe({ companyId, personId }: WorkerPhone): Promise<Profile> {
+    return this.database.withCompany(companyId, async (tx) => {
+      const who = await this.who(tx, personId);
+      if (!(await this.pins.accepted(tx, personId))) return { ...who, own: null };
+      const person = await this.people.record(tx, personId);
+      return {
+        ...who,
+        own: {
+          ...(await this.workers.describe(tx, personId)),
+          kind: person.kind,
+          badgeCode: person.badgeCode,
+          emergency: person.emergency,
+          photoId: person.photoId,
+          photo: person.proposedPhotoId
+            ? 'waiting'
+            : person.photoRefused
+              ? 'refused'
+              : person.photoId
+                ? 'approved'
+                : 'none',
+        },
+      };
+    });
+  }
+
+  async acceptTerms({ companyId, personId }: WorkerPhone, version: string): Promise<void> {
+    await this.database.withCompany(companyId, (tx) => this.pins.accept(tx, personId, version));
+  }
+
+  async takeExam(phone: WorkerPhone, input: ExamInput): Promise<ExamResult> {
+    await this.requireTerms(phone);
+    return this.workers.takeExam(phone, input);
+  }
+
+  async setEmergency(phone: WorkerPhone, emergency: Emergency): Promise<void> {
+    await this.requireTerms(phone);
+    await this.people.setEmergency(phone.companyId, phone.personId, emergency);
+  }
+
+  async photo(phone: WorkerPhone): Promise<Buffer> {
+    await this.requireTerms(phone);
+    return this.people.photo(phone.companyId, phone.personId, 'full');
+  }
+
+  async proposePhoto(phone: WorkerPhone, photo: Buffer): Promise<void> {
+    await this.requireTerms(phone);
+    await this.people.proposePhoto(phone.companyId, phone.personId, photo);
+  }
+
+  private async requireTerms({ companyId, personId }: WorkerPhone): Promise<void> {
+    const accepted = await this.database.withCompany(companyId, (tx) =>
+      this.pins.accepted(tx, personId),
+    );
+    if (!accepted) throw new ForbiddenException();
+  }
+
+  /** Someone who left can no longer enter. */
+  private async who(tx: Transaction, personId: string) {
+    const person = await this.people.active(tx, personId);
+    if (!person) throw new UnauthorizedException();
+    const plant = await this.access.company(tx);
+    return { plant: plant?.name ?? '', name: person.name };
+  }
+}

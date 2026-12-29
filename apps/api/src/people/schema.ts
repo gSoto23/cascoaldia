@@ -17,10 +17,17 @@ export const people = pgTable(
     name: text().notNull(),
     positionId: uuid('position_id').notNull(),
     size: text(),
+    /** Who to call if something happens to them. */
+    emergencyName: text('emergency_name'),
+    emergencyPhone: text('emergency_phone'),
     /** Random. A lost badge gets a new one, and the old one stops working. */
     badgeCode: text('badge_code').notNull().unique(),
     /** Changes with every photo, and names its files. */
     photoId: uuid('photo_id'),
+    /** Sent by the person. It becomes the photo when the manager approves it. */
+    proposedPhotoId: uuid('proposed_photo_id'),
+    /** The last one they sent was not good, and they have not sent another. */
+    photoRefused: boolean('photo_refused').notNull().default(false),
     active: boolean().notNull().default(true),
     createdAt: createdAt(),
   },
@@ -28,6 +35,10 @@ export const people = pgTable(
     check(
       'plant_people_have_number_and_size',
       sql`${t.kind} = 'contractor' or (${t.idNumber} is not null and ${t.size} is not null)`,
+    ),
+    check(
+      'emergency_contact_is_complete',
+      sql`(${t.emergencyName} is null) = (${t.emergencyPhone} is null)`,
     ),
     unique().on(t.companyId, t.id),
     unique().on(t.companyId, t.idNumber),

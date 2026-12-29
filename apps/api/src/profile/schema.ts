@@ -1,0 +1,60 @@
+import { foreignKey, integer, pgTable, primaryKey, text, uuid } from 'drizzle-orm/pg-core';
+import { companyId } from '../access/schema.js';
+import { createdAt, id, time } from '../db/columns.js';
+import { people } from '../people/schema.js';
+
+export const workerPins = pgTable(
+  'worker_pins',
+  {
+    personId: uuid('person_id').primaryKey(),
+    companyId: companyId(),
+    /** Made with a secret of the server: four digits alone would be easy to try. */
+    pinHash: text('pin_hash').notNull(),
+    /** Wrong tries in a row. */
+    failures: integer().notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.companyId, t.personId],
+      foreignColumns: [people.companyId, people.id],
+    }).onDelete('cascade'),
+  ],
+).enableRLS();
+
+/** The phones that remember someone, so the PIN is not asked every time. */
+export const workerPhones = pgTable(
+  'worker_phones',
+  {
+    id: id(),
+    companyId: companyId(),
+    personId: uuid('person_id').notNull(),
+    tokenHash: text('token_hash').notNull().unique(),
+    expiresAt: time('expires_at').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.companyId, t.personId],
+      foreignColumns: [people.companyId, people.id],
+    }).onDelete('cascade'),
+  ],
+).enableRLS();
+
+/** Proof of what each person accepted, and when. Never changed. */
+export const workerTerms = pgTable(
+  'worker_terms',
+  {
+    companyId: companyId(),
+    personId: uuid('person_id').notNull(),
+    version: text().notNull(),
+    acceptedAt: time('accepted_at').notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.personId, t.version] }),
+    foreignKey({
+      columns: [t.companyId, t.personId],
+      foreignColumns: [people.companyId, people.id],
+    }).onDelete('cascade'),
+  ],
+).enableRLS();

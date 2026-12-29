@@ -4,9 +4,11 @@ import {
   coursesSchema,
   examResultSchema,
   LINK_HEADER,
+  phoneTokenSchema,
   linkSchema,
   personDetailSchema,
-  workerAccessSchema,
+  profileSchema,
+  TERMS_VERSION,
 } from '@radarepp/schema';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { drizzle } from 'drizzle-orm/node-postgres';
@@ -49,6 +51,7 @@ async function newPlant({ course = true } = {}) {
       name: `Persona ${name}`,
       positionId: position,
       size: 'M',
+      emergency: null,
     });
   const person = await addPerson('uno');
   const publish = async (content: CourseContent, replaces: number, audience = 'plant') =>
@@ -73,11 +76,15 @@ async function newPlant({ course = true } = {}) {
       const { token } = linkSchema.parse(await response.json());
       const worker = new Browser(await app.getUrl(), '');
       worker.headers = { [LINK_HEADER]: token };
+      const pin = await worker.send('/api/worker-access/pin', { pin: '2580' });
+      const phone = phoneTokenSchema.parse(await pin.json());
+      worker.headers = { [LINK_HEADER]: phone.token };
+      await worker.send('/api/profile/terms', { version: TERMS_VERSION });
       const access = async () =>
-        workerAccessSchema.parse(await (await worker.send('/api/worker-access')).json());
+        profileSchema.parse(await (await worker.send('/api/profile')).json()).own;
       const answer = async (answers: number[], change: object = {}) => {
-        const versionId = (await access()).course?.versionId;
-        return worker.send('/api/worker-access/exams', {
+        const versionId = (await access())?.course?.versionId;
+        return worker.send('/api/profile/exams', {
           id: randomUUID(),
           versionId,
           answers,
@@ -193,67 +200,11 @@ describe('course', () => {
     };
     const personId = detail.workers[0]?.personId ?? '';
     const { access } = await worker(personId);
-    expect((await access()).course?.lessons).toHaveLength(4);
+    expect((await access())?.course?.lessons).toHaveLength(4);
     const own = { ...exampleCourse, lessons: exampleCourse.lessons.slice(0, 1) };
     expect(await publish(own, 0, 'contractor')).toBe(204);
-    expect((await access()).course?.lessons).toHaveLength(1);
-    expect((await (await worker()).access()).course?.lessons).toHaveLength(4);
-  });
-});
-
-describe('personal link', () => {
-  test('shows only that person, and never the right answers', async () => {
-    const { worker } = await newPlant();
-    const { access, worker: phone } = await worker();
-    expect(await access()).toMatchObject({
-      plant: 'Planta',
-      name: 'Persona uno',
-      position: 'Bodega',
-      expiresOn: null,
-    });
-    const text = await (await phone.send('/api/worker-access')).text();
-    expect(text).not.toContain('"answer"');
-    expect(text).not.toContain('idNumber');
-    for (const path of ['/api/people', '/api/courses', '/api/contractor-access']) {
-      expect([path, (await phone.send(path)).status]).toEqual([path, 401]);
-    }
-  });
-
-  test('stops working when it expires, is replaced, is turned off or the person leaves', async () => {
-    const { companyId, manager, person, addPerson, worker } = await newPlant();
-    const status = async ({ worker: phone }: Awaited<ReturnType<typeof worker>>) =>
-      (await phone.send('/api/worker-access')).status;
-
-    const first = await worker();
-    const second = await worker();
-    expect([await status(first), await status(second)]).toEqual([401, 200]);
-    await manager.send(`/api/people/${person}/induction-link`, undefined, 'DELETE');
-    expect(await status(second)).toBe(401);
-
-    const third = await worker();
-    await owner.query(
-      `update induction_links set expires_at = now() - interval '1 minute' where company_id = $1`,
-      [companyId],
-    );
-    expect(await status(third)).toBe(401);
-
-    const other = await addPerson('dos');
-    const leaving = await worker(other);
-    await manager.send(`/api/people/${other}/leave`, {});
-    expect(await status(leaving)).toBe(401);
-  });
-
-  test('the database never holds the secret, and another company cannot use it', async () => {
-    const [one, two] = await Promise.all([newPlant(), newPlant()]);
-    const { token, worker: phone } = await one.worker();
-    const secret = token.split('.')[1] ?? '';
-    const { rows } = await owner.query('select * from induction_links');
-    expect(JSON.stringify(rows)).not.toContain(secret);
-    phone.headers = { [LINK_HEADER]: `${two.companyId}.${secret}` };
-    expect((await phone.send('/api/worker-access')).status).toBe(401);
-    // Nor can its manager send a link to someone of the other plant.
-    const path = `/api/people/${one.person}/induction-link`;
-    expect((await two.manager.send(path, {})).status).toBe(404);
+    expect((await access())?.course?.lessons).toHaveLength(1);
+    expect((await (await worker()).access())?.course?.lessons).toHaveLength(4);
   });
 });
 
@@ -271,7 +222,7 @@ describe('exam', () => {
 
     const nextYear = addDays(today(), 365);
     expect(await result(right)).toMatchObject({ correct: 4, expiresOn: nextYear });
-    expect((await access()).expiresOn).toBe(nextYear);
+    expect((await access())?.expiresOn).toBe(nextYear);
     const { person, inductions } = await detail();
     expect(person.inductionExpiresOn).toBe(nextYear);
     expect(inductions.map(({ correct, version }) => [correct, version])).toEqual([
@@ -295,7 +246,7 @@ describe('exam', () => {
   test('keeps the exact version that was answered, and it stays valid', async () => {
     const { worker, publish, detail, manager } = await newPlant();
     const { answer, access } = await worker();
-    const versionId = (await access()).course?.versionId;
+    const versionId = (await access())?.course?.versionId;
     const [question, ...others] = exampleCourse.questions;
     if (!question) throw new Error('The example has questions');
     const changed = { ...question, text: '¿Otra pregunta?' };
@@ -316,7 +267,7 @@ describe('exam', () => {
     const { answer } = await one.worker();
     expect((await answer(right.slice(1))).status).toBe(400);
     expect((await answer([])).status).toBe(400);
-    const versionId = (await (await two.worker()).access()).course?.versionId;
+    const versionId = (await (await two.worker()).access())?.course?.versionId;
     expect((await answer(right, { versionId })).status).toBe(400);
   });
 

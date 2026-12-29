@@ -28,6 +28,19 @@ async function takeCourse(page: Page, answers: string[]) {
   }
 }
 
+async function createPin(page: Page, pin: string) {
+  await page.getByLabel('PIN nuevo').fill(pin);
+  await page.getByLabel('Repetilo').fill(pin);
+  await page.getByRole('button', { name: 'Crear mi PIN' }).click();
+}
+
+async function acceptTerms(page: Page) {
+  await expect(heading(page, 'Antes de empezar')).toBeVisible();
+  await expectNoOverflow(page);
+  await page.getByLabel('Leí y acepto').check();
+  await page.getByRole('button', { name: 'Entrar a mi perfil' }).click();
+}
+
 test('una persona no pasa, hace su inducción sola en su celular, recibe su equipo y pasa', async ({
   page,
   browser,
@@ -101,7 +114,21 @@ test('una persona no pasa, hace su inducción sola en su celular, recibe su equi
     await phone.goto(address);
     await expect(heading(phone, 'Hola, Ana')).toBeVisible();
     await expectNoOverflow(phone);
-    await phone.getByRole('button', { name: 'Empezar' }).click();
+    await createPin(phone, '1234');
+    await expect(phone.getByRole('alert')).toHaveText(
+      'Ese PIN es muy fácil de adivinar. Probá con otro.',
+    );
+    await createPin(phone, '2580');
+    await acceptTerms(phone);
+    await expect(heading(phone, '¿A quién llamamos si te pasa algo?')).toBeVisible();
+    await expectNoOverflow(phone);
+    await phone.getByLabel('Nombre del contacto').fill('Rosa Mora, mamá');
+    await phone.getByLabel('Teléfono del contacto').fill('0000-0001');
+    await phone.getByRole('button', { name: 'Guardar' }).click();
+    await expect(heading(phone, 'Ana Inventada')).toBeVisible();
+    await expect(phone.getByRole('img', { name: 'Código QR del carné' })).toBeVisible();
+    await expectNoOverflow(phone);
+    await phone.getByRole('button', { name: 'Hacer la inducción' }).click();
     await takeCourse(phone, ['Para el sol', 'Voy al punto de reunión']);
     await expect(heading(phone, 'Todavía no')).toBeVisible();
     await expect(phone.getByRole('listitem')).toHaveText(['¿Para qué sirve el casco?']);
@@ -110,8 +137,35 @@ test('una persona no pasa, hace su inducción sola en su celular, recibe su equi
     await takeCourse(phone, ['Para los golpes', 'Voy al punto de reunión']);
     await expect(heading(phone, '¡Pasaste!')).toBeVisible();
     await expectNoOverflow(phone);
+    await phone.getByRole('button', { name: 'Volver a mi perfil' }).click();
+    await expect(phone.getByRole('button', { name: 'Hacer la inducción' })).toBeHidden();
+  });
+
+  await test.step('manda su foto, y la ve cuando la encargada la aprueba', async () => {
+    await phone.getByLabel('Agregar mi foto').setInputFiles('apps/web/public/icon-512.png');
+    await expect(phone.getByText('Falta que la persona encargada la apruebe')).toBeVisible();
+    await page.reload();
+    await expect(page.getByText('Mandó esta foto')).toBeVisible();
+    await expect(page.getByRole('link', { name: '0000-0001' })).toBeVisible();
+    await expectNoOverflow(page);
+    await page.getByRole('button', { name: 'Usar esta foto' }).click();
+    await expect(page.getByText('Mandó esta foto')).toBeHidden();
     await phone.reload();
-    await expect(heading(phone, 'Ana, ya la hiciste')).toBeVisible();
+    await expect(phone.getByRole('img', { name: 'Tu foto' })).toBeVisible();
+  });
+
+  await test.step('su celular la recuerda, y en otro entra con la cédula y el PIN', async () => {
+    await phone.getByRole('button', { name: 'Salir de mi perfil' }).click();
+    await phone.getByLabel('Cédula').fill('1-9999-0001');
+    await phone.getByLabel('PIN').fill('1111');
+    await phone.getByRole('button', { name: 'Entrar' }).click();
+    await expect(phone.getByRole('alert')).toContainText('La cédula o el PIN no coinciden.');
+    await expectNoOverflow(phone);
+    await phone.getByLabel('PIN').fill('2580');
+    await phone.getByRole('button', { name: 'Entrar' }).click();
+    await expect(heading(phone, 'Ana Inventada')).toBeVisible();
+    await phone.reload();
+    await expect(heading(phone, 'Ana Inventada')).toBeVisible();
   });
 
   await test.step('con el equipo firmado, pasa', async () => {
@@ -143,16 +197,18 @@ test('una persona no pasa, hace su inducción sola en su celular, recibe su equi
 
   await test.step('también se puede hacer en el celular de la encargada', async () => {
     await page.getByRole('button', { name: 'Hacerla ahora en este celular' }).click();
-    await page.getByRole('button', { name: 'Empezar' }).click();
+    await createPin(page, '1470');
+    await page.getByRole('button', { name: 'Hacer la inducción' }).click();
     await takeCourse(page, ['Para los golpes', 'Voy al punto de reunión']);
+    await page.getByRole('button', { name: 'Volver a mi perfil' }).click();
     await page.getByRole('link', { name: 'Volver al expediente' }).click();
     await expect(heading(page, 'Al día')).toBeVisible();
-    // The link that was sent before stopped working.
+    // The new PIN closed the phone that used the previous one.
     await phone.reload();
-    await expect(phone.getByText('Este enlace ya no sirve.')).toBeVisible();
+    await expect(phone.getByText('Entrá otra vez con tu cédula y tu PIN.')).toBeVisible();
   });
 
   await outside.close();
   expect(problems).toEqual([]);
-  expect(phoneProblems.filter((text) => !text.includes('401'))).toEqual([]);
+  expect(phoneProblems.filter((text) => !/401|409/.test(text))).toEqual([]);
 });

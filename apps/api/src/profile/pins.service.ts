@@ -1,0 +1,107 @@
+import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
+import { PHONE_DAYS, TERMS_VERSION } from '@radarepp/schema';
+import { and, eq, gt, lt, sql } from 'drizzle-orm';
+import { createHmac, timingSafeEqual } from 'node:crypto';
+import { Database, type Transaction } from '../db/database.js';
+import { ENV, type Env } from '../env.js';
+import { newToken, readToken } from '../link-token.js';
+import { workerPhones, workerPins, workerTerms } from './schema.js';
+
+/** After these, only a new link opens the profile. A phone that is already in goes on. */
+const MAX_FAILURES = 5;
+
+/** A phone that remembers one person of one company. */
+export interface WorkerPhone {
+  id: string;
+  companyId: string;
+  personId: string;
+}
+
+/** PINs, phones and accepted terms. It knows people only by id. */
+@Injectable()
+export class PinsService {
+  constructor(
+    @Inject(Database) private readonly database: Database,
+    @Inject(ENV) private readonly env: Env,
+  ) {}
+
+  /** The previous PIN and the phones that used it stop working. */
+  async set(tx: Transaction, personId: string, pin: string): Promise<void> {
+    await this.close(tx, personId);
+    await tx.insert(workerPins).values({ personId, pinHash: this.hash(personId, pin) });
+  }
+
+  /** Counts the try before looking at it, so many at once do not get more than the limit. */
+  async check(tx: Transaction, personId: string, pin: string): Promise<boolean> {
+    const own = eq(workerPins.personId, personId);
+    const [found] = await tx
+      .update(workerPins)
+      .set({ failures: sql`${workerPins.failures} + 1` })
+      .where(and(own, lt(workerPins.failures, MAX_FAILURES)))
+      .returning({ pinHash: workerPins.pinHash });
+    const right =
+      found !== undefined &&
+      timingSafeEqual(Buffer.from(found.pinHash), Buffer.from(this.hash(personId, pin)));
+    if (right) await tx.update(workerPins).set({ failures: 0 }).where(own);
+    return right;
+  }
+
+  async has(tx: Transaction, personId: string): Promise<boolean> {
+    return (await tx.$count(workerPins, eq(workerPins.personId, personId))) > 0;
+  }
+
+  /** The token is shown once, to the phone that will keep it. */
+  async connect(tx: Transaction, companyId: string, personId: string): Promise<string> {
+    const { token, tokenHash } = newToken(companyId);
+    await tx
+      .delete(workerPhones)
+      .where(and(eq(workerPhones.personId, personId), lt(workerPhones.expiresAt, new Date())));
+    const expiresAt = new Date(Date.now() + PHONE_DAYS * 86_400_000);
+    await tx.insert(workerPhones).values({ personId, tokenHash, expiresAt });
+    return token;
+  }
+
+  async open(token: string): Promise<WorkerPhone> {
+    const read = readToken(token);
+    if (!read) throw new UnauthorizedException();
+    const { companyId, tokenHash } = read;
+    const [phone] = await this.database.withCompany(companyId, (tx) =>
+      tx
+        .select({ id: workerPhones.id, personId: workerPhones.personId })
+        .from(workerPhones)
+        .where(and(eq(workerPhones.tokenHash, tokenHash), gt(workerPhones.expiresAt, new Date()))),
+    );
+    if (!phone) throw new UnauthorizedException();
+    return { companyId, ...phone };
+  }
+
+  async disconnect({ companyId, id }: WorkerPhone): Promise<void> {
+    await this.database.withCompany(companyId, (tx) =>
+      tx.delete(workerPhones).where(eq(workerPhones.id, id)),
+    );
+  }
+
+  /** Nobody enters as this person until there is a new PIN. What was accepted stays. */
+  async close(tx: Transaction, personId: string): Promise<void> {
+    await tx.delete(workerPhones).where(eq(workerPhones.personId, personId));
+    await tx.delete(workerPins).where(eq(workerPins.personId, personId));
+  }
+
+  async accept(tx: Transaction, personId: string, version: string): Promise<void> {
+    await tx.insert(workerTerms).values({ personId, version }).onConflictDoNothing();
+  }
+
+  async accepted(tx: Transaction, personId: string): Promise<boolean> {
+    const found = await tx.$count(
+      workerTerms,
+      and(eq(workerTerms.personId, personId), eq(workerTerms.version, TERMS_VERSION)),
+    );
+    return found > 0;
+  }
+
+  private hash(personId: string, pin: string): string {
+    return createHmac('sha256', this.env.AUTH_SECRET)
+      .update(`worker-pin:${personId}:${pin}`)
+      .digest('hex');
+  }
+}

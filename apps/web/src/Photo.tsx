@@ -2,7 +2,7 @@ import type { Person } from '@radarepp/schema';
 
 type Subject = Pick<Person, 'id' | 'name' | 'photoId'>;
 
-const initials = (name: string) =>
+export const initials = (name: string) =>
   name
     .split(' ')
     .slice(0, 2)

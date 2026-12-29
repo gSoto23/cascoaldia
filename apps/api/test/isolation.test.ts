@@ -124,6 +124,23 @@ const rows: Record<string, (company: string) => Record<string, unknown>> = {
     token_hash: company,
     expires_at: '2099-01-01',
   }),
+  worker_pins: (company) => ({
+    company_id: company,
+    person_id: sameId(company),
+    pin_hash: 'x',
+  }),
+  worker_phones: (company) => ({
+    company_id: company,
+    id: sameId(company),
+    person_id: sameId(company),
+    token_hash: company,
+    expires_at: '2099-01-01',
+  }),
+  worker_terms: (company) => ({
+    company_id: company,
+    person_id: sameId(company),
+    version: '1',
+  }),
   gate_phones: (company) => ({
     company_id: company,
     id: sameId(company),
@@ -314,6 +331,9 @@ test('a link or a correction cannot point to something of another company', asyn
   for (const [table, change] of [
     ['induction_links', { person_id: other, token_hash: other }],
     ['induction_corrections', { attempt_id: other }],
+    ['worker_pins', { person_id: other }],
+    ['worker_phones', { id: other, person_id: other, token_hash: other }],
+    ['worker_terms', { person_id: other }],
   ] as const) {
     const attempt = asCompanyA(() => insert(app, table, { ...rows[table]?.(A), ...change }));
     await expect(attempt).rejects.toMatchObject({ code: '23503' });
@@ -330,6 +350,7 @@ test('what was signed, taught, answered or scanned cannot be changed or deleted'
     'induction_corrections',
     'gate_entries',
     'gate_notices',
+    'worker_terms',
     'order_items',
     'order_people',
   ]) {

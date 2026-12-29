@@ -7,12 +7,14 @@ import {
   type Picture,
   pictureSchema,
 } from '@radarepp/schema';
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { AccountSection, useAccount, Who } from './Account.js';
 import { explainError, send, useData } from './api.js';
+import { QrCode } from './Badge.js';
 import { field, Form } from './Form.js';
 import { Phones } from './Phones.js';
+import { plantAddress } from './profile-token.js';
 import { Back, FormPage, Shell, Waiting } from './Shell.js';
 import { Icon, Sign } from './signs.js';
 
@@ -20,6 +22,7 @@ const topics = [
   { key: 'puestos', name: 'Puestos', icon: 'person' },
   { key: 'equipo', name: 'Equipo de protección', icon: 'helmet' },
   { key: 'induccion', name: 'Inducción', icon: 'document' },
+  { key: 'perfil', name: 'Perfil de los trabajadores', icon: 'person' },
   { key: 'porteria', name: 'Celulares de portería', icon: 'barrier' },
   { key: 'cuenta', name: 'Tu cuenta', icon: 'lock' },
 ] as const;
@@ -45,6 +48,7 @@ export function Settings() {
       ) : (
         <span className="bad">Sin crear</span>
       )),
+    perfil: 'Dirección para entrar',
     porteria: phones.data && count(phones.data.phones.length, 'celular', 'celulares'),
     cuenta: `Segundo paso ${me.secondStep ? 'encendido' : 'apagado'}`,
   };
@@ -67,6 +71,7 @@ export function Settings() {
       ) : (
         <Waiting error={courses.error} onRetry={courses.reload} />
       ),
+    perfil: () => <WorkersAddress plant={me.company.id} />,
     porteria: () =>
       phones.data ? (
         <Phones data={phones.data} reload={phones.reload} />
@@ -113,6 +118,41 @@ export function Settings() {
         </div>
       </div>
     </Shell>
+  );
+}
+
+/** For someone who already has a PIN and changes phone. */
+function WorkersAddress({ plant }: { plant: string }) {
+  const [message, setMessage] = useState('');
+  const address = plantAddress(plant);
+  return (
+    <section className="stack">
+      <h2>Perfil de los trabajadores</h2>
+      <p>
+        Con este código entran a su carné y sus cursos, con su cédula y su PIN. Podés pegarlo en la
+        entrada. La primera vez cada persona necesita su propio enlace, que se crea en su
+        expediente.
+      </p>
+      <div className="pairing">
+        <QrCode code={address} alt="Código para entrar al perfil" />
+      </div>
+      <button
+        className="pill gray"
+        onClick={() => {
+          navigator.clipboard.writeText(address).then(
+            () => {
+              setMessage('Copiado.');
+            },
+            () => {
+              setMessage('No se pudo copiar.');
+            },
+          );
+        }}
+      >
+        Copiar la dirección
+      </button>
+      <p role="status">{message}</p>
+    </section>
   );
 }
 

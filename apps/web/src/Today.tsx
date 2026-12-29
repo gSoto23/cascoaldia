@@ -100,6 +100,13 @@ export function Today() {
                 )}
                 <Task
                   tone="do"
+                  count={people.filter((person) => states.photo(person)).length}
+                  to="/personal?ver=photo"
+                >
+                  Fotos por aprobar
+                </Task>
+                <Task
+                  tone="do"
                   count={contractors.reduce((sum, one) => sum + one.waiting, 0)}
                   to="/contratistas"
                 >

@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   Inject,
@@ -102,6 +103,38 @@ export class PeopleController {
     return new StreamableFile(await this.people.photo(companyId, id, 'small'), {
       type: 'image/webp',
     });
+  }
+
+  /** One the person sent, before it is approved. */
+  @Get(':id/photos/:photoId')
+  async proposedPhoto(
+    @CurrentManager() { companyId }: Manager,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('photoId', ParseUUIDPipe) photoId: string,
+  ): Promise<StreamableFile> {
+    return new StreamableFile(await this.people.proposedPhoto(companyId, id, photoId), {
+      type: 'image/jpeg',
+    });
+  }
+
+  @Post(':id/photos/:photoId/approval')
+  @HttpCode(204)
+  approvePhoto(
+    @CurrentManager() { companyId }: Manager,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('photoId', ParseUUIDPipe) photoId: string,
+  ): Promise<void> {
+    return this.people.reviewPhoto(companyId, id, photoId, true);
+  }
+
+  @Delete(':id/photos/:photoId')
+  @HttpCode(204)
+  refusePhoto(
+    @CurrentManager() { companyId }: Manager,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('photoId', ParseUUIDPipe) photoId: string,
+  ): Promise<void> {
+    return this.people.reviewPhoto(companyId, id, photoId, false);
   }
 
   @Post(':id/badge')

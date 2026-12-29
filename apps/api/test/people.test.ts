@@ -59,7 +59,13 @@ async function newPlant() {
     name: 'Bodega',
     equipmentIds: [helmet, gloves],
   });
-  const input = { idNumber: '199990001', name: 'Luis Araya', positionId: position, size: 'M' };
+  const input = {
+    idNumber: '199990001',
+    name: 'Luis Araya',
+    positionId: position,
+    size: 'M',
+    emergency: null,
+  };
   const person = await create('/api/people', input);
   const detail = async () =>
     personDetailSchema.parse(await (await browser.send(`/api/people/${person}`)).json());
@@ -124,6 +130,7 @@ describe('importing a spreadsheet', () => {
       name: `Persona Inventada ${i + 1}`,
       position: i % 2 ? 'Bodega' : 'Empaque',
       size: 'M',
+      emergency: null,
     }));
 
   test('loads 400 people, and creates the positions that were missing', async () => {
@@ -189,14 +196,42 @@ describe('people', () => {
     }
   });
 
+  test('the emergency contact is whole or empty, and a spreadsheet without it keeps it', async () => {
+    const { browser, person, input, detail } = await newPlant();
+    const save = async (emergency: object | null) =>
+      (await browser.send(`/api/people/${person}`, { ...input, emergency }, 'PUT')).status;
+    for (const wrong of [
+      { name: 'Rosa Mora', phone: '' },
+      { name: '', phone: '00000001' },
+    ]) {
+      expect(await save(wrong)).toBe(400);
+    }
+    expect(await save({ name: 'Rosa Mora', phone: '+506 0000-0001' })).toBe(200);
+    const rosa = { name: 'Rosa Mora', phone: '+50600000001' };
+    expect((await detail()).person.emergency).toEqual(rosa);
+
+    const { idNumber, name, size } = input;
+    const load = async (emergency: object | null) => {
+      const row = { idNumber, name, size, position: 'Bodega', emergency };
+      await browser.send('/api/people/import', { rows: [row] });
+      return (await detail()).person.emergency;
+    };
+    expect(await load(null)).toEqual(rosa);
+    const other = { name: 'Otra Persona', phone: '00000002' };
+    expect(await load(other)).toEqual(other);
+  });
+
   test('someone who left and comes back is the same person, with another badge', async () => {
     const { browser, person, input, detail } = await newPlant();
+    const emergency = { name: 'Rosa Mora', phone: '00000001' };
+    await browser.send(`/api/people/${person}`, { ...input, emergency }, 'PUT');
     const before = (await detail()).person.badgeCode;
     await browser.send(`/api/people/${person}/leave`, {});
     const response = await browser.send('/api/people', { ...input, size: 'L' });
     expect(await response.json()).toEqual({ id: person });
     const after = (await detail()).person;
     expect(after.size).toBe('L');
+    expect(after.emergency).toBeNull();
     expect(after.badgeCode).not.toBe(before);
   });
 

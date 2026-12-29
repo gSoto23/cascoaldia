@@ -130,7 +130,7 @@ RadarEPP
 
   /** The company of the current transaction. */
   async company(tx: Transaction): Promise<Me['company'] | undefined> {
-    const [company] = await tx.select({ name: companies.name }).from(companies);
+    const [company] = await tx.select({ id: companies.id, name: companies.name }).from(companies);
     return company;
   }
 

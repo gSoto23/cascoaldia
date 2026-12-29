@@ -1913,6 +1913,162 @@ body:has(.decision) {
   width: 23mm;
 }
 
+/* What a worker sees, made for a phone */
+.profile {
+  display: grid;
+  grid-template-columns: minmax(20px, 1fr) minmax(0, 520px) minmax(20px, 1fr);
+  align-content: start;
+  gap: 20px 0;
+  min-height: 100dvh;
+  padding-bottom: 40px;
+}
+
+.profile > * {
+  grid-column: 2;
+}
+
+.profile > .hero {
+  grid-column: 1 / -1;
+  min-height: 226px;
+  margin: 0;
+  padding: 20px max(20px, calc(50% - 260px)) 72px;
+}
+
+.profile > .hero .row {
+  position: relative;
+  z-index: 1;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+
+.profile > .hero .logo {
+  --strip: #fff;
+
+  font-size: 17px;
+}
+
+.profile > .hero h1 {
+  width: auto;
+  margin-top: 20px;
+  padding-right: 130px;
+  font-size: 34px;
+}
+
+.profile > .hero p {
+  position: relative;
+  z-index: 1;
+  margin-top: 8px;
+  padding-right: 130px;
+}
+
+.profile > .hero .worker {
+  top: 62px;
+  right: max(-24px, calc(50% - 280px));
+  width: 160px;
+}
+
+/* The badge hangs over the banner. */
+.profile > .hero:has(+ .pass) .worker {
+  right: max(22px, calc(50% - 240px));
+}
+
+.profile > .pass {
+  position: relative;
+  z-index: 1;
+  margin-top: -64px;
+}
+
+.pin {
+  font-size: 26px;
+  letter-spacing: 0.4em;
+}
+
+.profile .pill.gray {
+  background: #fff;
+}
+
+.profile legend {
+  margin-bottom: 12px;
+  padding: 0;
+}
+
+.accept {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 48px;
+}
+
+.accept input {
+  flex: none;
+  width: 28px;
+  min-height: 28px;
+  height: 28px;
+  accent-color: var(--ink);
+}
+
+.terms h2 {
+  font-size: 18px;
+}
+
+.pass {
+  display: grid;
+  gap: 18px;
+  justify-items: center;
+  padding-bottom: 20px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #fff;
+  border: 1px solid var(--silver);
+  text-align: center;
+}
+
+.pass header {
+  --strip: var(--lime);
+
+  display: flex;
+  align-items: center;
+  justify-self: stretch;
+  gap: 10px;
+  padding: 14px 18px;
+  background: var(--ink);
+  color: #fff;
+  text-align: left;
+}
+
+.pass .mark {
+  flex: none;
+  width: 26px;
+}
+
+.pass .row {
+  justify-self: stretch;
+  padding: 0 18px;
+  text-align: left;
+}
+
+.pass h2 {
+  font-size: 26px;
+}
+
+.pass .qr {
+  width: min(260px, 74vw);
+}
+
+.pass p {
+  margin: 0;
+  padding: 0 18px;
+}
+
+.proposed {
+  align-items: flex-start;
+}
+
+.proposed .photo {
+  width: 128px;
+  height: 160px;
+}
+
 /* Orders and reports */
 .need {
   flex-wrap: wrap;

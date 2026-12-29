@@ -3,26 +3,44 @@ import { Logo } from './Logo.js';
 import { Sign } from './signs.js';
 import { Worker } from './Worker.js';
 
+const forManagers = {
+  motto: 'Sabé quién está al día antes de que entre.',
+  points: [
+    'Equipo entregado y firmado',
+    'Pólizas de contratistas vigentes',
+    'Avisos antes de que algo venza',
+  ],
+};
+const forWorkers = {
+  motto: 'Tu carné y tus cursos, en tu celular.',
+  points: [
+    'Tu carné, siempre a mano',
+    'Sin la inducción no se entra',
+    'Mirá cuándo vence tu curso',
+  ],
+};
+
 /** Everything before signing in: what this is on one side, the form on the other. */
-export function Entry({ children }: { children: ReactNode }) {
+export function Entry({ worker, children }: { worker?: boolean; children: ReactNode }) {
+  const { motto, points } = worker ? forWorkers : forManagers;
   return (
     <main className="entrance">
       <section className="pitch">
         <Logo />
-        <p className="motto">Sabé quién está al día antes de que entre.</p>
+        <p className="motto">{motto}</p>
         <Worker outfit={{ helmet: 'worn', vest: 'worn', gloves: 'worn', shoes: 'worn' }} />
         <ul>
           <li>
             <Sign tone="go" show="check" size={38} />
-            Equipo entregado y firmado
+            {points[0]}
           </li>
           <li>
             <Sign tone="stop" show="cross" size={38} />
-            Pólizas de contratistas vigentes
+            {points[1]}
           </li>
           <li>
             <Sign tone="warn" show="exclamation" size={38} />
-            Avisos antes de que algo venza
+            {points[2]}
           </li>
         </ul>
       </section>

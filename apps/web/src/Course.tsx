@@ -1,81 +1,18 @@
-import {
-  type ExamResult,
-  examResultSchema,
-  type WorkerAccess as Access,
-  workerAccessSchema,
-} from '@radarepp/schema';
+import { type ExamResult, examResultSchema, type WorkerAccess } from '@radarepp/schema';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { explainError, send, useData } from './api.js';
+import { explainError, send } from './api.js';
 import { written } from './dates.js';
-import { expiration } from './expiration.js';
 import { Icon, Screen, Sign } from './signs.js';
-
-const path = '/worker-access';
-
-/** Where to go back when the manager lent their own phone. */
-export const RETURN_TO = 'return-to';
-
-/** All a worker sees: their induction, one thing at a time. Opens with a link, without an account. */
-export function WorkerAccess() {
-  const { data, error, reload } = useData(workerAccessSchema, path);
-  if (error) {
-    return (
-      <Screen scene="warning">
-        <h1>No se pudo abrir</h1>
-        <p>{error}</p>
-        <button className="pill" onClick={() => void reload()}>
-          Intentar de nuevo
-        </button>
-      </Screen>
-    );
-  }
-  return data ? <Ready access={data} /> : null;
-}
-
-function Ready({ access }: { access: Access }) {
-  const { today, expiresOn, course, plant } = access;
-  const [started, setStarted] = useState(false);
-  const firstName = access.name.split(' ')[0];
-
-  if (expiration(expiresOn, today) === 'good' && expiresOn) {
-    return <Passed expiresOn={expiresOn} title={`${firstName ?? ''}, ya la hiciste`} />;
-  }
-  if (!course) {
-    return (
-      <Screen scene="warning">
-        <h1>Todavía no hay inducción</h1>
-        <p>{plant} no la ha publicado. Avisale a la persona encargada.</p>
-      </Screen>
-    );
-  }
-  if (started) return <Course course={course} />;
-  return (
-    <Screen scene="helmet">
-      <h1>Hola, {firstName}</h1>
-      <p className="big">
-        Esta es la inducción de {plant}: {count(course.lessons.length, 'lección', 'lecciones')} y un
-        examen de {count(course.questions.length, 'pregunta', 'preguntas')}.
-      </p>
-      <button
-        className="pill main"
-        onClick={() => {
-          setStarted(true);
-        }}
-      >
-        Empezar
-      </button>
-      <p className="muted aside">
-        <b>{access.name}</b>, {access.position}. ¿Hay un error? Avisale a la persona encargada.
-      </p>
-    </Screen>
-  );
-}
-
-const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 type Step = { show: 'lesson' | 'question'; index: number } | { show: 'result'; result: ExamResult };
 
-function Course({ course }: { course: NonNullable<Access['course']> }) {
+interface Props {
+  course: NonNullable<WorkerAccess['course']>;
+  onClose: () => void;
+}
+
+/** The lessons and the exam, one thing at a time. */
+export function Course({ course, onClose }: Props) {
   const { lessons, questions, minCorrect, versionId } = course;
   const [step, setStep] = useState<Step>({ show: 'lesson', index: 0 });
   const [answers, setAnswers] = useState<(number | undefined)[]>([]);
@@ -95,7 +32,7 @@ function Course({ course }: { course: NonNullable<Access['course']> }) {
     setBusy(true);
     setMessage('');
     try {
-      const response = await send(`${path}/exams`, { id: examId, versionId, answers });
+      const response = await send('/profile/exams', { id: examId, versionId, answers });
       setStep({ show: 'result', result: examResultSchema.parse(await response.json()) });
     } catch (problem) {
       setMessage(explainError(problem));
@@ -114,7 +51,7 @@ function Course({ course }: { course: NonNullable<Access['course']> }) {
     const { expiresOn, correct, total, missed } = step.result;
     if (expiresOn) {
       return (
-        <Passed expiresOn={expiresOn} title="¡Pasaste!">
+        <Passed expiresOn={expiresOn} title="¡Pasaste!" onClose={onClose}>
           <p className="big">
             Acertaste {correct} de {total}.
           </p>
@@ -156,12 +93,17 @@ function Course({ course }: { course: NonNullable<Access['course']> }) {
 
   const { show, index } = step;
   const all = show === 'lesson' ? lessons : questions;
-  const back = (index > 0 || show === 'question') && (
+  const first = index === 0 && show === 'lesson';
+  const back = (
     <button
       className="round"
       aria-label="Volver"
       onClick={() => {
         setMessage('');
+        if (first) {
+          onClose();
+          return;
+        }
         setStep(
           index > 0 ? { show, index: index - 1 } : { show: 'lesson', index: lessons.length - 1 },
         );
@@ -186,7 +128,7 @@ function Course({ course }: { course: NonNullable<Access['course']> }) {
   if (lesson) {
     const last = index === lessons.length - 1;
     return (
-      <Screen scene={lesson.picture} top={back || undefined}>
+      <Screen scene={lesson.picture} top={back}>
         {bar}
         <h1 ref={heading} tabIndex={-1}>
           {lesson.title}
@@ -264,11 +206,11 @@ function Course({ course }: { course: NonNullable<Access['course']> }) {
 interface PassedProps {
   title: string;
   expiresOn: string;
+  onClose: () => void;
   children?: ReactNode;
 }
 
-function Passed({ title, expiresOn, children }: PassedProps) {
-  const returnTo = sessionStorage.getItem(RETURN_TO);
+function Passed({ title, expiresOn, onClose, children }: PassedProps) {
   return (
     <Screen scene="check">
       <h1>{title}</h1>
@@ -277,17 +219,9 @@ function Passed({ title, expiresOn, children }: PassedProps) {
         Tu inducción vale hasta el <b>{written(expiresOn)}</b>. Ya quedó guardada: no tenés que
         mandar nada.
       </p>
-      {returnTo && (
-        <a
-          className="pill"
-          href={returnTo}
-          onClick={() => {
-            sessionStorage.removeItem(RETURN_TO);
-          }}
-        >
-          Volver al expediente
-        </a>
-      )}
+      <button className="pill main" onClick={onClose}>
+        Volver a mi perfil
+      </button>
     </Screen>
   );
 }

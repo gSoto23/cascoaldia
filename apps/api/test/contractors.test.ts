@@ -313,6 +313,7 @@ describe('people of a contractor', () => {
       name: 'Luis Planta',
       idNumber: '199990500',
       size: 'M',
+      emergency: null,
       positionId: plant.position,
     });
     const check = () => ({
@@ -336,7 +337,13 @@ describe('people of a contractor', () => {
   test('the cédula of someone who works for the plant is refused', async () => {
     const plant = await newPlant([]);
     const idNumber = '199990600';
-    const employee = { idNumber, name: 'Luis Planta', size: 'M', positionId: plant.position };
+    const employee = {
+      idNumber,
+      name: 'Luis Planta',
+      size: 'M',
+      emergency: null,
+      positionId: plant.position,
+    };
     await plant.create('/api/people', employee);
     const worker = { idNumber, name: 'Luis Planta', job: 'Pintor' };
     const id = await plant.create(`/api/contractors/${plant.contractor}/workers`, worker);
