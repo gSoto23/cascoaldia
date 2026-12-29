@@ -42,10 +42,11 @@ async function newPlant({ course = true } = {}) {
     return ((await response.json()) as { id: string }).id;
   };
   const position = await create('/api/positions', { name: 'Bodega', equipmentIds: [] });
-  const addPerson = (employeeNumber: string) =>
+  let number = 199_990_000;
+  const addPerson = (name: string) =>
     create('/api/people', {
-      employeeNumber,
-      name: `Persona ${employeeNumber}`,
+      idNumber: String(++number),
+      name: `Persona ${name}`,
       positionId: position,
       size: 'M',
     });
@@ -177,13 +178,14 @@ describe('course', () => {
       requirements: [],
     });
     const id = await create(`/api/contractors/${contractor}/workers`, {
+      idNumber: '199990100',
       name: 'Ana Inventada',
       job: 'Soldadura',
     });
     const permit = { startsOn: today(), endsOn: today(), areas: 'Taller', positionId: position };
     await manager.send(
       `/api/contractor-workers/${id}/permit`,
-      { ...permit, personId: null },
+      { ...permit, idNumber: '199990100' },
       'PUT',
     );
     const detail = (await (await manager.send(`/api/contractors/${contractor}`)).json()) as {
@@ -211,7 +213,7 @@ describe('personal link', () => {
     });
     const text = await (await phone.send('/api/worker-access')).text();
     expect(text).not.toContain('"answer"');
-    expect(text).not.toContain('employeeNumber');
+    expect(text).not.toContain('idNumber');
     for (const path of ['/api/people', '/api/courses', '/api/contractor-access']) {
       expect([path, (await phone.send(path)).status]).toEqual([path, 401]);
     }

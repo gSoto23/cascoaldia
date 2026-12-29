@@ -5,6 +5,7 @@ import {
   personDetailSchema,
   type Picture,
   problemText,
+  writtenIdNumber,
 } from '@radarepp/schema';
 import { type ChangeEvent, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -114,7 +115,8 @@ export function PersonPage() {
           <p className="muted">
             {contractor
               ? `${person.position.name}, contratista`
-              : `${person.position.name}, talla ${person.size ?? ''}, n.º ${person.employeeNumber ?? ''}`}
+              : `${person.position.name}, talla ${person.size ?? ''}`}
+            {person.idNumber && `, cédula ${writtenIdNumber(person.idNumber)}`}
           </p>
         </span>
         <Link className="pill gray small" to={`/personal/${id}/editar`}>

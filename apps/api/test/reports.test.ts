@@ -193,6 +193,7 @@ test('the history of a contractor has its papers, its people and only their entr
     requirements: ['liability'],
   });
   const worker = await send(`/api/contractors/${contractor}/workers`, {
+    idNumber: '199990100',
     name: 'Esteban Vargas',
     job: 'Soldadura',
   });
@@ -203,7 +204,7 @@ test('the history of a contractor has its papers, its people and only their entr
       endsOn: addDays(today(), 30),
       areas: 'Taller',
       positionId: plant.position,
-      personId: null,
+      idNumber: '199990100',
     },
     'PUT',
   );

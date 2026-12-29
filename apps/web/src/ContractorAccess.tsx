@@ -126,7 +126,7 @@ function Ready({ access, reload }: { access: Access; reload: () => Promise<void>
         <p className="error" role="alert">
           {message}
         </p>
-        <p>Agregá a cada persona que va a entrar. No pongás la cédula.</p>
+        <p>Agregá a cada persona que va a entrar.</p>
         <WorkerForm path={`${path}/workers`} onSaved={reload} />
       </section>
     </main>

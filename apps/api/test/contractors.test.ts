@@ -67,6 +67,8 @@ async function newPlant(requirements: Requirement[] = ['work_risk', 'liability']
   const permits = async () =>
     permitsSchema.parse(await (await manager.send('/api/permits')).json()).permits;
 
+  let number = 199_990_000;
+
   return {
     companyId,
     manager,
@@ -80,19 +82,24 @@ async function newPlant(requirements: Requirement[] = ['work_risk', 'liability']
     problems: async () => (await permits()).map((permit) => permit.problems),
     /** Someone new, already authorized. */
     async worker(name: string, change: Partial<PermitInput> = {}, of = contractor) {
-      const id = await create(`/api/contractors/${of}/workers`, { name, job: 'Soldador' });
+      const idNumber = change.idNumber ?? String(++number);
+      const id = await create(`/api/contractors/${of}/workers`, {
+        idNumber,
+        name,
+        job: 'Soldador',
+      });
       const permit = {
         startsOn: today(),
         endsOn: nextYear(),
         areas: 'Taller',
         positionId: position,
-        personId: null,
+        idNumber,
         ...change,
       };
       const path = `/api/contractor-workers/${id}/permit`;
       expect((await manager.send(path, permit, 'PUT')).status).toBe(204);
       const personId = (await detail(of)).workers.find((one) => one.id === id)?.personId ?? '';
-      return { id, personId };
+      return { id, personId, idNumber };
     },
     /** A document the manager uploads and approves. */
     async document(kind: Requirement, expiresOn = nextYear(), personIds: string[] = []) {
@@ -279,7 +286,7 @@ describe('people of a contractor', () => {
     const check = { id: randomUUID(), equipmentIds: [plant.helmet], validUntil: nextYear() };
     await plant.manager.send(`/api/people/${first.personId}/checks`, check);
     const other = await plant.create('/api/contractors', { ...plant.input, name: 'Otro Taller' });
-    const second = await plant.worker('Ana Uno', { personId: first.personId }, other);
+    const second = await plant.worker('Ana Uno', { idNumber: first.idNumber }, other);
 
     expect(second.personId).toBe(first.personId);
     expect(await plant.permits()).toHaveLength(2);
@@ -304,7 +311,7 @@ describe('people of a contractor', () => {
     const { personId } = await plant.worker('Ana Uno');
     const employee = await plant.create('/api/people', {
       name: 'Luis Planta',
-      employeeNumber: '1',
+      idNumber: '199990500',
       size: 'M',
       positionId: plant.position,
     });
@@ -321,9 +328,43 @@ describe('people of a contractor', () => {
     const { person, deliveries } = personDetailSchema.parse(
       await (await plant.manager.send(`/api/people/${personId}`)).json(),
     );
-    expect(person).toMatchObject({ kind: 'contractor', employeeNumber: null, size: null });
+    expect(person).toMatchObject({ kind: 'contractor', idNumber: '199990001', size: null });
     expect(person.equipment[0]?.expiresOn).toBe(nextYear());
     expect(deliveries[0]).toMatchObject({ kind: 'checked', deliveredBy: 'Karla Méndez' });
+  });
+
+  test('the cédula of someone who works for the plant is refused', async () => {
+    const plant = await newPlant([]);
+    const idNumber = '199990600';
+    const employee = { idNumber, name: 'Luis Planta', size: 'M', positionId: plant.position };
+    await plant.create('/api/people', employee);
+    const worker = { idNumber, name: 'Luis Planta', job: 'Pintor' };
+    const id = await plant.create(`/api/contractors/${plant.contractor}/workers`, worker);
+    const permit = { startsOn: today(), endsOn: nextYear(), areas: 'Taller' };
+    const authorize = (own: string | null) =>
+      plant.manager.send(
+        `/api/contractor-workers/${id}/permit`,
+        { ...permit, positionId: plant.position, idNumber: own },
+        'PUT',
+      );
+    const refused = await authorize(idNumber);
+    expect(refused.status).toBe(409);
+    expect(await refused.json()).toEqual({ code: 'ID_NUMBER_TAKEN' });
+    expect((await authorize(null)).status).toBe(400);
+    expect(await plant.permits()).toEqual([]);
+  });
+
+  test('nobody waits twice, and a second permit replaces the first', async () => {
+    const plant = await newPlant([]);
+    const path = `/api/contractors/${plant.contractor}/workers`;
+    const beto = { idNumber: '1-9999-0300', name: 'Beto Dos', job: 'Pintor' };
+    await plant.create(path, beto);
+    expect((await plant.manager.send(path, { ...beto, idNumber: '199990300' })).status).toBe(409);
+
+    const first = await plant.worker('Ana Uno');
+    const second = await plant.worker('Ana Uno', { idNumber: first.idNumber });
+    expect(second.personId).toBe(first.personId);
+    expect(await plant.permits()).toHaveLength(1);
   });
 
   test('someone who leaves the plant no longer has a permit', async () => {
@@ -341,8 +382,13 @@ describe('the link', () => {
     await plant.worker('Ana Uno', { areas: 'Bodega secreta' });
     const { guest, access } = await plant.guest();
     expect(
-      (await guest.send('/api/contractor-access/workers', { name: 'Beto Dos', job: 'Pintor' }))
-        .status,
+      (
+        await guest.send('/api/contractor-access/workers', {
+          idNumber: '199990300',
+          name: 'Beto Dos',
+          job: 'Pintor',
+        })
+      ).status,
     ).toBe(204);
     expect((await access()).workers.map((worker) => worker.name)).toEqual(['Ana Uno', 'Beto Dos']);
     const seen = await (await guest.send('/api/contractor-access')).text();
@@ -355,6 +401,7 @@ describe('the link', () => {
     const plant = await newPlant([]);
     const authorized = await plant.worker('Ana Uno');
     const waiting = await plant.create(`/api/contractors/${plant.contractor}/workers`, {
+      idNumber: '199990300',
       name: 'Beto Dos',
       job: 'Pintor',
     });
@@ -411,6 +458,7 @@ test('one company cannot reach the contractors of another one', async () => {
   const theirDocument = await theirs.document('work_risk');
   const ours = await newPlant();
   const ourWorker = await ours.create(`/api/contractors/${ours.contractor}/workers`, {
+    idNumber: '199990300',
     name: 'Beto Dos',
     job: 'Pintor',
   });
@@ -419,7 +467,7 @@ test('one company cannot reach the contractors of another one', async () => {
     endsOn: today(),
     areas: 'Taller',
     positionId: ours.position,
-    personId: null,
+    idNumber: '199990300',
   };
   const approval = { expiresOn: nextYear(), personIds: [] };
   const base = `/api/contractors/${theirs.contractor}`;
@@ -427,7 +475,7 @@ test('one company cannot reach the contractors of another one', async () => {
     [base],
     [base, theirs.input, 'PUT'],
     [`${base}/link`, {}],
-    [`${base}/workers`, { name: 'Intruso', job: 'Otro' }],
+    [`${base}/workers`, { idNumber: '199990301', name: 'Intruso', job: 'Otro' }],
     [`${base}/documents?kind=work_risk&expiresOn=${nextYear()}`, pdf],
     [`/api/contractor-documents/${theirDocument}/file`],
     [`/api/contractor-documents/${theirDocument}/approval`, approval],
@@ -445,9 +493,12 @@ test('one company cannot reach the contractors of another one', async () => {
 
   // Mixing something of theirs into something of ours.
   const path = `/api/contractor-workers/${ourWorker}/permit`;
-  for (const change of [{ personId: theirWorker.personId }, { positionId: theirs.position }]) {
-    expect((await ours.manager.send(path, { ...permit, ...change }, 'PUT')).status).toBe(400);
-  }
+  const mixed = { ...permit, positionId: theirs.position };
+  expect((await ours.manager.send(path, mixed, 'PUT')).status).toBe(400);
+  // The same cédula in two plants is two people that know nothing of each other.
+  const same = { ...permit, idNumber: theirWorker.idNumber };
+  expect((await ours.manager.send(path, same, 'PUT')).status).toBe(204);
+  expect((await ours.detail()).workers[0]?.personId).not.toBe(theirWorker.personId);
 
   await ours.manager.send(`${base}/link`, undefined, 'DELETE');
   const list = contractorsSchema.parse(await (await ours.manager.send('/api/contractors')).json());

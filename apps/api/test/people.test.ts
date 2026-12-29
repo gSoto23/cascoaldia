@@ -59,7 +59,7 @@ async function newPlant() {
     name: 'Bodega',
     equipmentIds: [helmet, gloves],
   });
-  const input = { employeeNumber: '1', name: 'Luis Araya', positionId: position, size: 'M' };
+  const input = { idNumber: '199990001', name: 'Luis Araya', positionId: position, size: 'M' };
   const person = await create('/api/people', input);
   const detail = async () =>
     personDetailSchema.parse(await (await browser.send(`/api/people/${person}`)).json());
@@ -120,7 +120,7 @@ afterAll(async () => {
 describe('importing a spreadsheet', () => {
   const rows = (count: number): ImportRow[] =>
     Array.from({ length: count }, (_, i) => ({
-      employeeNumber: String(i + 1),
+      idNumber: String(199_990_001 + i),
       name: `Persona Inventada ${i + 1}`,
       position: i % 2 ? 'Bodega' : 'Empaque',
       size: 'M',
@@ -170,11 +170,34 @@ describe('importing a spreadsheet', () => {
 });
 
 describe('people', () => {
-  test('two people cannot share an employee number', async () => {
+  test('two people cannot share a cédula', async () => {
     const { browser, input } = await newPlant();
     const response = await browser.send('/api/people', { ...input, name: 'Otra Persona' });
     expect(response.status).toBe(409);
-    expect(await response.json()).toEqual({ code: 'EMPLOYEE_NUMBER_TAKEN' });
+    expect(await response.json()).toEqual({ code: 'ID_NUMBER_TAKEN' });
+  });
+
+  test('a cédula is kept without dashes, and a wrong one is refused', async () => {
+    const { browser, person, input, detail } = await newPlant();
+    const save = async (idNumber: string) =>
+      (await browser.send(`/api/people/${person}`, { ...input, idNumber }, 'PUT')).status;
+    expect(await save('1-9999-0033')).toBe(200);
+    expect((await detail()).person.idNumber).toBe('199990033');
+    expect(await save('199 990 033 012')).toBe(200);
+    for (const wrong of ['', '101', '1999900', '1999900330123', 'A99990033']) {
+      expect([wrong, await save(wrong)]).toEqual([wrong, 400]);
+    }
+  });
+
+  test('someone who left and comes back is the same person, with another badge', async () => {
+    const { browser, person, input, detail } = await newPlant();
+    const before = (await detail()).person.badgeCode;
+    await browser.send(`/api/people/${person}/leave`, {});
+    const response = await browser.send('/api/people', { ...input, size: 'L' });
+    expect(await response.json()).toEqual({ id: person });
+    const after = (await detail()).person;
+    expect(after.size).toBe('L');
+    expect(after.badgeCode).not.toBe(before);
   });
 
   test('a new badge replaces the old one', async () => {
@@ -295,7 +318,7 @@ test('one company cannot reach another one through any route', async () => {
 
   const attempts: [string, unknown?, string?][] = [
     [`/api/people/${theirs.person}`],
-    [`/api/people/${theirs.person}`, { ...ours.input, employeeNumber: '9' }, 'PUT'],
+    [`/api/people/${theirs.person}`, { ...ours.input, idNumber: '199990009' }, 'PUT'],
     [`/api/people/${theirs.person}/photo`],
     [`/api/people/${theirs.person}/photo/small`],
     [`/api/people/${theirs.person}/photo`, await portrait(), 'PUT'],
@@ -316,7 +339,7 @@ test('one company cannot reach another one through any route', async () => {
 
   // Mixing something of theirs into something of ours.
   const mixed: [string, unknown][] = [
-    ['/api/people', { ...ours.input, employeeNumber: '9', positionId: theirs.position }],
+    ['/api/people', { ...ours.input, idNumber: '199990009', positionId: theirs.position }],
     ['/api/positions', { name: 'Mezcla', equipmentIds: [theirs.helmet] }],
     ['/api/deliveries', await delivery(ours, { personId: theirs.person })],
     ['/api/deliveries', await delivery(ours, { equipmentIds: [theirs.helmet] })],

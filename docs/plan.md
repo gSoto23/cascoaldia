@@ -307,6 +307,7 @@ Se construye todo sin pausas entre fases, y cada una termina con algo que se pue
 4. **Inducción.** Editor de lecciones y examen, enlace personal y vigencia. *Lista cuando* una persona la completa sola en su celular.
 5. **Portería.** Escaneo, regla de ingreso, modo sin internet, celulares conectados y avisos. *Lista cuando* funciona en modo avión y sincroniza sin duplicar.
 6. **Pedidos y reportes.** Reposición, pedido, PDF, Excel y panel del administrador. *Lista cuando* un encargado saca el historial de una persona o de un contratista sin ayuda.
+   **Perfil del trabajador**, antes de la fase 7. Se entra con la cédula y un PIN. Va por partes: la cédula como identificador; la entrada, los términos, el carné y la foto; pedir reemplazo de equipo; más cursos y cómo se asignan. *Lista cuando* una persona, sola en su celular, ve su carné, hace un curso y pide un reemplazo.
 7. **Cámara.** Confirmar la cara y revisar casco y guantes, con voluntarios que firmen permiso. *Lista cuando* responde en menos de 3 segundos y se conoce su porcentaje de error.
 8. **Expediente médico.** Ficha básica, bloqueada hasta la aprobación legal. *Lista cuando* se enciende y se apaga sin afectar la portería.
 9. **Revisión y pilotos.** Prueba de seguridad, restauración de un respaldo, documentos legales y prueba con un guarda real, a dos metros y bajo el sol. *Lista cuando* entra la primera empresa con datos reales.
@@ -426,7 +427,7 @@ Dependencia agregada después: `nodemailer` manda el correo por SMTP.
 | Entregas | La aplicación puede agregarlas, no cambiarlas ni borrarlas | La regla está en los permisos de la base. Un error se registra como corrección y la entrega deja de contar |
 | Entrega repetida | El celular elige el identificador | Si se pierde la respuesta y se envía otra vez, queda una sola |
 | Referencias entre tablas | Llevan siempre la empresa | PostgreSQL no aplica la seguridad por fila al revisar referencias |
-| Persona | Se identifica con el número de empleado, sin cédula | El sistema no la necesita. Al recargar el Excel, conserva carné e historial |
+| Persona | Se identifica con su cédula o DIMEX, única en cada planta. Vale igual para planta y contratistas | La persona la usa para entrar a su perfil. Al recargar el Excel o volver con otra empresa, conserva su historial |
 | Excel | Se lee en el navegador y se envían solo las filas | El archivo original nunca sale de la computadora |
 | Persona que se va | Sale de la lista, se borra la foto y se anula el carné; sus entregas se conservan | La foto se guarda solo mientras la persona esté activa |
 | Vencimiento | Fecha de entrega más la vida útil de ese día | Cambiar la vida útil no altera lo que ya se firmó |
@@ -447,7 +448,7 @@ La firma pesa unos 3 KB, menos que los 10 KB estimados. El peso de las fotos fal
 | Enlace de la empresa | Dura 30 días, uno por empresa; crear otro apaga el anterior. Solo se guarda su huella | Si alguien ve la base, no obtiene un enlace que sirva |
 | Secreto del enlace | Va después del `#` y viaja en un encabezado | No queda en los registros del servidor ni en el historial de otros sitios |
 | Qué ve la empresa | Sus documentos, los motivos de devolución y su gente. Las áreas y la planta, no | Es lo que dice el plan sobre su acceso |
-| Lista de la empresa | Solo nombre y trabajo, sin cédula. La persona existe en la planta cuando el encargado la autoriza | Nadie de afuera agrega personas a la planta por su cuenta |
+| Lista de la empresa | Cédula, nombre y trabajo. La persona existe en la planta cuando el encargado la autoriza | Nadie de afuera agrega personas a la planta por su cuenta |
 | Cambio de empresa | Es la misma persona con otra autorización | Conserva carné e historial. Si trabaja para dos, pasa con una que esté al día |
 | Planilla | El encargado marca quiénes aparecen | El sistema no lee el PDF. A quien se autoriza después se le puede marcar en la misma planilla |
 | Equipo del contratista | El encargado lo verifica hasta una fecha, sin firma | Lo trae su empresa. La base sigue exigiendo firma en las entregas de la planta |
@@ -480,7 +481,7 @@ Sin dependencias nuevas.
 | Puesto sin equipo elegido | No pasa, y la pantalla dice la razón | Un puesto sin configurar no debe abrir la puerta |
 | Conectar un celular | El encargado crea un código QR de 15 minutos que sirve una vez. El celular lo cambia por una clave propia, y el servidor guarda solo su huella | El guarda no necesita cuenta, y una foto del código no sirve después |
 | PIN | De 4 números, lo elige el guarda y no sale del celular. Se pide al abrir y tras media hora sin uso; cinco errores obligan a esperar un minuto | Es un bloqueo de pantalla: no cifra los datos. Contra un celular perdido protegen la lista mínima y la desconexión |
-| Lista | Nombre, puesto o empresa, foto pequeña, fechas y la huella del carné. Sin número de empleado ni código | Con el celular no se puede fabricar un carné |
+| Lista | Nombre, puesto o empresa, foto pequeña, fechas y la huella del carné. Sin cédula ni código | Con el celular no se puede fabricar un carné |
 | Fechas en vez de una respuesta | El celular recibe los vencimientos y decide con la fecha del momento | Lo que vence a medianoche deja de pasar aunque no haya señal |
 | Lista de más de 24 horas | Nadie pasa solo: el guarda llama al encargado y anota la respuesta | La planta sigue trabajando, y queda dicho quién decidió |
 | Ingresos | Se guardan en el celular antes de mostrarse, con un número único. Se borran del celular cuando el servidor los confirma, y el servidor ignora los repetidos | Una respuesta perdida no pierde ni duplica nada |
@@ -507,6 +508,15 @@ Sin dependencias nuevas.
 | Empresa apagada | Sus encargados no entran y no se borra nada. La portería sigue | Un problema de cobro no debe dejar una planta sin control de ingreso |
 | Plan | Es un texto que escribe el administrador, sin efecto | Los planes y sus precios no están definidos |
 | Aprobar módulos por empresa | La cámara llega con la fase 7 y el módulo médico con la fase 8 | Todavía no existe nada que aprobar |
+
+### Perfil del trabajador
+
+| Tema | Decisión | Por qué |
+| --- | --- | --- |
+| Entrada | Cédula y un PIN de 4 números, que la persona crea la primera vez con el enlace que le da el encargado. Después su celular lo recuerda | La cédula sola es fácil de conseguir: otro podría mostrar el carné o hacer el curso |
+| Permiso | La persona acepta los términos y condiciones, y queda guardada la versión y la fecha. El texto lo aprueba el abogado | Gerardo confirmó que ya tiene la autorización legal |
+| Foto | La sube la persona y la aprueba el encargado antes de que la vea el guarda | Una foto cambiada dejaría entrar a otro con ese carné |
+| Cédula | No se imprime en el carné ni llega al celular del guarda. Se guarda sin guiones | El guarda no la necesita |
 
 ### Stage
 

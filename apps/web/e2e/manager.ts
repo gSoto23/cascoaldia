@@ -18,6 +18,10 @@ const connect = async () => {
   return owner;
 };
 
+/** Invented: no real cédula has 9999 there. */
+let lastNumber = 199_990_000;
+export const idNumber = () => String(++lastNumber);
+
 /** Who runs the platform. Removing it takes the companies with that name too. */
 export async function newAdministrator(company: string) {
   const owner = await connect();
@@ -94,7 +98,7 @@ export async function newCompany(name: string) {
       });
       await add('people', {
         id,
-        employee_number: name,
+        employee_number: idNumber(),
         name,
         position_id: own,
         size: 'M',

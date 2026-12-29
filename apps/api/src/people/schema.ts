@@ -12,8 +12,8 @@ export const people = pgTable(
     kind: text({ enum: ['plant', 'contractor'] })
       .notNull()
       .default('plant'),
-    /** The plant's own number. It tells an import who is already here. */
-    employeeNumber: text('employee_number'),
+    /** The cédula. The column keeps its first name so the previous version still runs. */
+    idNumber: text('employee_number'),
     name: text().notNull(),
     positionId: uuid('position_id').notNull(),
     size: text(),
@@ -27,10 +27,10 @@ export const people = pgTable(
   (t) => [
     check(
       'plant_people_have_number_and_size',
-      sql`${t.kind} = 'contractor' or (${t.employeeNumber} is not null and ${t.size} is not null)`,
+      sql`${t.kind} = 'contractor' or (${t.idNumber} is not null and ${t.size} is not null)`,
     ),
     unique().on(t.companyId, t.id),
-    unique().on(t.companyId, t.employeeNumber),
+    unique().on(t.companyId, t.idNumber),
     foreignKey({
       columns: [t.companyId, t.positionId],
       foreignColumns: [positions.companyId, positions.id],

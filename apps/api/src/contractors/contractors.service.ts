@@ -305,22 +305,24 @@ export class ContractorsService {
   }
 
   async addWorker({ companyId, contractorId }: LinkHolder, input: WorkerInput): Promise<string> {
-    const [saved] = await this.database.withCompany(companyId, async (tx) => {
-      await this.require(tx, contractorId);
-      const waiting = await tx.$count(contractorWorkers, waitingWorker(contractorId));
-      if (waiting >= MAX_WAITING_WORKERS) throw new BadRequestException();
-      return tx
-        .insert(contractorWorkers)
-        .values({ contractorId, ...input })
-        .returning({ id: contractorWorkers.id });
-    });
+    const [saved] = await this.database
+      .withCompany(companyId, async (tx) => {
+        await this.require(tx, contractorId);
+        const waiting = await tx.$count(contractorWorkers, waitingWorker(contractorId));
+        if (waiting >= MAX_WAITING_WORKERS) throw new BadRequestException();
+        return tx
+          .insert(contractorWorkers)
+          .values({ contractorId, ...input })
+          .returning({ id: contractorWorkers.id });
+      })
+      .catch(explain('ID_NUMBER_TAKEN'));
     if (!saved) throw new Error('The person was not saved');
     return saved.id;
   }
 
   /** The first time it creates the person, or recognizes someone. Later it changes the dates. */
   async authorize(manager: Manager, id: string, input: PermitInput): Promise<void> {
-    const { startsOn, endsOn, areas, positionId, personId: known } = input;
+    const { startsOn, endsOn, areas, positionId, idNumber } = input;
     await this.database
       .withCompany(manager.companyId, async (tx) => {
         const [worker] = await tx
@@ -329,18 +331,34 @@ export class ContractorsService {
           .where(and(eq(contractorWorkers.id, id), isNull(contractorWorkers.removedAt)))
           .for('update');
         if (!worker) throw new NotFoundException();
-        const personId = await this.people.placeContractor(tx, {
-          id: worker.personId ?? known,
-          name: worker.name,
-          positionId,
-        });
-        if (!personId) throw new BadRequestException();
+        const permit = { startsOn, endsOn, areas, authorizedBy: manager.name };
+        const own = eq(contractorWorkers.id, id);
+        if (worker.personId) {
+          const moved = await this.people.moveContractor(tx, worker.personId, positionId);
+          if (!moved) throw new BadRequestException();
+          await tx.update(contractorWorkers).set(permit).where(own);
+          return;
+        }
+        if (!idNumber) throw new BadRequestException();
+        const { name, contractorId } = worker;
+        const personId = await this.people.placeContractor(tx, { idNumber, name, positionId });
+        // One permit for each person in a company: the new one replaces the previous one.
         await tx
           .update(contractorWorkers)
-          .set({ personId, startsOn, endsOn, areas, authorizedBy: manager.name })
-          .where(eq(contractorWorkers.id, id));
+          .set({ removedAt: new Date() })
+          .where(
+            and(
+              eq(contractorWorkers.contractorId, contractorId),
+              eq(contractorWorkers.personId, personId),
+              isNull(contractorWorkers.removedAt),
+            ),
+          );
+        await tx
+          .update(contractorWorkers)
+          .set({ ...permit, personId, idNumber })
+          .where(own);
       })
-      .catch(explain('NAME_TAKEN'));
+      .catch(explain('ID_NUMBER_TAKEN'));
   }
 
   /** Someone who never entered disappears. Someone who did keeps the record. */
@@ -434,8 +452,9 @@ export class ContractorsService {
           .filter((worker) => worker.contractorId === contractor.id)
           // Someone who stopped coming to the plant.
           .filter((worker) => !worker.personId || names.has(worker.personId))
-          .map(({ id: workerId, name, job, personId, startsOn, endsOn, areas }) => ({
+          .map(({ id: workerId, idNumber, name, job, personId, startsOn, endsOn, areas }) => ({
             id: workerId,
+            idNumber,
             name: names.get(personId ?? '') ?? name,
             job,
             personId,

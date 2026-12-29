@@ -1,4 +1,9 @@
-import { type ImportResult, importResultSchema, type ImportRow } from '@radarepp/schema';
+import {
+  type ImportResult,
+  importResultSchema,
+  type ImportRow,
+  writtenIdNumber,
+} from '@radarepp/schema';
 import { type ChangeEvent, useState } from 'react';
 import { Link } from 'react-router';
 import { explainError, send } from './api.js';
@@ -80,11 +85,11 @@ export function ImportPeople() {
         <p>Así se leyeron las primeras filas. Si están bien, cargalas.</p>
         <ul className="list">
           {rows.slice(0, 5).map((row) => (
-            <li className="line" key={row.employeeNumber}>
+            <li className="line" key={row.idNumber}>
               <span className="grow">
                 <b>{row.name}</b>
                 <small>
-                  {row.position}, talla {row.size}, n.º {row.employeeNumber}
+                  {row.position}, talla {row.size}, cédula {writtenIdNumber(row.idNumber)}
                 </small>
               </span>
             </li>
@@ -120,8 +125,8 @@ export function ImportPeople() {
       <Back to="/personal" />
       <h1>Cargar desde Excel</h1>
       <p>
-        La primera fila lleva estos títulos: <b>Número de empleado</b>, <b>Nombre completo</b>,{' '}
-        <b>Puesto</b> y <b>Talla</b>. No incluyás la cédula.
+        La primera fila lleva estos títulos: <b>Cédula</b>, <b>Nombre completo</b>, <b>Puesto</b> y{' '}
+        <b>Talla</b>. La cédula puede ir con guiones o sin ellos.
       </p>
       <p>Si alguien ya está, se actualizan sus datos y conserva su carné y sus entregas.</p>
       {state.problems.length > 0 && (

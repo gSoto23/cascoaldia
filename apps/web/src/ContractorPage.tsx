@@ -16,6 +16,7 @@ import { written } from './dates.js';
 import { Download } from './Download.js';
 import { DocumentForm } from './DocumentForm.js';
 import { field, Form } from './Form.js';
+import { IdNumberInput } from './IdNumber.js';
 import { ShareLink } from './ShareLink.js';
 import { Back, Shell, Waiting } from './Shell.js';
 import { Sign } from './signs.js';
@@ -392,7 +393,11 @@ export function WorkerForm({ path, onSaved }: { path: string; onSaved: () => Pro
       action="Agregar a la lista"
       onSubmit={async (data) => {
         try {
-          await send(path, { name: field(data, 'name'), job: field(data, 'job') });
+          await send(path, {
+            idNumber: field(data, 'idNumber'),
+            name: field(data, 'name'),
+            job: field(data, 'job'),
+          });
           await onSaved();
           setCount(count + 1);
           return undefined;
@@ -405,6 +410,7 @@ export function WorkerForm({ path, onSaved }: { path: string; onSaved: () => Pro
         Nombre completo
         <input name="name" minLength={3} maxLength={120} autoComplete="off" required />
       </label>
+      <IdNumberInput />
       <label>
         ¿Qué trabajo hace?
         <input name="job" maxLength={80} autoComplete="off" required />

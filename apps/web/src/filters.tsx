@@ -2,6 +2,7 @@ import type { Catalog, Permits, Person } from '@radarepp/schema';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { expiresSoon, isMissing, overall } from './expiration.js';
+import { idNumberText } from './IdNumber.js';
 import { contractorsOf } from './PeopleList.js';
 import { Icon } from './signs.js';
 import { needsInduction } from './standing.js';
@@ -41,7 +42,7 @@ export function useFilters({ people, today, catalog, permits }: Input) {
   };
   const textOf = (person: Person) => {
     const own = permits.filter((permit) => permit.personId === person.id);
-    return `${person.name} ${person.position.name} ${person.employeeNumber ?? ''} ${contractorsOf(own)}`;
+    return `${person.name} ${person.position.name} ${idNumberText(person.idNumber)} ${contractorsOf(own)}`;
   };
   const found = people.filter(
     (person) =>

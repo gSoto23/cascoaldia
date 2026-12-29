@@ -24,7 +24,7 @@ function Badge({ person, company }: { person: Person; company: string }) {
       <div>
         <b>{person.name}</b>
         <small>{person.position.name}</small>
-        <small>{person.employeeNumber ? `N.º ${person.employeeNumber}` : 'Contratista'}</small>
+        {person.kind === 'contractor' && <small>Contratista</small>}
       </div>
       <QrCode code={person.badgeCode} />
     </article>

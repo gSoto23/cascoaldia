@@ -31,7 +31,7 @@ const rows: Record<string, (company: string) => Record<string, unknown>> = {
   people: (company) => ({
     company_id: company,
     id: sameId(company),
-    employee_number: '1',
+    employee_number: '199990001',
     name: 'Persona Inventada',
     position_id: sameId(company),
     size: 'M',
