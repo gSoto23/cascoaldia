@@ -60,12 +60,7 @@ Nadie pasa contraseñas ni claves por chat.
 
 ## Las direcciones de las cuentas
 
-Cada cuenta entra por `cuenta.stage.radarepp.com`. Hace falta, una sola vez:
-
-1. En Route 53, un registro A `*.stage.radarepp.com` hacia la dirección fija del servidor. Una cuenta nueva no agrega nada.
-2. Un usuario de AWS que solo pueda escribir registros TXT `_acme-challenge` en esa zona. Su clave va en `DNS_KEY` y `DNS_SECRET`, en el `.env` del servidor. **Sin ellas, publicar se detiene** y sigue la versión anterior.
-
-Con eso Caddy saca un solo certificado para todas, `*.stage.radarepp.com`. Con uno por cuenta, el nombre de cada cliente quedaría en el registro público de certificados.
+Cada cuenta entra por `stage.radarepp.com/nombre-de-la-cuenta`. Una cuenta nueva no agrega nada en AWS.
 
 ## Publicar
 

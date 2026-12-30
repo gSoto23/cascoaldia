@@ -28,14 +28,6 @@ WORKDIR /repo/apps/api
 USER node
 CMD ["node", "dist/main.js"]
 
-FROM caddy:2.11.9-alpine AS local-web
+FROM caddy:2-alpine AS web
 COPY infra/Caddyfile /etc/caddy/Caddyfile
 COPY --from=build /repo/apps/web/dist /srv
-
-# One certificate for every address needs a DNS record, and Caddy does not write in Route 53 alone.
-FROM caddy:2.11.9-builder-alpine AS caddy
-RUN xcaddy build --with github.com/caddy-dns/route53@v1.6.3
-
-# The one of the server. The local system has no certificates, and does not wait for this.
-FROM local-web AS web
-COPY --from=caddy /usr/bin/caddy /usr/bin/caddy

@@ -61,8 +61,12 @@ describe('password and second step', () => {
         email,
         company: { id: plant.id, name: plant.name },
         role: 'safety',
+        administrator: false,
       };
-      expect(await browser.me()).toEqual({ status: 200, body: { ...body, secondStep: false } });
+      expect(await browser.me()).toEqual({
+        status: 200,
+        body: { ...body, secondStep: false },
+      });
       await browser.enroll();
       expect(await browser.me()).toEqual({ status: 200, body: { ...body, secondStep: true } });
     }
@@ -209,7 +213,7 @@ describe('forgotten password', () => {
       return mails;
     }, 5000);
     const [, token = ''] =
-      /http:\/\/planta-ejemplo\.radarepp\.test\/clave#(\S+)/.exec(text ?? '') ?? [];
+      /http:\/\/radarepp\.test\/planta-ejemplo\/clave#(\S+)/.exec(text ?? '') ?? [];
     expect(token).not.toBe('');
     return token;
   }

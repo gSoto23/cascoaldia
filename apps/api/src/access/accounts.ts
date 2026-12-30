@@ -1,18 +1,36 @@
 import { eq } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { companies, managers } from './schema.js';
+import type { IncomingHttpHeaders, IncomingMessage } from 'node:http';
+import { administrators, companies, managers } from './schema.js';
 
-/** The company an address belongs to. Without one, it is the address of the platform. */
-export function slugAt(appUrl: string, host = ''): string | undefined {
-  const platform = `.${new URL(appUrl).host}`;
-  const asked = host.toLowerCase();
-  return asked.endsWith(platform) ? asked.slice(0, -platform.length) : undefined;
+/** Only this server writes it. */
+const ACCOUNT_HEADER = 'x-account';
+
+/** `/planta-ejemplo/api/me` is `/api/me`, asked from the address of that account. */
+export function readAccount(
+  request: IncomingMessage & { originalUrl?: string },
+  _response: unknown,
+  next: () => void,
+) {
+  const { url = '' } = request;
+  const [prefix, slug] = /^\/([^/?#]+)(?=\/api\/)/.exec(url) ?? [];
+  // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- nobody else may choose it
+  delete request.headers[ACCOUNT_HEADER];
+  if (prefix && slug) {
+    request.headers[ACCOUNT_HEADER] = slug.toLowerCase();
+    request.url = url.slice(prefix.length);
+    request.originalUrl = request.url;
+  }
+  next();
 }
 
-export function addressOf(appUrl: string, slug: string): string {
-  const { protocol, host } = new URL(appUrl);
-  return `${protocol}//${slug}.${host}`;
+/** The account of the address. Without one, it is the address of the platform. */
+export function slugAt(headers: IncomingHttpHeaders | Headers | undefined): string | undefined {
+  const slug = headers instanceof Headers ? headers.get(ACCOUNT_HEADER) : headers?.[ACCOUNT_HEADER];
+  return typeof slug === 'string' ? slug : undefined;
 }
+
+export const addressOf = (appUrl: string, slug: string) => `${appUrl}/${slug}`;
 
 /** Where someone works, and as what. Who runs the platform works for no company. */
 export async function accountOf(db: NodePgDatabase, userId: string) {
@@ -28,3 +46,7 @@ export async function accountOf(db: NodePgDatabase, userId: string) {
     .where(eq(managers.userId, userId));
   return account;
 }
+
+/** Runs the platform, and enters every account. */
+export const isAdministrator = async (db: NodePgDatabase, userId: string): Promise<boolean> =>
+  (await db.$count(administrators, eq(administrators.userId, userId))) > 0;

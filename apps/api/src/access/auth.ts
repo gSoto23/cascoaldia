@@ -6,7 +6,7 @@ import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { Logger } from '@nestjs/common';
 import type { Env } from '../env.js';
 import type { Mail, MailService } from '../mail.service.js';
-import { accountOf, addressOf, slugAt } from './accounts.js';
+import { accountOf, addressOf, isAdministrator, slugAt } from './accounts.js';
 import * as schema from './schema.js';
 
 const HOUR = 60 * 60;
@@ -19,18 +19,12 @@ const secondStepPaths = new Set([
 ]);
 
 export function createAuth(env: Env, db: NodePgDatabase, mail: MailService) {
-  const { host, protocol } = new URL(env.APP_URL);
   return betterAuth({
     appName: 'RadarEPP',
-    // Each company enters at its own address, and an outside account comes back to it.
-    baseURL: {
-      allowedHosts: [host, `*.${host}`],
-      protocol: protocol === 'https:' ? 'https' : 'http',
-      fallback: env.APP_URL,
-    },
+    baseURL: env.APP_URL,
     secret: env.AUTH_SECRET,
     database: drizzleAdapter(db, { provider: 'pg', schema }),
-    advanced: { database: { generateId: 'uuid' }, trustedProxyHeaders: false },
+    advanced: { database: { generateId: 'uuid' } },
 
     // Accounts are created for people, never by them.
     emailAndPassword: {
@@ -92,8 +86,12 @@ export function createAuth(env: Env, db: NodePgDatabase, mail: MailService) {
       session: {
         create: {
           before: async (session, context) => {
-            const here = slugAt(env.APP_URL, context?.headers?.get('host') ?? '');
-            if (here !== undefined && here !== (await accountOf(db, session.userId))?.slug) {
+            const here = slugAt(context?.headers);
+            if (
+              here !== undefined &&
+              here !== (await accountOf(db, session.userId))?.slug &&
+              !(await isAdministrator(db, session.userId))
+            ) {
               // The same answer as a wrong password: it does not tell that the person exists.
               throw APIError.from('UNAUTHORIZED', BASE_ERROR_CODES.INVALID_EMAIL_OR_PASSWORD);
             }

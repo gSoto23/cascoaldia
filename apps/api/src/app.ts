@@ -6,6 +6,7 @@ import { toNodeHandler } from 'better-auth/node';
 import { AccessController } from './access/access.controller.js';
 import { AccessGuard } from './access/access.guard.js';
 import { AccessService } from './access/access.service.js';
+import { readAccount } from './access/accounts.js';
 import { AdministrationController } from './administration/administration.controller.js';
 import { ManagersController } from './administration/managers.controller.js';
 import { AdministrationService } from './administration/administration.service.js';
@@ -109,6 +110,7 @@ export async function createApp(env: Env): Promise<NestExpressApplication> {
   });
   app.disable('x-powered-by');
   app.setGlobalPrefix('api');
+  app.use(readAccount);
   app.use('/api/auth', toNodeHandler(app.get(AccessService).auth));
   // Room for a spreadsheet of 2000 people. A route that takes a file reads it itself.
   app.useBodyParser('json', { limit: '1mb' });

@@ -2,23 +2,41 @@ import { z } from 'zod';
 import { roleSchema } from './access.js';
 import { daySchema } from './equipment.js';
 
-/** Words that the platform keeps, or that would let a company pass for it. */
+/** Words that the platform uses in its own addresses, or that would pass for it. */
 const reserved = [
   'admin',
+  'ajustes',
   'api',
   'app',
+  'assets',
   'ayuda',
+  'clave',
+  'contratistas',
   'correo',
+  'cuentas',
+  'empresa',
+  'entregar',
+  'hoy',
+  'induccion',
+  'inducciones',
+  'ingresos',
   'mail',
   'panel',
+  'pedidos',
+  'perfil',
+  'personal',
   'plataforma',
+  'porteria',
+  'privacidad',
   'radarepp',
+  'reportes',
   'soporte',
   'stage',
+  'terminos',
   'www',
 ];
 
-/** The first part of the address of a company: `planta-ejemplo` in planta-ejemplo.radarepp.com. */
+/** What identifies an account in its address: `planta-ejemplo` in radarepp.com/planta-ejemplo. */
 export const slugSchema = z
   .string()
   .trim()

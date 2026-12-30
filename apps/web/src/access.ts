@@ -7,12 +7,16 @@ import {
 } from '@radarepp/schema';
 import { twoFactorClient } from 'better-auth/client/plugins';
 import { createAuthClient } from 'better-auth/react';
+import { addressAt, base } from './base.js';
 
-export const auth = createAuthClient({ plugins: [twoFactorClient()] });
+export const auth = createAuthClient({
+  baseURL: addressAt('/api/auth'),
+  plugins: [twoFactorClient()],
+});
 
 /** The server decides which screen comes next; the app only draws it. */
 export async function loadMe(): Promise<Me | AccessDenied> {
-  const response = await fetch('/api/me');
+  const response = await fetch(`${base}/api/me`);
   if (response.ok) return meSchema.parse(await response.json());
   if (response.status === 401 || response.status === 403) {
     return accessDeniedSchema.parse(await response.json());
@@ -21,7 +25,7 @@ export async function loadMe(): Promise<Me | AccessDenied> {
 }
 
 export async function loadProviders() {
-  return providersSchema.parse(await (await fetch('/api/providers')).json());
+  return providersSchema.parse(await (await fetch(`${base}/api/providers`)).json());
 }
 
 const messages: Record<string, string> = {

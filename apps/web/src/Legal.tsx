@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { EmailLink, Footer, operator, WhatsAppLink } from './Footer.js';
 import { Logo } from './Logo.js';
+import { base } from './base.js';
 
 /** The lawyer has to approve both texts. Then this notice goes away and the date changes. */
 const updated = '29 de diciembre de 2026';
@@ -10,7 +11,7 @@ function LegalPage({ title, children }: { title: string; children: ReactNode }) 
     <div className="whole">
       <main className="page legal">
         <header className="row spread">
-          <a href="/">
+          <a href={`${base}/`}>
             <Logo />
           </a>
           {history.length > 1 && (
@@ -194,6 +195,7 @@ export function PrivacyPolicy() {
       <h2>4. Quién los ve</h2>
       <ul>
         <li>Los administradores de la planta ven los datos de su planta.</li>
+        <li>Quien administra RadarEPP puede verlos, para operar el servicio y dar soporte.</li>
         <li>
           El guarda ve el nombre, la foto aprobada y si la persona puede pasar. No ve la cédula ni
           el contacto de emergencia.

@@ -117,7 +117,7 @@ describe('who enters a company', () => {
     });
     expect(added.status).toBe(204);
     const [mail = ''] = await readMail(inject('mailUrl'), email);
-    expect(mail).toContain(`http://${plant.id}.radarepp.test/clave#`);
+    expect(mail).toContain(`http://radarepp.test/${plant.id}/clave#`);
     expect(await list(plant.browser)).toMatchObject([
       { name: 'Karla Méndez', role: 'safety', entered: true },
       { name: 'Rosa Araya', role: 'warehouse', entered: false },
@@ -184,23 +184,48 @@ describe('the address of each company', () => {
     await browser.signIn(email);
     expect(await browser.me()).toEqual({
       status: 403,
-      body: { code: 'OTHER_ADDRESS', address: `http://${plant.id}.radarepp.test` },
+      body: { code: 'OTHER_ADDRESS', address: `http://radarepp.test/${plant.id}` },
     });
     expect((await browser.send('/api/people')).status).toBe(403);
   });
 
-  test('who runs the platform does not enter at the address of a company', async () => {
-    const plant = await newPlant(app, owner);
+  test('who runs the platform enters every account, also one that is off', async () => {
+    const [one, two] = [await newPlant(app, owner), await newPlant(app, owner)];
+    await one.person('Ana Mora', 'M');
     const email = `${randomUUID()}@radarepp.test`;
     await createManager(drizzle(owner), { name: 'Persona', email, password, administrator: true });
-    const browser = await at(plant.id);
-    expect((await browser.signIn(email)).status).toBe(401);
-    browser.slug = '';
-    await browser.signIn(email);
+    const browser = await at(one.id);
+    expect((await browser.signIn(email)).status).toBe(200);
+    expect(await browser.me()).toEqual({ status: 403, body: { code: 'SECOND_STEP_REQUIRED' } });
+    expect((await browser.send('/api/people')).status).toBe(403);
     await browser.enroll();
+    expect(await browser.me()).toMatchObject({
+      status: 200,
+      body: { company: { id: one.id }, role: 'safety', administrator: true },
+    });
+    const people = async () => (await browser.send('/api/people')).text();
+    expect(await people()).toContain('Ana Mora');
+    browser.slug = two.id;
+    expect(await people()).not.toContain('Ana Mora');
+    await owner.query('update companies set active = false where id = $1', [one.id]);
+    browser.slug = one.id;
+    expect(await people()).toContain('Ana Mora');
     expect((await browser.send('/api/administration/companies')).status).toBe(200);
-    browser.slug = plant.id;
-    expect((await browser.send('/api/administration/companies')).status).toBe(401);
+    for (const slug of ['', 'no-existe']) {
+      browser.slug = slug;
+      expect(await browser.me()).toEqual({ status: 403, body: { code: 'ADMINISTRATOR' } });
+      expect((await browser.send('/api/people')).status).toBe(403);
+    }
+  });
+
+  test('nobody chooses the account with a header', async () => {
+    const [one, two] = [await newPlant(app, owner), await newPlant(app, owner)];
+    const { browser } = await newManager(one.id, 'safety');
+    browser.headers = { 'x-account': two.id };
+    expect(await browser.me()).toMatchObject({ status: 200, body: { company: { id: one.id } } });
+    browser.slug = '';
+    browser.headers = { 'x-account': one.id };
+    expect((await browser.send('/api/people')).status).toBe(403);
   });
 
   test('a link opens only at the address of its company', async () => {
@@ -252,7 +277,16 @@ describe('the address of each company', () => {
       return (await browser.send('/api/administration/companies', input)).status;
     };
     expect(await add(plant.id)).toBe(409);
-    for (const slug of ['www', 'admin', 'con espacio', '-planta', 'a.b', '']) {
+    for (const slug of [
+      'www',
+      'admin',
+      'personal',
+      'terminos',
+      'con espacio',
+      '-planta',
+      'a.b',
+      '',
+    ]) {
       expect(await add(slug)).toBe(400);
     }
     expect(await add(`nueva-${randomUUID().slice(0, 8)}`)).toBe(201);

@@ -1,12 +1,11 @@
 import { randomBytes, randomInt } from 'node:crypto';
-import { once } from 'node:events';
-import { type IncomingMessage, request } from 'node:http';
-import { buffer } from 'node:stream/consumers';
 import { inject } from 'vitest';
 import type { Env } from '../src/env.js';
 import { totp } from './totp.js';
 
 export const APP_URL = 'http://radarepp.test';
+// Some tests replace the global one to play the part of Google.
+const realFetch = globalThis.fetch;
 // Test files share the database that counts attempts, so each one gets its own network.
 const network = `10.${randomInt(256)}.${randomInt(256)}`;
 let address = 0;
@@ -26,33 +25,7 @@ export const testEnv = (): Env => ({
   MICROSOFT_CLIENT_SECRET: 'not-a-secret',
 });
 
-/** `fetch` does not let anyone choose the host, and here it says which company it is. */
-async function ask(
-  url: string,
-  method: string,
-  body: unknown,
-  headers: Record<string, string>,
-): Promise<Response> {
-  const photo = Buffer.isBuffer(body);
-  const sent = request(url, {
-    method,
-    headers: {
-      ...headers,
-      ...(body ? { 'content-type': photo ? 'image/jpeg' : 'application/json' } : {}),
-    },
-  });
-  sent.end(body && (photo ? body : JSON.stringify(body)));
-  const [answer] = (await once(sent, 'response')) as [IncomingMessage];
-  const got = new Headers();
-  for (let i = 0; i < answer.rawHeaders.length; i += 2) {
-    got.append(answer.rawHeaders[i] ?? '', answer.rawHeaders[i + 1] ?? '');
-  }
-  const content = await buffer(answer);
-  const status = answer.statusCode ?? 0;
-  return new Response(status === 204 ? null : new Uint8Array(content), { status, headers: got });
-}
-
-/** A browser: keeps its cookies, has its own network address and stays at one web address. */
+/** A browser: keeps its cookies and has its own network address, and stays at one web address. */
 export class Browser {
   /** Sent with everything, like the link of a contractor. */
   headers: Record<string, string> = {};
@@ -67,14 +40,18 @@ export class Browser {
   ) {}
 
   async send(path: string, body?: unknown, method = body ? 'POST' : 'GET'): Promise<Response> {
-    const { protocol, host } = new URL(APP_URL);
-    const here = this.slug ? `${this.slug}.${host}` : host;
-    const response = await ask(this.origin + path, method, body, {
-      ...this.headers,
-      host: here,
-      origin: `${protocol}//${here}`,
-      'x-forwarded-for': this.ip,
-      cookie: [...this.cookies].map(([name, value]) => `${name}=${value}`).join('; '),
+    const photo = Buffer.isBuffer(body);
+    const response = await realFetch(this.origin + (this.slug && `/${this.slug}`) + path, {
+      method,
+      redirect: 'manual',
+      headers: {
+        ...this.headers,
+        origin: APP_URL,
+        'x-forwarded-for': this.ip,
+        cookie: [...this.cookies].map(([name, value]) => `${name}=${value}`).join('; '),
+        ...(body ? { 'content-type': photo ? 'image/jpeg' : 'application/json' } : {}),
+      },
+      ...(body ? { body: photo ? new Uint8Array(body) : JSON.stringify(body) } : {}),
     });
     for (const cookie of response.headers.getSetCookie()) {
       const [, name = '', value = ''] = /^([^=]+)=([^;]*)/.exec(cookie) ?? [];

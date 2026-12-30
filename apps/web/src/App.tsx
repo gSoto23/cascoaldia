@@ -6,6 +6,7 @@ import { Manager } from './Manager.js';
 import { SetUpSecondStep } from './SetUpSecondStep.js';
 import { SignIn } from './SignIn.js';
 import { Screen } from './signs.js';
+import { base } from './base.js';
 
 type State = Me | AccessDenied | { code: 'LOADING' | 'OFFLINE' };
 
@@ -18,6 +19,16 @@ export function App() {
     });
   }, []);
   useEffect(refresh, [refresh]);
+
+  const code = 'code' in state ? state.code : undefined;
+  const elsewhere =
+    code === 'OTHER_ADDRESS' && 'address' in state
+      ? state.address
+      : // An address of no account.
+        code === 'ADMINISTRATOR' && base && location.origin;
+  useEffect(() => {
+    if (elsewhere) location.replace(`${elsewhere}/`);
+  }, [elsewhere]);
 
   async function signOut() {
     await auth.signOut();
@@ -42,19 +53,9 @@ export function App() {
           </button>
         </Screen>
       );
+    // On its way to the address of its account.
     case 'OTHER_ADDRESS':
-      return (
-        <Screen scene="check">
-          <h1>Tu cuenta tiene su propia dirección</h1>
-          <p>Guardala: por ahí entrás siempre, y nadie de otra cuenta puede usarla.</p>
-          <a className="pill" href={state.address}>
-            Ir a {state.address && new URL(state.address).host}
-          </a>
-          <button className="pill gray" onClick={() => void signOut()}>
-            Cerrar sesión
-          </button>
-        </Screen>
-      );
+      return null;
     // Who runs the platform cannot go on without it.
     case 'SECOND_STEP_REQUIRED':
       return (
@@ -68,7 +69,7 @@ export function App() {
         />
       );
     case 'ADMINISTRATOR':
-      return <Administrator onSignOut={() => void signOut()} />;
+      return base ? null : <Administrator onSignOut={() => void signOut()} />;
     case 'OFFLINE':
       return (
         <Screen scene="warning">

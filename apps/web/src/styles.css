@@ -2261,6 +2261,80 @@ body:has(.decision) {
   overflow-wrap: anywhere;
 }
 
+/* Who enters an account */
+.managers {
+  display: grid;
+  gap: 14px;
+}
+
+.managers [role='status']:empty {
+  display: none;
+}
+
+.managers .group {
+  margin-top: 10px;
+}
+
+.managers .group .list {
+  margin-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.managers h3,
+.managers .group p {
+  margin: 0;
+}
+
+.managers > .row .pill {
+  width: auto;
+  min-height: 48px;
+  padding: 8px 20px;
+  border-radius: 14px;
+  font-size: 17px;
+}
+
+.managers .photo {
+  width: 46px;
+  height: 46px;
+  font-size: 17px;
+}
+
+.managers .waiting {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.manager-options {
+  display: grid;
+  gap: 8px;
+  padding: 0 0 18px;
+}
+
+.manager-options[hidden] {
+  display: none;
+}
+
+.manager-options .pill:not(.card .pill) {
+  min-height: 48px;
+  border-radius: 14px;
+  font-size: 17px;
+}
+
+.invite {
+  padding: 18px;
+  border-radius: 24px;
+  background: var(--background);
+}
+
+.invite .choices label {
+  border-color: transparent;
+  background: #fff;
+}
+
+.invite .choices label:has(:checked) {
+  border-color: var(--ink);
+}
+
 /* The end of every page. */
 .shell,
 .whole {
@@ -2411,6 +2485,19 @@ body:has(.decision) {
 }
 
 @media (min-width: 960px) {
+  .manager-options:not(:has(.card)) {
+    display: flex;
+    padding-left: 59px;
+  }
+
+  .manager-options[hidden] {
+    display: none;
+  }
+
+  .manager-options .pill:not(.card .pill) {
+    width: auto;
+  }
+
   .screen {
     display: grid;
     grid-template-columns: 1fr 1fr;

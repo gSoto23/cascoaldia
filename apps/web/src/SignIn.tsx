@@ -5,6 +5,7 @@ import { field, Form } from './Form.js';
 import { SecondStep } from './SecondStep.js';
 import { Entry, PasswordField, passwordOf } from './Entry.js';
 import { Recover } from './Recover.js';
+import { base } from './base.js';
 
 const names = { google: 'Google', microsoft: 'Microsoft' } as const;
 
@@ -66,7 +67,11 @@ export function SignIn({ onDone }: { onDone: () => void }) {
             key={provider}
             className="pill gray"
             onClick={() =>
-              void auth.signIn.social({ provider, callbackURL: '/', errorCallbackURL: '/' })
+              void auth.signIn.social({
+                provider,
+                callbackURL: `${base}/`,
+                errorCallbackURL: `${base}/`,
+              })
             }
           >
             Entrar con {names[provider]}

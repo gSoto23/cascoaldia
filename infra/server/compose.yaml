@@ -46,15 +46,9 @@ services:
   web:
     image: ghcr.io/gsoto23/radarepp-web:${VERSION}
     restart: unless-stopped
-    environment:
-      SITE_ADDRESS: '${DOMAIN}, *.${DOMAIN}'
-      CERTIFICATES: acme_dns route53
-      # It can only write the record that proves the domain is ours.
-      AWS_ACCESS_KEY_ID: ${DNS_KEY:?}
-      AWS_SECRET_ACCESS_KEY: ${DNS_SECRET:?}
-      AWS_REGION: ${AWS_REGION}
+    environment: { SITE_ADDRESS: '${DOMAIN}' }
     ports: ['80:80', '443:443']
-    # The certificates, so a new version does not ask for another one.
+    # The certificate, so a new version does not ask for another one.
     volumes: ['certificates:/data']
     logging: *logging
     depends_on:

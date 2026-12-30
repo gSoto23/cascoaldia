@@ -15,6 +15,7 @@ import { lend } from './profile-token.js';
 import { createLink } from './ShareLink.js';
 import { Back, Shell, Waiting } from './Shell.js';
 import { Sign } from './signs.js';
+import { base } from './base.js';
 
 interface Props {
   detail: PersonDetail;
@@ -134,7 +135,7 @@ export function LearnHere({ personId, className, children }: LearnProps) {
         onClick={() => {
           createLink(`/people/${personId}/induction-link`, '/perfil').then(
             (address) => {
-              lend(`/personal/${personId}`);
+              lend(`${base}/personal/${personId}`);
               location.href = address;
             },
             (problem: unknown) => {

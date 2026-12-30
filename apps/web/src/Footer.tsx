@@ -1,3 +1,4 @@
+import { base } from './base.js';
 import { Mark } from './Logo.js';
 import { Icon } from './signs.js';
 
@@ -25,8 +26,8 @@ export function Footer() {
     <footer className="footer">
       <Mark />
       <p>
-        <a href="/terminos">Términos</a>
-        <a href="/privacidad">Privacidad</a>
+        <a href={`${base}/terminos`}>Términos</a>
+        <a href={`${base}/privacidad`}>Privacidad</a>
         <a
           className="contact"
           href={whatsappLink}

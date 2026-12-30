@@ -24,8 +24,7 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   const { origin, pathname } = new URL(request.url);
-  if (request.method !== 'GET' || origin !== location.origin || pathname.startsWith('/api/'))
-    return;
+  if (request.method !== 'GET' || origin !== location.origin || pathname.includes('/api/')) return;
   const wanted = request.mode === 'navigate' ? '/' : request;
   event.respondWith(caches.match(wanted).then((found) => found ?? fetch(request)));
 });

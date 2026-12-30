@@ -1,4 +1,7 @@
-const TOKEN = 'worker-token';
+import { base } from './base.js';
+
+/** One for each account: they all share the storage of the browser. */
+const TOKEN = `worker-token${base}`;
 /** Where to go back when the manager lent their own phone. */
 const RETURN_TO = 'return-to';
 

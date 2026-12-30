@@ -23,13 +23,7 @@ test('cada cuenta entra solo por su dirección', async ({ page }) => {
 
   await page.goto('/');
   await enterPassword(page, company.email, company.password);
-  await expect(
-    page.getByRole('heading', { name: 'Tu cuenta tiene su propia dirección' }),
-  ).toBeVisible();
-  await expectNoOverflow(page);
-  await page.getByRole('link', { name: /^Ir a / }).click();
-  await expect(page).toHaveURL(company.at('/'));
-  await enterPassword(page, company.email, company.password);
+  await expect(page).toHaveURL(company.at('/hoy'));
   await expect(page.getByRole('link', { name: 'Hoy' })).toBeVisible();
 });
 
@@ -37,20 +31,26 @@ test('una cuenta decide quién entra y qué puede hacer', async ({ page }) => {
   const problems = watch(page);
   await page.goto(company.at('/ajustes/administradores'));
   await enterPassword(page, company.email, company.password);
-  await expect(page.getByText('Karla Méndez (vos)')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Quitar a Karla Méndez' })).toBeHidden();
+  await expect(page.getByText('Vos', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: /acceso de Karla Méndez$/ })).toBeHidden();
 
   const email = `${randomUUID()}@planta-ejemplo.test`;
+  await page.getByRole('button', { name: 'Invitar' }).click();
+  await expectNoOverflow(page);
   await page.getByLabel('Nombre completo').fill('Marco Solano');
   await page.getByLabel('Correo').fill(email);
   await page.getByLabel('Bodega').check();
-  await page.getByRole('button', { name: 'Invitar' }).click();
+  await page.getByRole('button', { name: 'Mandar la invitación' }).click();
   await expect(page.getByText(`Le mandamos la invitación a ${email}.`)).toBeVisible();
   await expectNoOverflow(page);
 
-  await page.getByRole('button', { name: 'Cambiar a Marco Solano a Salud ocupacional' }).click();
+  const change = page.getByRole('button', { name: 'Cambiar el acceso de Marco Solano' });
+  await change.click();
+  await expectNoOverflow(page);
+  await page.getByRole('button', { name: 'Pasar a Salud ocupacional' }).click();
   await expect(page.getByText('Marco Solano ahora es de Salud ocupacional.')).toBeVisible();
-  await page.getByRole('button', { name: 'Quitar a Marco Solano' }).click();
+  await change.click();
+  await page.getByRole('button', { name: 'Quitar', exact: true }).click();
   await page.getByRole('button', { name: 'Quitar el acceso' }).click();
   await expect(page.getByText('Marco Solano ya no puede entrar.')).toBeVisible();
   await expect(page.getByText(email)).toBeHidden();

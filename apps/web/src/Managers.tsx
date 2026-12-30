@@ -10,6 +10,7 @@ import { useAccount } from './Account.js';
 import { explainError, send, useData } from './api.js';
 import { Confirm } from './Confirm.js';
 import { field, Form } from './Form.js';
+import { initials } from './Photo.js';
 import { roleNames } from './roles.js';
 import { Waiting } from './Shell.js';
 
@@ -22,23 +23,18 @@ const roleHelp: Record<Role, string> = {
 export function AccountManagers() {
   const { me } = useAccount();
   const { data, error, reload } = useData(managersSchema, '/managers');
-  return (
+  return data ? (
+    <ManagersEditor
+      managers={data.managers}
+      own={me.email}
+      add="/managers"
+      each="/managers"
+      reload={reload}
+    />
+  ) : (
     <section className="stack">
       <h2>Administradores</h2>
-      <p className="muted">
-        Entran solo a {me.company.name}, por {location.host}
-      </p>
-      {data ? (
-        <ManagersEditor
-          managers={data.managers}
-          own={me.email}
-          add="/managers"
-          each="/managers"
-          reload={reload}
-        />
-      ) : (
-        <Waiting error={error} onRetry={reload} />
-      )}
+      <Waiting error={error} onRetry={reload} />
     </section>
   );
 }
@@ -52,16 +48,17 @@ interface EditorProps {
   reload: () => Promise<void>;
 }
 
+/** Who enters an account, by what they may do. */
 export function ManagersEditor({ managers, own, add, each, reload }: EditorProps) {
   const [message, setMessage] = useState('');
-  const [removing, setRemoving] = useState<ManagerList[number]>();
-  // A new key empties the form.
-  const [count, setCount] = useState(0);
+  const [inviting, setInviting] = useState(false);
+  const [open, setOpen] = useState<string>();
 
   async function run(work: () => Promise<unknown>, done: string) {
     try {
       await work();
       setMessage(done);
+      setOpen(undefined);
     } catch (problem) {
       setMessage(explainError(problem));
     }
@@ -69,89 +66,177 @@ export function ManagersEditor({ managers, own, add, each, reload }: EditorProps
   }
 
   return (
-    <>
-      <div>
-        {managers.map((manager) => {
-          const { id, name, email, role, entered } = manager;
-          const other = role === 'safety' ? 'warehouse' : 'safety';
-          return (
-            <div className="entry" key={id}>
-              <div className="line">
-                <span className="grow">
-                  <b>
-                    {name}
-                    {email === own && ' (vos)'}
-                  </b>
-                  <small className="address">{email}</small>
-                  <small>{roleNames[role]}</small>
-                  {!entered && <small>Todavía no eligió su contraseña</small>}
-                </span>
-              </div>
-              {email !== own && (
-                <div className="links">
-                  {!entered && (
-                    <button
-                      className="link"
-                      aria-label={`Mandar otra invitación a ${name}`}
-                      onClick={() =>
-                        void run(
-                          () => send(`${each}/${id}/invitation`, {}),
-                          `Le mandamos otra invitación a ${name}.`,
-                        )
-                      }
-                    >
-                      Mandar otra invitación
-                    </button>
-                  )}
-                  <button
-                    className="link"
-                    aria-label={`Cambiar a ${name} a ${roleNames[other]}`}
-                    onClick={() =>
-                      void run(
-                        () => send(`${each}/${id}`, { role: other }, 'PUT'),
-                        `${name} ahora es de ${roleNames[other]}.`,
-                      )
-                    }
-                  >
-                    Cambiar a {roleNames[other]}
-                  </button>
-                  <button
-                    className="link"
-                    aria-label={`Quitar a ${name}`}
-                    onClick={() => {
-                      setRemoving(manager);
-                    }}
-                  >
-                    Quitar
-                  </button>
-                </div>
-              )}
-              {removing?.id === id && (
-                <Confirm
-                  question={`${name} sale de inmediato y no puede volver a entrar. Lo que firmó y aprobó se conserva con su nombre.`}
-                  action="Quitar el acceso"
-                  onCancel={() => {
-                    setRemoving(undefined);
-                  }}
-                  onConfirm={async () => {
-                    setRemoving(undefined);
-                    await run(
-                      () => send(`${each}/${id}`, undefined, 'DELETE'),
-                      `${name} ya no puede entrar.`,
-                    );
-                  }}
-                />
-              )}
-            </div>
-          );
-        })}
-        {managers.length === 0 && <p>Nadie puede entrar todavía.</p>}
+    <section className="managers">
+      <div className="row spread">
+        <h2>Administradores</h2>
+        {!inviting && (
+          <button
+            className="pill main"
+            onClick={() => {
+              setMessage('');
+              setInviting(true);
+            }}
+          >
+            Invitar
+          </button>
+        )}
       </div>
       <p role="status">{message}</p>
-      <h3>Invitar a alguien</h3>
+      {inviting && (
+        <Invite
+          add={add}
+          reload={reload}
+          onCancel={() => {
+            setInviting(false);
+          }}
+          onDone={(email) => {
+            setInviting(false);
+            setMessage(`Le mandamos la invitación a ${email}.`);
+          }}
+        />
+      )}
+      {roleSchema.options.map((role) => {
+        const group = managers.filter((manager) => manager.role === role);
+        return (
+          <div className="group" key={role}>
+            <h3>{roleNames[role]}</h3>
+            <p className="muted">{roleHelp[role]}</p>
+            <ul className="list">
+              {group.map((manager) => (
+                <li key={manager.id}>
+                  <ManagerLine
+                    manager={manager}
+                    path={`${each}/${manager.id}`}
+                    own={manager.email === own}
+                    open={open === manager.id}
+                    onToggle={() => {
+                      setOpen(open === manager.id ? undefined : manager.id);
+                    }}
+                    run={run}
+                  />
+                </li>
+              ))}
+              {group.length === 0 && <li className="line muted">Todavía no hay nadie.</li>}
+            </ul>
+          </div>
+        );
+      })}
+    </section>
+  );
+}
+
+interface LineProps {
+  manager: ManagerList[number];
+  path: string;
+  own: boolean;
+  open: boolean;
+  onToggle: () => void;
+  run: (work: () => Promise<unknown>, done: string) => Promise<void>;
+}
+
+function ManagerLine({ manager, path, own, open, onToggle, run }: LineProps) {
+  const { id, name, email, role, entered } = manager;
+  const [removing, setRemoving] = useState(false);
+  const other = role === 'safety' ? 'warehouse' : 'safety';
+  return (
+    <>
+      <div className="line">
+        <span className="photo" aria-hidden="true">
+          {initials(name)}
+        </span>
+        <span className="grow">
+          <b>{name}</b>
+          <small className="address">{email}</small>
+          {!entered && <small className="waiting">Todavía no aceptó la invitación</small>}
+        </span>
+        {own ? (
+          <span className="muted">Vos</span>
+        ) : (
+          <button
+            className="link"
+            aria-label={`${open ? 'Cerrar' : 'Cambiar'} el acceso de ${name}`}
+            aria-expanded={open}
+            aria-controls={`manager-${id}`}
+            onClick={() => {
+              setRemoving(false);
+              onToggle();
+            }}
+          >
+            {open ? 'Cerrar' : 'Cambiar'}
+          </button>
+        )}
+      </div>
+      <div className="manager-options" id={`manager-${id}`} hidden={!open}>
+        {removing ? (
+          <Confirm
+            question={`${name} sale de inmediato y no puede volver a entrar. Lo que firmó y aprobó se conserva con su nombre.`}
+            action="Quitar el acceso"
+            onCancel={() => {
+              setRemoving(false);
+            }}
+            onConfirm={() =>
+              run(() => send(path, undefined, 'DELETE'), `${name} ya no puede entrar.`)
+            }
+          />
+        ) : (
+          <>
+            {!entered && (
+              <button
+                className="pill gray"
+                onClick={() =>
+                  void run(
+                    () => send(`${path}/invitation`, {}),
+                    `Le mandamos otra invitación a ${name}.`,
+                  )
+                }
+              >
+                Mandar otra invitación
+              </button>
+            )}
+            <button
+              className="pill gray"
+              onClick={() =>
+                void run(
+                  () => send(path, { role: other }, 'PUT'),
+                  `${name} ahora es de ${roleNames[other]}.`,
+                )
+              }
+            >
+              Pasar a {roleNames[other]}
+            </button>
+            <button
+              className="pill gray bad"
+              onClick={() => {
+                setRemoving(true);
+              }}
+            >
+              Quitar
+            </button>
+          </>
+        )}
+      </div>
+    </>
+  );
+}
+
+interface InviteProps {
+  add: string;
+  reload: () => Promise<void>;
+  onCancel: () => void;
+  onDone: (email: string) => void;
+}
+
+function Invite({ add, reload, onCancel, onDone }: InviteProps) {
+  return (
+    <div className="invite">
+      <div className="row spread">
+        <h3>Invitar a alguien</h3>
+        <button className="link" onClick={onCancel}>
+          Cancelar
+        </button>
+      </div>
       <Form
-        key={count}
-        action="Invitar"
+        action="Mandar la invitación"
         onSubmit={async (data) => {
           const person: ManagerInput = {
             name: field(data, 'name'),
@@ -160,8 +245,7 @@ export function ManagersEditor({ managers, own, add, each, reload }: EditorProps
           };
           try {
             await send(add, person);
-            setMessage(`Le mandamos la invitación a ${person.email}.`);
-            setCount(count + 1);
+            onDone(person.email);
             return undefined;
           } catch (problem) {
             return explainError(problem);
@@ -170,14 +254,23 @@ export function ManagersEditor({ managers, own, add, each, reload }: EditorProps
           }
         }}
       >
-        <label>
-          Nombre completo
-          <input name="name" minLength={3} maxLength={120} autoComplete="off" required />
-        </label>
-        <label>
-          Correo
-          <input name="email" type="email" maxLength={200} autoComplete="off" required />
-        </label>
+        <div className="pair">
+          <label>
+            Nombre completo
+            <input
+              name="name"
+              minLength={3}
+              maxLength={120}
+              autoComplete="off"
+              autoFocus
+              required
+            />
+          </label>
+          <label>
+            Correo
+            <input name="email" type="email" maxLength={200} autoComplete="off" required />
+          </label>
+        </div>
         <fieldset className="choices">
           <legend>¿Qué puede hacer?</legend>
           <ul>
@@ -194,7 +287,10 @@ export function ManagersEditor({ managers, own, add, each, reload }: EditorProps
             ))}
           </ul>
         </fieldset>
+        <p className="muted">
+          Le llega un correo para elegir su contraseña. El enlace sirve 7 días.
+        </p>
       </Form>
-    </>
+    </div>
   );
 }

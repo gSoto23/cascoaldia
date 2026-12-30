@@ -18,6 +18,7 @@ import { Phones } from './Phones.js';
 import { AccountManagers } from './Managers.js';
 import { Back, FormPage, Shell, Waiting } from './Shell.js';
 import { Icon, Sign } from './signs.js';
+import { addressAt } from './base.js';
 
 const topics = [
   { key: 'puestos', name: 'Puestos', icon: 'person' },
@@ -128,7 +129,7 @@ export function Settings() {
 /** For someone who already has a PIN and changes phone. */
 function WorkersAddress() {
   const [message, setMessage] = useState('');
-  const address = `${location.origin}/perfil`;
+  const address = addressAt('/perfil');
   return (
     <section className="stack">
       <h2>Perfil de los usuarios</h2>

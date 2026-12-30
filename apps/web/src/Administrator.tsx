@@ -13,7 +13,7 @@ import { Sign } from './signs.js';
 
 const path = '/administration/companies';
 
-/** For who runs the platform: the accounts and who enters. Nothing of what is inside. */
+/** For who runs the platform: the accounts and who enters. What is inside is seen at their address. */
 export function Administrator({ onSignOut }: { onSignOut: () => void }) {
   const frame = (children: ReactNode) => (
     <div className="whole">
@@ -120,46 +120,68 @@ const companyFields = (data: FormData) => ({
   plan: field(data, 'plan'),
 });
 
-const CompanyFields = ({ company }: { company?: Company }) => (
-  <>
-    <label>
-      Nombre de la cuenta
-      <input
-        name="name"
-        defaultValue={company?.name}
-        minLength={2}
-        maxLength={120}
-        autoComplete="off"
-        required
-      />
-    </label>
-    <label>
-      Dirección de la cuenta
-      <input
-        name="slug"
-        defaultValue={company?.slug}
-        minLength={3}
-        maxLength={40}
-        pattern="[A-Za-z0-9][A-Za-z0-9\-]*[A-Za-z0-9]"
-        title="Letras sin tilde, números y guiones"
-        autoCapitalize="none"
-        autoComplete="off"
-        spellCheck={false}
-        aria-describedby="slug-help"
-        required
-      />
-      <small id="slug-help">
-        {company
-          ? 'Si la cambiás, dejan de servir los enlaces y los códigos que ya se entregaron.'
-          : `Entran por esa palabra y .${location.host}. Letras sin tilde, números y guiones.`}
-      </small>
-    </label>
-    <label>
-      Plan, como lo acordaste con el cliente
-      <input name="plan" defaultValue={company?.plan} maxLength={60} autoComplete="off" />
-    </label>
-  </>
-);
+/** «Planta Ejemplo» becomes `planta-ejemplo`. */
+const slugOf = (name: string) =>
+  name
+    .normalize('NFD')
+    .replace(/\p{Mark}/gu, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .slice(0, 40)
+    .replace(/^-+|-+$/g, '');
+
+function CompanyFields({ company }: { company?: Company }) {
+  const [slug, setSlug] = useState(company?.slug ?? '');
+  // The address follows the name until someone writes another, or until it is in use.
+  const [own, setOwn] = useState(Boolean(company));
+  return (
+    <>
+      <label>
+        Nombre de la cuenta
+        <input
+          name="name"
+          defaultValue={company?.name}
+          minLength={2}
+          maxLength={120}
+          autoComplete="off"
+          onChange={(event) => {
+            if (!own) setSlug(slugOf(event.target.value));
+          }}
+          required
+        />
+      </label>
+      <label>
+        Dirección de la cuenta
+        <input
+          name="slug"
+          value={slug}
+          onChange={(event) => {
+            setSlug(event.target.value);
+            setOwn(event.target.value !== '');
+          }}
+          minLength={3}
+          maxLength={40}
+          pattern="[A-Za-z0-9][A-Za-z0-9\-]*[A-Za-z0-9]"
+          title="Letras sin tilde, números y guiones"
+          autoCapitalize="none"
+          autoComplete="off"
+          spellCheck={false}
+          aria-describedby="slug-help"
+          required
+        />
+        <small id="slug-help" className="address">
+          {company
+            ? 'Si la cambiás, dejan de servir los enlaces y los códigos que ya se entregaron.'
+            : `Van a entrar por ${location.host}/${slug || 'nombre-de-la-cuenta'}`}
+        </small>
+      </label>
+      <label>
+        Plan, como lo acordaste con el cliente
+        <input name="plan" defaultValue={company?.plan} maxLength={60} autoComplete="off" />
+      </label>
+    </>
+  );
+}
 
 function CompanyPage() {
   const { id } = useParams();
@@ -190,12 +212,12 @@ function CompanyPage() {
     <>
       <Back to="/cuentas" />
       <h1>{name}</h1>
-      <p>
-        Entran por{' '}
-        <a className="link" href={`${location.protocol}//${slug}.${location.host}`}>
-          {slug}.{location.host}
-        </a>
+      <p className="muted address">
+        {location.host}/{slug}
       </p>
+      <a className="pill main" href={`/${slug}/`}>
+        Entrar a la cuenta
+      </a>
       <div className="line">
         <State active={active} />
         <span className="grow">
@@ -240,15 +262,12 @@ function CompanyPage() {
         />
       )}
       <p role="status">{message}</p>
-      <section className="part stack">
-        <h2>Administradores</h2>
-        <ManagersEditor
-          managers={company.managers}
-          add={`${path}/${company.id}/managers`}
-          each="/administration/managers"
-          reload={reload}
-        />
-      </section>
+      <ManagersEditor
+        managers={company.managers}
+        add={`${path}/${company.id}/managers`}
+        each="/administration/managers"
+        reload={reload}
+      />
       <section className="part stack">
         <h2>Datos</h2>
         <Form

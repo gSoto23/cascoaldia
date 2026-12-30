@@ -35,7 +35,7 @@ export function Who() {
         <b>{me.name}</b>
         <small>{me.email}</small>
         <small>
-          {me.company.name}, {roleNames[me.role]}
+          {me.company.name}, {me.administrator ? 'súper administrador' : roleNames[me.role]}
         </small>
       </span>
     </div>
@@ -65,6 +65,11 @@ export function AccountMenu() {
         >
           Tu cuenta
         </Link>
+        {me.administrator && (
+          <a className="line" href="/cuentas">
+            Todas las cuentas
+          </a>
+        )}
         <button className="line" onClick={onSignOut}>
           Cerrar sesión
         </button>
@@ -110,6 +115,11 @@ export function AccountSection() {
           </button>
         </li>
       </ul>
+      {me.administrator && (
+        <a className="pill" href="/cuentas">
+          Todas las cuentas
+        </a>
+      )}
       <button className="pill gray" onClick={onSignOut}>
         Cerrar sesión
       </button>

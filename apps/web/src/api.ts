@@ -2,6 +2,7 @@ import { type Conflict, conflictSchema, LINK_HEADER } from '@radarepp/schema';
 import { useCallback, useEffect, useState } from 'react';
 import type { z } from 'zod';
 import { profileToken } from './profile-token.js';
+import { base } from './base.js';
 
 const conflicts: Record<Conflict['code'], string> = {
   ID_NUMBER_TAKEN: 'Ya hay una persona con esa cédula.',
@@ -40,7 +41,7 @@ async function call(path: string, init?: RequestInit): Promise<Response> {
   // After the `#`, so the browser never sends it with the address.
   if (withLink) headers.set(LINK_HEADER, location.hash.slice(1));
   if (ofWorker) headers.set(LINK_HEADER, profileToken());
-  const response = await fetch(`/api${path}`, { ...init, headers });
+  const response = await fetch(`${base}/api${path}`, { ...init, headers });
   if (response.ok) return response;
   if (response.status === 401 && withLink) {
     throw new ApiError(401, 'Este enlace ya no sirve. Pedí otro a la planta.');

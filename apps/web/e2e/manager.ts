@@ -59,7 +59,7 @@ export async function newCompany(name: string) {
   ]);
   await createManager(drizzle(owner), { name: 'Karla Méndez', email, password, companyId });
 
-  const origin = `http://${companyId}.localhost:${process.env.WEB_PORT ?? ''}`;
+  const origin = `http://localhost:${process.env.WEB_PORT ?? ''}/${companyId}`;
   return {
     email,
     password,

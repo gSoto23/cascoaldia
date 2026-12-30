@@ -24,6 +24,7 @@ import { Permit } from './Permit.js';
 import { SecondStepSettings } from './SecondStepSettings.js';
 import { Shell } from './Shell.js';
 import { EquipmentForm, PositionForm, Settings } from './Settings.js';
+import { base } from './base.js';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -46,7 +47,7 @@ export function Manager({ me, onChange, onSignOut }: Props) {
   if (me.role === 'warehouse') {
     return (
       <AccountContext value={{ me, onSignOut }}>
-        <BrowserRouter>
+        <BrowserRouter basename={base}>
           <ScrollToTop />
           <Routes>
             <Route path="/entregar" element={<ChoosePerson />} />
@@ -70,7 +71,7 @@ export function Manager({ me, onChange, onSignOut }: Props) {
   }
   return (
     <AccountContext value={{ me, onSignOut }}>
-      <BrowserRouter>
+      <BrowserRouter basename={base}>
         <ScrollToTop />
         <Routes>
           <Route path="/hoy" element={<Today />} />

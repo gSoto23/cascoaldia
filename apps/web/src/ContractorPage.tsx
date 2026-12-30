@@ -20,6 +20,7 @@ import { IdNumberInput } from './IdNumber.js';
 import { ShareLink } from './ShareLink.js';
 import { Back, Shell, Waiting } from './Shell.js';
 import { Sign } from './signs.js';
+import { base } from './base.js';
 
 interface SectionProps {
   detail: ContractorDetail;
@@ -143,7 +144,7 @@ function Review({ document, workers, reload }: ReviewProps) {
           </small>
         </span>
       </div>
-      <a className="link" href={`/api/contractor-documents/${id}/file`} target="_blank">
+      <a className="link" href={`${base}/api/contractor-documents/${id}/file`} target="_blank">
         Abrir el documento
       </a>
       {returning ? (

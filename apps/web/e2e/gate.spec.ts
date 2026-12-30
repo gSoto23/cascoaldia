@@ -56,7 +56,7 @@ async function read(phone: Page, badge: string) {
 const kept = (phone: Page, hoursAgo = 0) =>
   phone.evaluate(async (hours) => {
     const db = await new Promise<IDBDatabase>((resolve) => {
-      const request = indexedDB.open('gate');
+      const request = indexedDB.open(`gate/${location.pathname.split('/')[1] ?? ''}`);
       request.onsuccess = () => {
         resolve(request.result);
       };

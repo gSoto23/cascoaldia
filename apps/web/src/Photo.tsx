@@ -1,4 +1,5 @@
 import type { Person } from '@radarepp/schema';
+import { base } from './base.js';
 
 type Subject = Pick<Person, 'id' | 'name' | 'photoId'>;
 
@@ -28,7 +29,7 @@ export function Photo({ person, size, full, eager }: Props) {
     );
   }
   // The photo id only makes the browser ask again when the photo changes.
-  const path = `/api/people/${person.id}/photo${full ? '' : '/small'}?v=${person.photoId}`;
+  const path = `${base}/api/people/${person.id}/photo${full ? '' : '/small'}?v=${person.photoId}`;
   return (
     <img className="photo" style={style} src={path} alt="" loading={eager ? 'eager' : 'lazy'} />
   );

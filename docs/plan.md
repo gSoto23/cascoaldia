@@ -415,8 +415,8 @@ Se agregan al plan conforme se construye. El texto de arriba es la copia del pla
 | Cuentas de Google y Microsoft | Se unen a una persona registrada solo con correo verificado por el proveedor | Una organización de Microsoft puede escribir un correo ajeno en una cuenta suya |
 | Empresa del administrador | Una por persona, en `managers` | Es lo que pide el plan; si un cliente necesita más, se cambia la llave de la tabla |
 | Tipo de administrador | `safety` hace todo; `warehouse` solo entrega equipo y maneja pedidos. Bodega no ve el contacto de emergencia, los cursos ni el historial de cada persona | Una ruta nueva queda cerrada para bodega hasta que alguien la abra |
-| Dirección de cada cuenta | Una palabra única antes del dominio. La sesión y los enlaces solo sirven en la de su cuenta | Una barrera más, encima de la seguridad por fila. Una base por cliente queda para quien la exija por contrato |
-| Certificado | Uno solo para todas las direcciones, con el complemento `route53` de Caddy | Con uno por cuenta, los nombres de los clientes serían públicos |
+| Dirección de cada cuenta | El dominio y el nombre: `radarepp.com/planta-ejemplo`, elegido por Gerardo el 29 de diciembre de 2026. La sesión y los enlaces solo sirven en la de su cuenta | Es más fácil de recordar que un subdominio y no pide nada nuevo en AWS. Se suma a la seguridad por fila |
+| Súper administrador | Crea las cuentas y entra a todas, siempre con segundo paso. Decidido por Gerardo el 29 de diciembre de 2026 | Da soporte y controla el servicio. La política de privacidad lo dice |
 | `packages/rules` | Se crea en la fase 5 | Ninguna función la usa todavía |
 
 Dependencia agregada después: `nodemailer` manda el correo por SMTP.

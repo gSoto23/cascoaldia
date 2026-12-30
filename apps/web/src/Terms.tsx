@@ -1,3 +1,5 @@
+import { base } from './base.js';
+
 /** Provisional: the lawyer has to approve it. When it changes, so does `TERMS_VERSION`. */
 export function Terms({ plant }: { plant: string }) {
   return (
@@ -34,11 +36,11 @@ export function Terms({ plant }: { plant: string }) {
       </p>
       <p>
         Aquí están completos los{' '}
-        <a href="/terminos" target="_blank" rel="noreferrer">
+        <a href={`${base}/terminos`} target="_blank" rel="noreferrer">
           términos y condiciones
         </a>{' '}
         y la{' '}
-        <a href="/privacidad" target="_blank" rel="noreferrer">
+        <a href={`${base}/privacidad`} target="_blank" rel="noreferrer">
           política de privacidad
         </a>
         .

@@ -17,9 +17,9 @@ import { ENV, type Env } from '../env.js';
 import { openPool } from '../db/pool.js';
 import { readToken } from '../link-token.js';
 import { MailService } from '../mail.service.js';
-import { accountOf, addressOf, slugAt } from './accounts.js';
+import { accountOf, addressOf, isAdministrator, slugAt } from './accounts.js';
 import { type Auth, createAuth, passwordAddress } from './auth.js';
-import { administrators, companies, managers, user } from './schema.js';
+import { companies, managers, user } from './schema.js';
 
 /** Someone may not open the invitation the same day. */
 const INVITATION_DAYS = 7;
@@ -31,6 +31,8 @@ export interface Manager {
   companyId: string;
   role: Role;
   secondStep: boolean;
+  /** Runs the platform, and is looking inside this company. */
+  administrator: boolean;
 }
 
 /** Who is asking, and for which company. Uses the `radarepp_auth` role, which sees no company data. */
@@ -56,40 +58,37 @@ export class AccessService implements OnApplicationShutdown {
   }
 
   async identify(headers: IncomingHttpHeaders): Promise<Manager> {
-    const { user, account, here } = await this.session(headers);
-    if (!account?.active) {
-      if (!(await this.isAdministrator(user.id))) {
-        throw new ForbiddenException(denied('COMPANY_REQUIRED'));
-      }
-      throw new ForbiddenException(
-        denied(user.twoFactorEnabled ? 'ADMINISTRATOR' : 'SECOND_STEP_REQUIRED'),
-      );
+    const user = await this.session(headers);
+    const { id, name, email } = user;
+    const person = { id, name, email, secondStep: Boolean(user.twoFactorEnabled) };
+    if (await isAdministrator(this.db, id)) {
+      if (!person.secondStep) throw new ForbiddenException(denied('SECOND_STEP_REQUIRED'));
+      const companyId = await this.companyAt(headers);
+      if (!companyId) throw new ForbiddenException(denied('ADMINISTRATOR'));
+      return { ...person, companyId, role: 'safety', administrator: true };
     }
-    if (account.slug !== here) {
+    const account = await accountOf(this.db, id);
+    const here = slugAt(headers);
+    // The session of one company is worthless at the address of another.
+    if (here !== undefined && here !== account?.slug) {
+      throw new UnauthorizedException(denied('SIGN_IN_REQUIRED'));
+    }
+    if (!account?.active) throw new ForbiddenException(denied('COMPANY_REQUIRED'));
+    if (here === undefined) {
       throw new ForbiddenException({
         code: 'OTHER_ADDRESS',
         address: addressOf(this.env.APP_URL, account.slug),
       } satisfies AccessDenied);
     }
-    return {
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      companyId: account.companyId,
-      role: account.role,
-      secondStep: Boolean(user.twoFactorEnabled),
-    };
+    const { companyId, role } = account;
+    return { ...person, companyId, role, administrator: false };
   }
 
   /** For them the second step is not optional. */
   async requireAdministrator(headers: IncomingHttpHeaders): Promise<void> {
-    const { user } = await this.session(headers);
-    if (!(await this.isAdministrator(user.id))) throw new ForbiddenException();
+    const user = await this.session(headers);
+    if (!(await isAdministrator(this.db, user.id))) throw new ForbiddenException();
     if (!user.twoFactorEnabled) throw new ForbiddenException(denied('SECOND_STEP_REQUIRED'));
-  }
-
-  private async isAdministrator(userId: string): Promise<boolean> {
-    return (await this.db.$count(administrators, eq(administrators.userId, userId))) > 0;
   }
 
   private async session(headers: IncomingHttpHeaders) {
@@ -99,13 +98,7 @@ export class AccessService implements OnApplicationShutdown {
     if (found.user.twoFactorEnabled && !found.session.secondStep) {
       throw new UnauthorizedException(denied('SIGN_IN_REQUIRED'));
     }
-    const account = await accountOf(this.db, found.user.id);
-    const here = slugAt(this.env.APP_URL, headers.host);
-    // A session that was carried to the address of another company is worthless there.
-    if (here !== undefined && here !== account?.slug) {
-      throw new UnauthorizedException(denied('SIGN_IN_REQUIRED'));
-    }
-    return { user: found.user, account, here };
+    return found.user;
   }
 
   /** Mails a new manager the way to choose a password. It uses the same link as a forgotten one. */
@@ -139,10 +132,17 @@ RadarEPP
     });
   }
 
-  async describe({ name, email, companyId, role, secondStep }: Manager): Promise<Me> {
+  async describe({
+    companyId,
+    name,
+    email,
+    role,
+    secondStep,
+    administrator,
+  }: Manager): Promise<Me> {
     const company = await this.database.withCompany(companyId, (tx) => this.company(tx));
     if (!company) throw new ForbiddenException(denied('COMPANY_REQUIRED'));
-    return { name, email, company, role, secondStep };
+    return { name, email, company, role, secondStep, administrator };
   }
 
   /** The company of the current transaction. */
@@ -153,7 +153,7 @@ RadarEPP
 
   /** The company of the address. The entrance of the workers asks for it. */
   async companyAt(headers: IncomingHttpHeaders): Promise<string | undefined> {
-    const slug = slugAt(this.env.APP_URL, headers.host);
+    const slug = slugAt(headers);
     if (slug === undefined) return undefined;
     const [company] = await this.db
       .select({ id: companies.id })

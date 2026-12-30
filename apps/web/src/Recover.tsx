@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { auth, explain } from './access.js';
 import { Entry, PasswordField, passwordOf } from './Entry.js';
 import { field, Form } from './Form.js';
+import { base } from './base.js';
 
 /** Asks for the link. The answer is the same when nobody has that email. */
 export function Recover({ onBack }: { onBack: () => void }) {
@@ -72,7 +73,7 @@ export function NewPassword() {
             : 'Se venció o ya se usó. Pedí otro desde la entrada, en «¿Olvidaste tu contraseña?».'}
         </p>
         {/* Leaves the used link behind. */}
-        <a className="pill main" href="/">
+        <a className="pill main" href={`${base}/`}>
           Ir a la entrada
         </a>
       </Entry>

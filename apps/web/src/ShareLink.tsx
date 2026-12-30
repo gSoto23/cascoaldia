@@ -2,6 +2,7 @@ import { linkSchema } from '@radarepp/schema';
 import { type ReactNode, useState } from 'react';
 import { explainError, send } from './api.js';
 import { written } from './dates.js';
+import { addressAt } from './base.js';
 
 interface Props {
   /** Creates it with POST and turns it off with DELETE. */
@@ -17,7 +18,7 @@ interface Props {
 
 export async function createLink(path: string, page: Props['page']): Promise<string> {
   const { token } = linkSchema.parse(await (await send(path, {})).json());
-  return `${location.origin}${page}#${token}`;
+  return addressAt(`${page}#${token}`);
 }
 
 /** The token appears only once, so it lives here until the manager leaves. */

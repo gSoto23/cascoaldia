@@ -23,6 +23,7 @@ import { endLoan, forgetToken, keepToken, lentFrom, profileToken } from './profi
 import { Screen } from './signs.js';
 import { Terms } from './Terms.js';
 import { Worker } from './Worker.js';
+import { base } from './base.js';
 
 /** All a worker sees. The first time it opens with a link, and then with their cédula and PIN. */
 export function Profile() {
@@ -32,7 +33,7 @@ export function Profile() {
 
   /** The link served its purpose: the address stays without it, ready to be kept. */
   function closeLink() {
-    history.replaceState(null, '', '/perfil');
+    history.replaceState(null, '', `${base}/perfil`);
     setLink('');
   }
   function enter(token: string) {

@@ -12,6 +12,8 @@ export const meSchema = z.object({
   role: roleSchema,
   /** Whether this person turned it on. */
   secondStep: z.boolean(),
+  /** Runs the platform, and is looking inside this account. */
+  administrator: z.boolean(),
 });
 export type Me = z.infer<typeof meSchema>;
 
