@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { daySchema, pictureSchema } from './equipment.js';
+import { daySchema, pictureSchema, sizeKindSchema } from './equipment.js';
 
 /** How far ahead an order looks. With 0, only what is missing today. */
 export const ORDER_DAYS = [0, 30, 60, 90] as const;
@@ -31,6 +31,7 @@ export const ownEquipmentSchema = z.object({
   id: z.uuid(),
   name: z.string(),
   picture: pictureSchema,
+  sized: z.boolean(),
   expiresOn: daySchema.nullable(),
   /** Of the last replacement they asked for, until they receive it. */
   replacement: z.enum(['none', 'asked', 'ordered', 'refused']),
@@ -55,6 +56,9 @@ export const ordersSchema = z.object({
       equipmentId: z.uuid(),
       name: z.string(),
       picture: pictureSchema,
+      sized: z.boolean(),
+      /** People it cannot be ordered for until their size is known. */
+      unsized: z.int(),
       sizes: z.array(
         z.object({
           size,
@@ -66,6 +70,8 @@ export const ordersSchema = z.object({
       ),
     }),
   ),
+  /** Who has to say their size, and of what. */
+  unsized: z.array(z.object({ id: z.uuid(), name: z.string(), kinds: z.array(sizeKindSchema) })),
   /** The newest first. */
   orders: z.array(orderSchema),
 });

@@ -153,6 +153,23 @@ test('nothing opens before accepting the terms, and what was accepted stays writ
   expect(rows).toEqual([{ person_id: ana, version: TERMS_VERSION }]);
 });
 
+test('the person writes their own sizes, only of what their position needs', async () => {
+  const { enter, detail, browser, ana } = await start();
+  await owner.query(`update people set sizes = '{"shoes":"40"}' where id = $1`, [ana]);
+  const early = await enter({ terms: false });
+  expect((await early.send('/api/profile/sizes', { gloves: 'L' }, 'PUT')).status).toBe(403);
+  const own = await enter();
+  const save = async (sizes: object) => (await own.send('/api/profile/sizes', sizes, 'PUT')).status;
+  expect(await save({ gloves: ' l ' })).toBe(204);
+  expect((await read(own)).own?.sizes).toEqual({ gloves: 'L', shoes: '40' });
+  expect((await detail()).person.sizes).toEqual({ gloves: 'L', shoes: '40' });
+  // Its position asks for a helmet and gloves.
+  for (const wrong of [{ respirator: 'M' }, { gloves: '' }, { gloves: 'x'.repeat(11) }]) {
+    expect([wrong, await save(wrong)]).toEqual([wrong, 400]);
+  }
+  expect((await browser.send('/api/profile/sizes', { gloves: 'S' }, 'PUT')).status).toBe(401);
+});
+
 test('shows the same badge the gate reads, and nothing about anyone else', async () => {
   const { enter, detail, person } = await start();
   await person('Beto Dos', 'M');

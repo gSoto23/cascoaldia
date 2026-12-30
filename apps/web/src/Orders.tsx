@@ -7,6 +7,7 @@ import {
   type Orders as Data,
   type ReplacementReason,
   ordersSchema,
+  listedSizes,
 } from '@radarepp/schema';
 import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
@@ -59,6 +60,7 @@ export function Orders() {
               ))}
             </div>
             <Needs needs={data.needs} days={days} />
+            <Unsized people={data.unsized} />
           </section>
           <aside>
             <h2>Pedidos hechos</h2>
@@ -210,7 +212,7 @@ function Needs({ needs, days }: { needs: Data['needs']; days: Days }) {
       }}
     >
       <ul className="list">
-        {needs.map(({ equipmentId, name, picture, sizes }) => {
+        {needs.map(({ equipmentId, name, picture, sized, unsized, sizes }) => {
           const needed = sizes.reduce((sum, one) => sum + one.needed, 0);
           const ordered = sizes.reduce((sum, one) => sum + one.ordered, 0);
           return (
@@ -223,31 +225,81 @@ function Needs({ needs, days }: { needs: Data['needs']; days: Days }) {
                   {needed > 0 && ordered > 0 && '. '}
                   {ordered > 0 && `Ya pedido para ${people(ordered)}`}
                 </small>
+                {unsized > 0 && <small className="bad">Falta la talla de {people(unsized)}</small>}
               </span>
               <span className="sizes">
-                {sizes.map((one) => (
-                  <label key={one.size}>
-                    {one.size && <span aria-hidden="true">{one.size}</span>}
-                    <input
-                      // Another number of days starts from its own quantities.
-                      key={`${days} ${one.needed}`}
-                      name={`${equipmentId} ${one.size}`}
-                      type="number"
-                      inputMode="numeric"
-                      min={0}
-                      max={9999}
-                      defaultValue={one.needed}
-                      aria-label={one.size ? `${name}, talla ${one.size}` : name}
-                      required
-                    />
-                  </label>
-                ))}
+                {/* Without the size, there is nothing to order. */}
+                {sizes
+                  .filter((one) => one.size || !sized)
+                  .map((one) => (
+                    <label key={one.size}>
+                      {one.size && <span aria-hidden="true">{one.size}</span>}
+                      <input
+                        // Another number of days starts from its own quantities.
+                        key={`${days} ${one.needed}`}
+                        name={`${equipmentId} ${one.size}`}
+                        type="number"
+                        inputMode="numeric"
+                        min={0}
+                        max={9999}
+                        defaultValue={one.needed}
+                        aria-label={one.size ? `${name}, talla ${one.size}` : name}
+                        required
+                      />
+                    </label>
+                  ))}
               </span>
             </li>
           );
         })}
       </ul>
     </Form>
+  );
+}
+
+const FIRST = 10;
+
+/** They are not in the order until someone writes their size. */
+function Unsized({ people: list }: { people: Data['unsized'] }) {
+  const warehouse = useWarehouse();
+  const [all, setAll] = useState(false);
+  if (list.length === 0) return null;
+  return (
+    <section className="unsized" aria-label="Falta la talla">
+      <h2>Falta la talla</h2>
+      <p className="muted">
+        No están sumados en el pedido. Cada quien también la puede poner en su perfil.
+      </p>
+      <ul className="list">
+        {(all ? list : list.slice(0, FIRST)).map(({ id, name, kinds }) => (
+          <li key={id} className="line">
+            <span className="grow">
+              <b>{name}</b>
+              <small className="capital">{listedSizes(kinds)}</small>
+            </span>
+            {!warehouse && (
+              <Link
+                className="pill gray small"
+                to={`/personal/${id}/editar`}
+                aria-label={`Poner la talla de ${name}`}
+              >
+                Poner la talla
+              </Link>
+            )}
+          </li>
+        ))}
+      </ul>
+      {!all && list.length > FIRST && (
+        <button
+          className="link"
+          onClick={() => {
+            setAll(true);
+          }}
+        >
+          Ver las {list.length} personas
+        </button>
+      )}
+    </section>
   );
 }
 

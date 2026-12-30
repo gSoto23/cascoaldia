@@ -61,7 +61,7 @@ async function newPlant() {
       idNumber: String(++number),
       name,
       positionId: position,
-      size: 'M',
+      sizes: {},
       emergency: null,
     });
   const [ana, beto] = [await addPerson('Ana Uno'), await addPerson('Beto Dos')];

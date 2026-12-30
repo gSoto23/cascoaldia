@@ -130,7 +130,7 @@ export async function newCompany(name: string) {
         employee_number: idNumber(),
         name,
         position_id: own,
-        size: 'M',
+        sizes: { clothes: 'M', gloves: 'M', shoes: '40' },
         badge_code: badge,
       });
       if (induction) {

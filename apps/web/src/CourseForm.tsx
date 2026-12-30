@@ -6,15 +6,14 @@ import {
   type CourseKey,
   coursesSchema,
   type Lesson,
-  pictureSchema,
   type Question,
 } from '@radarepp/schema';
 import { type ReactNode, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { explainError, send, useData } from './api.js';
 import { Back, Shell, Waiting } from './Shell.js';
-import { Icon, Sign } from './signs.js';
-import { pictureNames } from './Settings.js';
+import { Icon } from './signs.js';
+import { PictureInput } from './pictures.js';
 
 const lesson: Lesson = { title: '', picture: 'helmet', text: '', doTip: '', dontTip: '' };
 const question: Question = { text: '', options: ['', ''], answer: 0 };
@@ -379,25 +378,14 @@ function LessonFields({ lesson, name, onChange }: FieldsProps<Lesson> & { lesson
           }}
         />
       </label>
-      <fieldset>
-        <legend>Dibujo</legend>
-        <div className="pictures">
-          {pictureSchema.options.map((picture) => (
-            <label key={picture}>
-              <input
-                type="radio"
-                name={name}
-                checked={picture === lesson.picture}
-                onChange={() => {
-                  onChange({ ...lesson, picture });
-                }}
-              />
-              <Sign tone="do" show={picture} size={52} />
-              {pictureNames[picture]}
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      <PictureInput
+        title="Dibujo"
+        name={name}
+        value={lesson.picture}
+        onChange={(picture) => {
+          onChange({ ...lesson, picture });
+        }}
+      />
       <label>
         Qué hacer (opcional)
         <input {...text('doTip', 160)} />

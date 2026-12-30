@@ -58,7 +58,7 @@ export async function newPlant(app: NestExpressApplication, owner: pg.Client) {
         idNumber: String(++number),
         name,
         positionId: position,
-        size,
+        sizes: size ? { gloves: size } : {},
         emergency: null,
       }),
     async deliver(personId: string, equipmentIds: string[]) {

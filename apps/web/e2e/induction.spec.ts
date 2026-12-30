@@ -113,7 +113,6 @@ test('una persona no pasa, hace su inducción sola en su celular, recibe su equi
     await page.getByLabel('Nombre completo').fill('Ana Inventada');
     await page.getByLabel('Cédula').fill('1-9999-0001');
     await page.getByLabel('Puesto').selectOption({ label: 'Bodega' });
-    await page.getByLabel('Talla').fill('M');
     await page.getByRole('button', { name: 'Guardar' }).click();
     await expect(heading(page, 'Le falta: inducción y casco')).toBeVisible();
   });

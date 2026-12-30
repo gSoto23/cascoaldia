@@ -4,9 +4,13 @@ import {
   coursesSchema,
   createdSchema,
   phonesSchema,
+  type Equipment,
   type Picture,
   pictureSchema,
+  sizeKindOf,
+  sizeNames,
   stationStateSchema,
+  usualSizes,
 } from '@radarepp/schema';
 import { type ReactNode, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
@@ -15,6 +19,7 @@ import { explainError, send, useData } from './api.js';
 import { CourseList } from './CourseSettings.js';
 import { QrCode } from './Badge.js';
 import { field, Form } from './Form.js';
+import { PictureInput } from './pictures.js';
 import { Phones } from './Phones.js';
 import { StationForm } from './StationForm.js';
 import { AccountManagers } from './Managers.js';
@@ -379,16 +384,6 @@ export function PositionForm() {
   );
 }
 
-export const pictureNames: Record<Picture, string> = {
-  helmet: 'Casco',
-  glasses: 'Lentes',
-  gloves: 'Guantes',
-  shoes: 'Zapatos',
-  earplugs: 'Tapones',
-  vest: 'Chaleco',
-  other: 'Otro',
-};
-
 export function EquipmentForm() {
   const { data: catalog, error, reload, id, save } = useEditing('/ajustes/equipo');
   if (!catalog) {
@@ -423,23 +418,7 @@ export function EquipmentForm() {
           Nombre
           <input name="name" defaultValue={item?.name} maxLength={80} required />
         </label>
-        <fieldset>
-          <legend>Dibujo</legend>
-          <div className="pictures">
-            {pictureSchema.options.map((picture) => (
-              <label key={picture}>
-                <input
-                  type="radio"
-                  name="picture"
-                  value={picture}
-                  defaultChecked={picture === (item?.picture ?? 'helmet')}
-                />
-                <Sign tone="do" show={picture} size={62} />
-                {pictureNames[picture]}
-              </label>
-            ))}
-          </div>
-        </fieldset>
+        <EquipmentKind item={item} />
         <label>
           ¿Cada cuántos días se cambia?
           <input
@@ -454,13 +433,6 @@ export function EquipmentForm() {
           />
           <small id="life-help">Las entregas ya firmadas conservan su fecha.</small>
         </label>
-        <label className="line">
-          <span className="grow">
-            Se pide por talla
-            <small>En los pedidos sale cuánto comprar de cada una.</small>
-          </span>
-          <input name="sized" type="checkbox" defaultChecked={item?.sized} />
-        </label>
         <label>
           Qué hacer, al entregarlo
           <input name="doTip" defaultValue={item?.doTip} maxLength={160} />
@@ -471,5 +443,42 @@ export function EquipmentForm() {
         </label>
       </Form>
     </FormPage>
+  );
+}
+
+/** Choosing what it is also says if it is bought by size. */
+function EquipmentKind({ item }: { item: Equipment | undefined }) {
+  const [picture, setPicture] = useState<Picture>(item?.picture ?? 'helmet');
+  const [sized, setSized] = useState(item?.sized ?? false);
+  const kind = sizeKindOf({ picture, sized: true }) ?? 'clothes';
+  return (
+    <>
+      <PictureInput
+        title="¿Qué es?"
+        name="picture"
+        value={picture}
+        onChange={(next) => {
+          setPicture(next);
+          setSized(next in usualSizes);
+        }}
+      />
+      <label className="line">
+        <span className="grow">
+          Se pide por talla
+          <small>
+            Usa la talla de {sizeNames[kind]} de cada persona. En los pedidos sale cuánto comprar de
+            cada una.
+          </small>
+        </span>
+        <input
+          name="sized"
+          type="checkbox"
+          checked={sized}
+          onChange={(event) => {
+            setSized(event.target.checked);
+          }}
+        />
+      </label>
+    </>
   );
 }

@@ -1,18 +1,22 @@
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   Inject,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
-import type {
-  Conflict,
-  Emergency,
-  ExamInput,
-  ExamResult,
-  Profile,
-  ProfileSignIn,
-  ReplacementInput,
+import {
+  type Conflict,
+  type Emergency,
+  type ExamInput,
+  type ExamResult,
+  type Profile,
+  type ProfileSignIn,
+  type ReplacementInput,
+  sizeKindsOf,
+  sizeKindSchema,
+  type Sizes,
 } from '@radarepp/schema';
 import { AccessService } from '../access/access.service.js';
 import { Database, type Transaction } from '../db/database.js';
@@ -85,6 +89,7 @@ export class ProfileService {
           kind: person.kind,
           badgeCode: person.badgeCode,
           emergency: person.emergency,
+          sizes: person.sizes,
           equipment: await this.orders.ownEquipment(tx, person),
           photoId: person.photoId,
           photo: person.proposedPhotoId
@@ -112,6 +117,20 @@ export class ProfileService {
   async setEmergency(phone: WorkerPhone, emergency: Emergency): Promise<void> {
     await this.requireTerms(phone);
     await this.people.setEmergency(phone.companyId, phone.personId, emergency);
+  }
+
+  /** Only of what their position needs. */
+  async setSizes(phone: WorkerPhone, sizes: Sizes): Promise<void> {
+    await this.requireTerms(phone);
+    const { companyId, personId } = phone;
+    await this.database.withCompany(companyId, async (tx) => {
+      const person = await this.people.record(tx, personId);
+      const needed = sizeKindsOf(await this.orders.ownEquipment(tx, person));
+      if (sizeKindSchema.options.some((kind) => sizes[kind] && !needed.includes(kind))) {
+        throw new BadRequestException();
+      }
+      await this.people.setSizes(tx, personId, sizes);
+    });
   }
 
   /** Taking it back always works. Giving it, only where the plant uses it. */

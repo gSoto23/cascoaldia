@@ -67,7 +67,7 @@ async function newPlant() {
     idNumber: '199990001',
     name: 'Luis Araya',
     positionId: position,
-    size: 'M',
+    sizes: { clothes: 'M' },
     emergency: null,
   };
   const person = await create('/api/people', input);
@@ -133,7 +133,7 @@ describe('importing a spreadsheet', () => {
       idNumber: String(199_990_001 + i),
       name: `Persona Inventada ${i + 1}`,
       position: i % 2 ? 'Bodega' : 'Empaque',
-      size: 'M',
+      sizes: { clothes: 'M' },
       emergency: null,
     }));
 
@@ -155,12 +155,22 @@ describe('importing a spreadsheet', () => {
     await browser.send('/api/people/import', { rows: rows(2) });
     const before = peopleSchema.parse(await (await browser.send('/api/people')).json());
 
-    const changed = rows(3).map((row) => ({ ...row, position: 'BODEGA', size: 'L' }));
+    const changed = rows(3).map((row) => ({
+      ...row,
+      position: 'BODEGA',
+      sizes: { shoes: ' 40 ', clothes: 'l' },
+    }));
     const response = await browser.send('/api/people/import', { rows: changed });
     expect(await response.json()).toEqual({ created: 1, updated: 2, newPositions: [] });
 
     const after = peopleSchema.parse(await (await browser.send('/api/people')).json());
-    expect(after.people.map((person) => person.size)).toEqual(['L', 'L', 'L']);
+    expect(after.people.map((person) => person.sizes)).toEqual(
+      Array(3).fill({ clothes: 'L', shoes: '40' }),
+    );
+    // Without a column, what was there stays.
+    await browser.send('/api/people/import', { rows: [{ ...changed[0], sizes: {} }] });
+    const again = peopleSchema.parse(await (await browser.send('/api/people')).json());
+    expect(again.people[0]?.sizes).toEqual({ clothes: 'L', shoes: '40' });
     expect(after.people.slice(0, 2).map((person) => person.badgeCode)).toEqual(
       before.people.map((person) => person.badgeCode),
     );
@@ -214,9 +224,9 @@ describe('people', () => {
     const rosa = { name: 'Rosa Mora', phone: '+50600000001' };
     expect((await detail()).person.emergency).toEqual(rosa);
 
-    const { idNumber, name, size } = input;
+    const { idNumber, name, sizes } = input;
     const load = async (emergency: object | null) => {
-      const row = { idNumber, name, size, position: 'Bodega', emergency };
+      const row = { idNumber, name, sizes, position: 'Bodega', emergency };
       await browser.send('/api/people/import', { rows: [row] });
       return (await detail()).person.emergency;
     };
@@ -231,10 +241,10 @@ describe('people', () => {
     await browser.send(`/api/people/${person}`, { ...input, emergency }, 'PUT');
     const before = (await detail()).person.badgeCode;
     await browser.send(`/api/people/${person}/leave`, {});
-    const response = await browser.send('/api/people', { ...input, size: 'L' });
+    const response = await browser.send('/api/people', { ...input, sizes: { gloves: 'L' } });
     expect(await response.json()).toEqual({ id: person });
     const after = (await detail()).person;
-    expect(after.size).toBe('L');
+    expect(after.sizes).toEqual({ gloves: 'L' });
     expect(after.emergency).toBeNull();
     expect(after.badgeCode).not.toBe(before);
   });

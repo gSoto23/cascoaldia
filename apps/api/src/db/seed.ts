@@ -1,6 +1,6 @@
 import { hashPassword } from 'better-auth/crypto';
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
-import type { Role } from '@radarepp/schema';
+import { type Role, usualSizes } from '@radarepp/schema';
 import pg from 'pg';
 import { and, eq } from 'drizzle-orm';
 import { randomBytes } from 'node:crypto';
@@ -116,10 +116,10 @@ const needs: Record<string, string[]> = {
 };
 
 const staff = [
-  ['199990101', 'Daniela Rojas Mora', 'Operario de producción', 'M'],
-  ['199990102', 'Luis Araya Vega', 'Montacarguista', 'XL'],
-  ['199990103', 'Andrés Quesada Soto', 'Mantenimiento', 'M'],
-  ['199990104', 'Sofía Brenes Castro', 'Bodega', 'S'],
+  ['199990101', 'Daniela Rojas Mora', 'Operario de producción', { gloves: 'M', shoes: '37' }],
+  ['199990102', 'Luis Araya Vega', 'Montacarguista', { clothes: 'XL', shoes: '43' }],
+  ['199990103', 'Andrés Quesada Soto', 'Mantenimiento', { gloves: 'L', shoes: '41' }],
+  ['199990104', 'Sofía Brenes Castro', 'Bodega', { clothes: 'S', gloves: 'S', shoes: '36' }],
 ] as const;
 
 /** Only for an empty plant, so what someone changed while trying it stays. */
@@ -133,7 +133,7 @@ async function seedPlant(db: NodePgDatabase, companyId: string): Promise<void> {
         name,
         picture,
         lifeDays,
-        sized: picture === 'gloves' || picture === 'vest',
+        sized: picture in usualSizes,
         doTip,
         dontTip,
       })),
@@ -153,11 +153,11 @@ async function seedPlant(db: NodePgDatabase, companyId: string): Promise<void> {
       ),
     );
   await db.insert(people).values(
-    staff.map(([idNumber, name, position, size]) => ({
+    staff.map(([idNumber, name, position, sizes]) => ({
       companyId,
       idNumber,
       name,
-      size,
+      sizes,
       positionId: jobs.find((job) => job.name === position)?.id ?? '',
       badgeCode: randomBytes(16).toString('base64url'),
     })),

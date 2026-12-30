@@ -1737,6 +1737,71 @@ select {
   outline: 3px solid var(--ink);
 }
 
+.picture-groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 28px;
+}
+
+.picture-groups .pictures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 2px;
+}
+
+.picture-groups .pictures label {
+  width: 84px;
+}
+
+.picture-groups label {
+  align-content: start;
+  text-align: center;
+  line-height: 1.15;
+}
+
+/* Sizes */
+.size-inputs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 14px;
+  margin-top: 12px;
+}
+
+.capital::first-letter {
+  text-transform: uppercase;
+}
+
+span.capital,
+small.capital {
+  display: block;
+}
+
+.own-sizes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 28px;
+  margin: 0;
+}
+
+.own-sizes dt {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.own-sizes dd {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.unsized {
+  margin-top: 32px;
+}
+
+.unsized .muted {
+  margin-bottom: 12px;
+}
+
 /* Entries, as the manager sees them */
 .log {
   display: flex;

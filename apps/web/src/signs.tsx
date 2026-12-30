@@ -72,6 +72,177 @@ const pictures = {
       <path d="M50 38v48M19 55h62M19 69h62" stroke={hole} strokeWidth="4.5" />
     </>
   ),
+  bumpcap: (color: string, hole: string) => (
+    <>
+      <path d="M20 56c0-20 12-34 30-34s30 14 30 34z" fill={color} />
+      <path d="M46 54h44c4 0 5 10 0 10H56z" fill={color} />
+      <path d="M34 34h22M30 44h30" stroke={hole} strokeWidth="4.5" strokeLinecap="round" />
+    </>
+  ),
+  chinstrap: (color: string, hole: string) => (
+    <>
+      <path d="M22 42c0-16 12-27 28-27s28 11 28 27z" fill={color} />
+      <rect x="14" y="42" width="72" height="8" rx="4" fill={color} />
+      <path d="M26 50c2 22 12 34 24 34s22-12 24-34" fill="none" stroke={color} strokeWidth="6" />
+      <rect x="37" y="74" width="26" height="15" rx="5" fill={color} />
+      <path d="M50 77v9" stroke={hole} strokeWidth="4" />
+    </>
+  ),
+  goggles: (color: string, hole: string) => (
+    <>
+      <path d="M4 42h12v18H4zM84 42h12v18H84z" fill={color} />
+      <path
+        d="M26 28h48c9 0 14 6 14 15v14c0 10-6 16-15 16-8 0-11-3-15-8-4-6-12-6-16 0-4 5-7 8-15 8-9 0-15-6-15-16V43c0-9 5-15 14-15z"
+        fill={color}
+      />
+      <path
+        d="M26 39h48c3 0 4 2 4 5v12c0 10-13 9-16 3-6-8-18-8-24 0-3 6-16 7-16-3V44c0-3 1-5 4-5z"
+        fill={hole}
+      />
+    </>
+  ),
+  faceshield: (color: string, hole: string) => (
+    <>
+      <path d="M20 34c0-14 12-23 30-23s30 9 30 23z" fill={color} />
+      <path d="M22 40h56v30c0 12-14 20-28 20s-28-8-28-20z" fill={color} />
+      <path d="M31 48h38v21c0 7-9 12-19 12s-19-5-19-12z" fill={hole} />
+      <path d="M40 72l18-18" stroke={color} strokeWidth="4.5" strokeLinecap="round" />
+    </>
+  ),
+  weldingmask: (color: string, hole: string) => (
+    <>
+      <path
+        d="M50 9c21 0 32 12 32 30v23c0 9-9 20-21 29H39C27 82 18 71 18 62V39C18 21 29 9 50 9z"
+        fill={color}
+      />
+      <rect x="29" y="34" width="42" height="20" rx="3" fill={hole} />
+      <path d="M42 70h16M42 79h16" stroke={hole} strokeWidth="4" strokeLinecap="round" />
+    </>
+  ),
+  earmuffs: (color: string, hole: string) => (
+    <>
+      <path
+        d="M22 54V46c0-18 12-30 28-30s28 12 28 30v8"
+        fill="none"
+        stroke={color}
+        strokeWidth="8"
+      />
+      <rect x="11" y="46" width="25" height="38" rx="11" fill={color} />
+      <rect x="64" y="46" width="25" height="38" rx="11" fill={color} />
+      <path d="M29 54v22M71 54v22" stroke={hole} strokeWidth="4.5" strokeLinecap="round" />
+    </>
+  ),
+  mask: (color: string, hole: string) => (
+    <>
+      <path
+        d="M22 42L6 33M22 62L6 71M78 42l16-9M78 62l16 9"
+        stroke={color}
+        strokeWidth="5"
+        strokeLinecap="round"
+      />
+      <path
+        d="M50 26c12 0 20 7 30 10v26c-8 9-18 16-30 16s-22-7-30-16V36c10-3 18-10 30-10z"
+        fill={color}
+      />
+      <path d="M32 47h36M34 59h32" stroke={hole} strokeWidth="4.5" strokeLinecap="round" />
+    </>
+  ),
+  halfmask: (color: string, hole: string) => (
+    <>
+      <path d="M50 16c9 0 12 14 18 26 6 11 4 34-18 34S26 53 32 42c6-12 9-26 18-26z" fill={color} />
+      <circle cx="21" cy="62" r="18" fill={color} stroke={hole} strokeWidth="4" />
+      <circle cx="79" cy="62" r="18" fill={color} stroke={hole} strokeWidth="4" />
+      <circle cx="50" cy="60" r="8" fill={hole} />
+      <path d="M13 62h16M71 62h16" stroke={hole} strokeWidth="4.5" strokeLinecap="round" />
+    </>
+  ),
+  fullmask: (color: string, hole: string) => (
+    <>
+      <path d="M50 8c22 0 33 13 33 32 0 22-12 45-33 45S17 62 17 40C17 21 28 8 50 8z" fill={color} />
+      <path
+        d="M50 18c15 0 23 8 23 20 0 8-6 12-14 12H41c-8 0-14-4-14-12 0-12 8-20 23-20z"
+        fill={hole}
+      />
+      <circle cx="20" cy="73" r="16" fill={color} stroke={hole} strokeWidth="4" />
+      <circle cx="80" cy="73" r="16" fill={color} stroke={hole} strokeWidth="4" />
+      <circle cx="50" cy="67" r="8" fill={hole} />
+    </>
+  ),
+  sleeves: (color: string, hole: string) => (
+    <>
+      <path d="M16 14h28l-3 72H23zM56 14h28l-7 72H59z" fill={color} />
+      <path d="M18 25h25M57 25h25M22 76h20M58 76h20" stroke={hole} strokeWidth="4.5" />
+    </>
+  ),
+  shirt: (color: string, hole: string) => (
+    <>
+      <path d="M36 14l14 10 14-10 24 14-9 24-10-4v40H31V48l-10 4-9-24z" fill={color} />
+      <path d="M50 28v58" stroke={hole} strokeWidth="4" />
+      <path d="M58 46h9" stroke={hole} strokeWidth="4.5" strokeLinecap="round" />
+    </>
+  ),
+  coverall: (color: string, hole: string) => (
+    <>
+      <path
+        d="M38 8l12 8 12-8 20 10 4 36H75l-3-14v52H54V66h-8v26H28V40l-3 14H14l4-36z"
+        fill={color}
+      />
+      <path d="M50 20v40M30 50h40" stroke={hole} strokeWidth="4" />
+    </>
+  ),
+  raincoat: (color: string, hole: string) => (
+    <>
+      <path
+        d="M50 8c12 0 18 9 18 19l20 48-14 5-4-9v19H30V71l-4 9-14-5 20-48c0-10 6-19 18-19z"
+        fill={color}
+      />
+      <path d="M50 17c7 0 10 5 10 11s-4 10-10 10-10-4-10-10 3-11 10-11z" fill={hole} />
+      <path d="M50 46v40" stroke={hole} strokeWidth="4" />
+    </>
+  ),
+  harness: (color: string, hole: string) => (
+    <>
+      <path d="M31 10l38 46M69 10L31 56" stroke={color} strokeWidth="9" />
+      <path d="M31 10v46M69 10v46" stroke={color} strokeWidth="9" />
+      <rect x="20" y="51" width="60" height="12" rx="4" fill={color} />
+      <path
+        d="M32 61c-8 28 14 32 16 2M68 61c8 28-14 32-16 2"
+        fill="none"
+        stroke={color}
+        strokeWidth="8"
+      />
+      <circle cx="50" cy="33" r="9" fill={hole} stroke={color} strokeWidth="6" />
+    </>
+  ),
+  trousers: (color: string, hole: string) => (
+    <>
+      <path d="M26 10h48l8 80H57l-7-50-7 50H18z" fill={color} />
+      <path d="M26 21h48M50 22v14" stroke={hole} strokeWidth="4.5" />
+    </>
+  ),
+  apron: (color: string, hole: string) => (
+    <>
+      <path d="M36 30V22c0-16 28-16 28 0v8" fill="none" stroke={color} strokeWidth="6" />
+      <path d="M34 28h32v17c0 5 14 7 14 12v33H20V57c0-5 14-7 14-12z" fill={color} />
+      <path d="M36 62h28v14H36z" fill="none" stroke={hole} strokeWidth="4.5" />
+    </>
+  ),
+  belt: (color: string, hole: string) => (
+    <>
+      <path d="M8 36c14 6 28 8 42 8s28-2 42-8v30c-14 6-28 8-42 8S22 72 8 66z" fill={color} />
+      <path d="M26 42v28M74 42v28" stroke={hole} strokeWidth="4" />
+      <rect x="39" y="49" width="22" height="19" rx="3" fill={hole} />
+    </>
+  ),
+  lifeline: (color: string, hole: string) => (
+    <>
+      <path d="M26 38c0 26 48 0 48 26" fill="none" stroke={color} strokeWidth="8" />
+      <rect x="13" y="10" width="26" height="32" rx="12" fill={color} />
+      <rect x="61" y="60" width="26" height="32" rx="12" fill={color} />
+      <rect x="21" y="17" width="10" height="17" rx="5" fill={hole} />
+      <rect x="69" y="68" width="10" height="17" rx="5" fill={hole} />
+    </>
+  ),
   other: (color: string, hole: string) => (
     <>
       <path d="M50 12l32 11v24c0 20-13 34-32 42-19-8-32-22-32-42V23z" fill={color} />
@@ -239,6 +410,8 @@ function Drawing({ name, colors }: { name: PictureName; colors: [string, string]
 
 const silver: [string, string] = ['#fff', '#c9d2d1'];
 const orange: [string, string] = ['#f08a24', '#cf6d10'];
+const blue: [string, string] = ['#4c85ab', '#2e5a78'];
+const gray: [string, string] = ['#8b9793', '#717e7a'];
 
 const scenes = {
   check: <Sign tone="go" show="check" />,
@@ -250,6 +423,24 @@ const scenes = {
   gloves: <Drawing name="gloves" colors={orange} />,
   shoes: <Drawing name="shoes" colors={['#a9703c', '#84532a']} />,
   earplugs: <Drawing name="earplugs" colors={orange} />,
+  bumpcap: <Drawing name="bumpcap" colors={blue} />,
+  chinstrap: <Drawing name="chinstrap" colors={silver} />,
+  goggles: <Drawing name="goggles" colors={['#8fd3e8', '#5fb0cc']} />,
+  faceshield: <Drawing name="faceshield" colors={['#8fd3e8', '#5fb0cc']} />,
+  weldingmask: <Drawing name="weldingmask" colors={gray} />,
+  earmuffs: <Drawing name="earmuffs" colors={orange} />,
+  mask: <Drawing name="mask" colors={silver} />,
+  halfmask: <Drawing name="halfmask" colors={gray} />,
+  fullmask: <Drawing name="fullmask" colors={gray} />,
+  sleeves: <Drawing name="sleeves" colors={orange} />,
+  shirt: <Drawing name="shirt" colors={blue} />,
+  coverall: <Drawing name="coverall" colors={blue} />,
+  raincoat: <Drawing name="raincoat" colors={['#ffc21a', '#dba200']} />,
+  harness: <Drawing name="harness" colors={orange} />,
+  trousers: <Drawing name="trousers" colors={blue} />,
+  apron: <Drawing name="apron" colors={['#a9703c', '#84532a']} />,
+  belt: <Drawing name="belt" colors={gray} />,
+  lifeline: <Drawing name="lifeline" colors={orange} />,
   other: <Drawing name="other" colors={silver} />,
 } satisfies Record<Picture, ReactNode> & Record<string, ReactNode>;
 

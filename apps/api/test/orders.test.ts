@@ -47,6 +47,31 @@ test('counts who lacks each thing, and separates by size only what is bought by 
   expect(await needs(plant, 60)).toEqual(['Casco : 2 (0)', 'Guantes M: 2 (0)', 'Guantes S: 1 (0)']);
 });
 
+test('whoever has no size is named apart, and is not ordered until it is known', async () => {
+  const plant = await newPlant(app, owner);
+  const ana = await plant.person('Ana Mora', '');
+  await plant.person('Luis Vega', 'M');
+  expect(await needs(plant)).toEqual(['Casco : 2 (0)', 'Guantes M: 1 (0)']);
+  const before = await read(plant);
+  expect(before.unsized).toEqual([{ id: ana, name: 'Ana Mora', kinds: ['gloves'] }]);
+  expect(before.needs.map(({ name, unsized }) => [name, unsized])).toEqual([
+    ['Casco', 0],
+    ['Guantes', 1],
+  ]);
+
+  await owner.query(`update people set sizes = '{"clothes":"S","gloves":"L"}' where id = $1`, [
+    ana,
+  ]);
+  expect(await needs(plant)).toEqual(['Casco : 2 (0)', 'Guantes L: 1 (0)', 'Guantes M: 1 (0)']);
+  expect((await read(plant)).unsized).toEqual([]);
+
+  // What was ordered before it was bought by size is still on its way.
+  await order(plant, [{ equipmentId: plant.gloves, size: 'L', quantity: 1 }]);
+  await owner.query(`update people set sizes = '{}' where id = $1`, [ana]);
+  expect(await needs(plant)).toEqual(['Casco : 2 (0)', 'Guantes : 0 (1)', 'Guantes M: 1 (0)']);
+  expect((await read(plant)).unsized).toEqual([]);
+});
+
 test('contractors bring their own, and who left needs nothing', async () => {
   const plant = await newPlant(app, owner);
   const ana = await plant.person('Ana Mora', 'M');

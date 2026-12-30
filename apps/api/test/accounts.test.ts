@@ -84,7 +84,7 @@ describe('the warehouse', () => {
       idNumber: '1-9999-0077',
       name: 'Ana Mora',
       positionId: plant.position,
-      size: 'M',
+      sizes: {},
       emergency: { name: 'Luis Mora', phone: '88880000' },
     });
     const { id } = (await response.json()) as { id: string };

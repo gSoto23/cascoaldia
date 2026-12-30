@@ -54,7 +54,7 @@ async function newPlant({ course = true } = {}) {
       idNumber: String(++number),
       name: `Persona ${name}`,
       positionId: position,
-      size: 'M',
+      sizes: {},
       emergency: null,
     });
   const person = await addPerson('uno');

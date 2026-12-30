@@ -4,6 +4,10 @@ import {
   phoneTokenSchema,
   type Profile as Data,
   profileSchema,
+  sizeKindsOf,
+  listedSizes,
+  type Sizes,
+  type SizeKind,
   TERMS_VERSION,
 } from '@radarepp/schema';
 import { type ChangeEvent, type ReactNode, useEffect, useState } from 'react';
@@ -22,6 +26,7 @@ import { Logo, Mark } from './Logo.js';
 import { initials, shrinkPhoto } from './Photo.js';
 import { endLoan, forgetToken, keepToken, lentFrom, profileToken } from './profile-token.js';
 import { Screen } from './signs.js';
+import { SizeInputs, sizesOf } from './SizeInputs.js';
 import { Terms } from './Terms.js';
 import { Worker } from './Worker.js';
 import { base } from './base.js';
@@ -289,6 +294,9 @@ function Own({ onSignOut }: { onSignOut: (why: string) => void }) {
     );
   }
 
+  const kinds = sizeKindsOf(own.equipment);
+  const unknown = kinds.filter((kind) => !own.sizes[kind]);
+
   const saveEmergency = async (form: FormData) => {
     const emergency = emergencyOf(form);
     if (typeof emergency === 'string') return emergency;
@@ -331,8 +339,19 @@ function Own({ onSignOut }: { onSignOut: (why: string) => void }) {
   }
   if (updating) {
     return (
-      <Page title="Actualizar mis datos" text="Tu foto y a quién llamar en una emergencia.">
+      <Page
+        title="Actualizar mis datos"
+        text="Tu foto, tus tallas y a quién llamar en una emergencia."
+      >
         <PhotoSection photo={own.photo} onChange={reload} />
+        <SizesSection
+          kinds={kinds}
+          sizes={own.sizes}
+          onSaved={async () => {
+            await reload();
+            setUpdating(false);
+          }}
+        />
         <section className="part stack">
           <Form action="Guardar el contacto" onSubmit={saveEmergency}>
             <EmergencyInputs emergency={own.emergency} required />
@@ -441,8 +460,11 @@ function Own({ onSignOut }: { onSignOut: (why: string) => void }) {
         {own.photo === 'refused' && (
           <p className="bad">La foto que mandaste no sirvió. Mandá otra.</p>
         )}
+        {unknown.length > 0 && (
+          <p>Falta tu talla de {listedSizes(unknown)}. Con ella te piden el equipo que te queda.</p>
+        )}
         <button
-          className="pill gray"
+          className={`pill ${unknown.length > 0 ? 'main' : 'gray'}`}
           onClick={() => {
             setUpdating(true);
           }}
@@ -471,6 +493,40 @@ function Own({ onSignOut }: { onSignOut: (why: string) => void }) {
         </button>
       </section>
     </Page>
+  );
+}
+
+interface SizesProps {
+  kinds: SizeKind[];
+  sizes: Sizes;
+  onSaved: () => Promise<void>;
+}
+
+/** Only of what their position needs. */
+function SizesSection({ kinds, sizes, onSaved }: SizesProps) {
+  if (kinds.length === 0) return null;
+  return (
+    <section className="part stack">
+      <Form
+        action="Guardar mis tallas"
+        onSubmit={async (form) => {
+          try {
+            await send('/profile/sizes', sizesOf(form, kinds), 'PUT');
+            await onSaved();
+            return undefined;
+          } catch (problem) {
+            return explainError(problem);
+          }
+        }}
+      >
+        <SizeInputs
+          kinds={kinds}
+          sizes={sizes}
+          hint="Con ellas te piden el equipo que te queda."
+          required
+        />
+      </Form>
+    </section>
   );
 }
 

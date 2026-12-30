@@ -6,6 +6,8 @@ import {
   personDetailSchema,
   type Picture,
   problemText,
+  sizeKindsOf,
+  sizeNames,
   writtenIdNumber,
   writtenPhone,
 } from '@radarepp/schema';
@@ -68,6 +70,11 @@ export function PersonPage() {
   const permits = allPermits.permits.filter((permit) => permit.personId === id);
   const stopped = stoppedBy(person, permits);
 
+  const kinds = contractor
+    ? []
+    : sizeKindsOf(
+        catalog.equipment.filter((item) => person.equipment.some(({ id }) => id === item.id)),
+      );
   const items = withNames(person, catalog).sort(
     (a, b) => fromTheTop.indexOf(a.picture) - fromTheTop.indexOf(b.picture),
   );
@@ -156,9 +163,7 @@ export function PersonPage() {
         <span className="grow">
           <h1 className="name">{person.name}</h1>
           <p className="muted">
-            {contractor
-              ? `${person.position.name}, contratista`
-              : `${person.position.name}, talla ${person.size ?? ''}`}
+            {contractor ? `${person.position.name}, contratista` : person.position.name}
             {person.idNumber && (
               <>
                 , <span className="unbroken">cédula {writtenIdNumber(person.idNumber)}</span>
@@ -243,6 +248,27 @@ export function PersonPage() {
 
         <div>
           <PersonCourses detail={data} courses={courses.extra} onChange={reload} />
+
+          {kinds.length > 0 && (
+            <section className="part stack" aria-label="Tallas">
+              <h2>Tallas</h2>
+              <dl className="own-sizes">
+                {kinds.map((kind) => (
+                  <div key={kind}>
+                    <dt className="capital">{sizeNames[kind]}</dt>
+                    <dd className={person.sizes[kind] ? '' : 'bad'}>
+                      {person.sizes[kind] ?? 'Falta'}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              {kinds.some((kind) => !person.sizes[kind]) && (
+                <Link className="link" to={`/personal/${id}/editar`}>
+                  Completar las tallas
+                </Link>
+              )}
+            </section>
+          )}
 
           <section className="part stack" aria-label="Contacto de emergencia">
             <h2>Contacto de emergencia</h2>

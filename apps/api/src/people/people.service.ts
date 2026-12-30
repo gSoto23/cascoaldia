@@ -16,6 +16,7 @@ import type {
   PersonDetail,
   PersonInput,
   ReportPeople,
+  Sizes,
 } from '@radarepp/schema';
 import { and, eq, inArray, or, type SQL, sql } from 'drizzle-orm';
 import { randomBytes, randomUUID } from 'node:crypto';
@@ -180,6 +181,14 @@ export class PeopleService {
     );
   }
 
+  /** The others stay as they were. */
+  async setSizes(tx: Transaction, id: string, sizes: Sizes): Promise<void> {
+    await tx
+      .update(people)
+      .set({ sizes: sql`${people.sizes} || ${JSON.stringify(sizes)}::jsonb` })
+      .where(activePerson(id));
+  }
+
   async byIdNumber(tx: Transaction, idNumber: string): Promise<string | undefined> {
     const [person] = await tx
       .select({ id: people.id })
@@ -254,7 +263,7 @@ export class PeopleService {
           set: {
             name: sql`excluded.name`,
             positionId: sql`excluded.position_id`,
-            size: sql`excluded.size`,
+            sizes: sql`${people.sizes} || excluded.sizes`,
             kind: 'plant',
             emergencyName: sql`coalesce(excluded.emergency_name, ${people.emergencyName})`,
             emergencyPhone: sql`coalesce(excluded.emergency_phone, ${people.emergencyPhone})`,
@@ -386,7 +395,7 @@ export class PeopleService {
         kind: person.kind,
         idNumber: person.idNumber,
         name: person.name,
-        size: person.size,
+        sizes: person.sizes,
         emergency:
           person.emergencyName && person.emergencyPhone
             ? { name: person.emergencyName, phone: person.emergencyPhone }

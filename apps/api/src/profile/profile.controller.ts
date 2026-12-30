@@ -26,6 +26,8 @@ import {
   profileSignInSchema,
   type ReplacementInput,
   replacementInputSchema,
+  type Sizes,
+  sizesSchema,
   termsInputSchema,
 } from '@radarepp/schema';
 import type { Request } from 'express';
@@ -123,6 +125,15 @@ export class ProfileController {
     @Body(new Validate(emergencySchema)) input: Emergency,
   ): Promise<void> {
     return this.profiles.setEmergency(phone, input);
+  }
+
+  @Put('sizes')
+  @HttpCode(204)
+  setSizes(
+    @CurrentWorkerPhone() phone: WorkerPhone,
+    @Body(new Validate(sizesSchema)) input: Sizes,
+  ): Promise<void> {
+    return this.profiles.setSizes(phone, input);
   }
 
   @Put('face')

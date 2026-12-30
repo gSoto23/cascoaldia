@@ -164,7 +164,7 @@ export function PrivacyPolicy() {
       <h2>2. Qué datos se guardan</h2>
       <ul>
         <li>
-          <b>De los usuarios:</b> nombre, cédula o DIMEX, puesto, talla, foto, contacto de
+          <b>De los usuarios:</b> nombre, cédula o DIMEX, puesto, tallas, foto, contacto de
           emergencia, equipo recibido y su firma, cambios de equipo que pide, cursos, respuestas y
           notas, e ingresos.
         </li>

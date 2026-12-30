@@ -34,7 +34,6 @@ const rows: Record<string, (company: string) => Record<string, unknown>> = {
     employee_number: '199990001',
     name: 'Persona Inventada',
     position_id: sameId(company),
-    size: 'M',
     badge_code: company,
   }),
   deliveries: (company) => ({
@@ -453,7 +452,6 @@ test('what a worker asked to replace can only be refused', async () => {
 
 test('someone of the plant always has a number, and a delivery always a signature', async () => {
   for (const [table, column] of [
-    ['people', 'size'],
     ['people', 'employee_number'],
     ['deliveries', 'signature'],
   ] as const) {

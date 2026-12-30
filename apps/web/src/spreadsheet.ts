@@ -1,22 +1,33 @@
-import { type ImportRow, importRowSchema } from '@radarepp/schema';
+import { type ImportRow, importRowSchema, type SizeKind, sizeKindSchema } from '@radarepp/schema';
 import readSheets from 'read-excel-file/universal-single-thread';
 
 const columns = {
   idNumber: ['cedula', 'numero de cedula', 'identificacion', 'dimex'],
   name: ['nombre completo', 'nombre'],
   position: ['puesto'],
+  // The only one files had before: it is the one of the clothes, and gloves went with it.
   size: ['talla'],
+  clothes: ['ropa', 'talla de ropa'],
+  trousers: ['pantalon', 'talla de pantalon'],
+  shoes: ['calzado', 'talla de calzado', 'talla de zapatos'],
+  gloves: ['guantes', 'talla de guantes'],
+  respirator: ['respirador', 'talla de respirador'],
   emergencyName: ['contacto de emergencia', 'contacto'],
   emergencyPhone: ['telefono de emergencia', 'telefono del contacto'],
 } as const;
 type Column = keyof typeof columns;
-const optional: Column[] = ['emergencyName', 'emergencyPhone'];
+const needed: Column[] = ['idNumber', 'name', 'position'];
 
 const titles: Record<Column, string> = {
   idNumber: 'Cédula',
   name: 'Nombre completo',
   position: 'Puesto',
   size: 'Talla',
+  clothes: 'Ropa',
+  trousers: 'Pantalón',
+  shoes: 'Calzado',
+  gloves: 'Guantes',
+  respirator: 'Respirador',
   emergencyName: 'Contacto de emergencia',
   emergencyPhone: 'Teléfono de emergencia',
 };
@@ -29,11 +40,13 @@ const plain = (value: unknown) =>
     .toLowerCase();
 
 const columnOf = ([first, second]: PropertyKey[]): Column =>
-  first !== 'emergency'
-    ? (first as Column)
-    : second === 'phone'
-      ? 'emergencyPhone'
-      : 'emergencyName';
+  first === 'sizes'
+    ? (second as SizeKind)
+    : first !== 'emergency'
+      ? (first as Column)
+      : second === 'phone'
+        ? 'emergencyPhone'
+        : 'emergencyName';
 
 /** Reads the first sheet here in the browser: the file itself is never sent. */
 export async function readPeople(file: File): Promise<{ rows: ImportRow[]; problems: string[] }> {
@@ -41,9 +54,7 @@ export async function readPeople(file: File): Promise<{ rows: ImportRow[]; probl
   const [header = [], ...lines] = sheet?.data ?? [];
   const position = (column: Column) =>
     header.findIndex((title) => (columns[column] as readonly string[]).includes(plain(title)));
-  const missing = (Object.keys(columns) as Column[]).filter(
-    (column) => position(column) < 0 && !optional.includes(column),
-  );
+  const missing = needed.filter((column) => position(column) < 0);
   if (missing.length > 0) {
     return {
       rows: [],
@@ -69,7 +80,13 @@ export async function readPeople(file: File): Promise<{ rows: ImportRow[]; probl
       idNumber: text('idNumber'),
       name: text('name'),
       position: text('position'),
-      size: text('size'),
+      sizes: Object.fromEntries(
+        sizeKindSchema.options.flatMap((kind) => {
+          const general = kind === 'clothes' || kind === 'gloves' ? text('size') : '';
+          const size = text(kind).trim() || general.trim();
+          return size ? [[kind, size]] : [];
+        }),
+      ),
       emergency: name || phone ? { name, phone } : null,
     });
     if (!row.success) {
