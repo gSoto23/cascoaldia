@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Link, NavLink } from 'react-router';
+import { Link, NavLink, useLocation } from 'react-router';
 import { AccountMenu, useWarehouse } from './Account.js';
 import { Footer } from './Footer.js';
 import { Logo } from './Logo.js';
@@ -20,6 +20,12 @@ const all = [
   { to: '/ingresos', icon: 'document', name: 'Ingresos' },
   { to: '/ajustes', icon: 'settings', name: 'Ajustes' },
 ] as const;
+/** Pages that are not in the menu, and the one they are opened from. */
+const inside: Record<string, string> = {
+  pedidos: '/personal',
+  entregar: '/personal',
+  reportes: '/ingresos',
+};
 const ofWarehouse = [
   { to: '/entregar', icon: 'helmet', name: 'Entregar' },
   { to: '/pedidos', icon: 'document', name: 'Pedidos' },
@@ -29,6 +35,7 @@ const ofWarehouse = [
 /** The menu: at the bottom of a phone, on top on a computer. */
 export function Shell({ wide, action, children }: ShellProps) {
   const places = useWarehouse() ? ofWarehouse : all;
+  const [, first = ''] = useLocation().pathname.split('/');
   return (
     <div className="shell">
       <nav className="menu" aria-label="Principal">
@@ -38,7 +45,11 @@ export function Shell({ wide, action, children }: ShellProps) {
           </Link>
         </span>
         {places.map(({ to, icon, name }) => (
-          <NavLink key={to} to={to}>
+          <NavLink
+            key={to}
+            to={to}
+            className={({ isActive }) => (isActive || inside[first] === to ? 'active' : undefined)}
+          >
             <Icon name={icon} /> {name}
           </NavLink>
         ))}

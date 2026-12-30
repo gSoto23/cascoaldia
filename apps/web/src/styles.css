@@ -783,6 +783,17 @@ textarea {
   z-index: 1;
 }
 
+.named {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.banner .round {
+  flex: none;
+  background: #fff;
+}
+
 .banner p {
   max-width: 190px;
   min-height: 1.5em;
@@ -841,8 +852,27 @@ textarea {
   margin: 0 20px 0 -44px;
 }
 
+/* The two files fit next to the name. */
+@media (width < 700px) {
+  .result .download svg {
+    display: none;
+  }
+
+  .result .download .pill {
+    padding: 8px 13px;
+  }
+}
+
 /* No room for two next to the words. */
 @media (width < 380px) {
+  .shell .range {
+    grid-template-columns: 1fr;
+  }
+
+  .menu a:not(.pill) {
+    font-size: 11px;
+  }
+
   .drawing.people .worker:first-child,
   .drawing:not(.people) .worker {
     display: none;
@@ -961,8 +991,22 @@ textarea {
 }
 
 .settings nav {
-  margin-top: 22px;
-  border-bottom: 1px solid var(--line);
+  margin-bottom: 24px;
+}
+
+.settings nav h2 {
+  margin: 26px 0 8px;
+  color: var(--gray);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+/* One topic on a phone has its own title. */
+@media (max-width: 959px) {
+  .banner:has(+ .settings.inside) {
+    display: none;
+  }
 }
 
 .settings nav a {
@@ -1005,6 +1049,10 @@ textarea {
   margin-top: 20px;
 }
 
+.topic .second {
+  margin-top: 40px;
+}
+
 .wears {
   display: none;
 }
@@ -1014,6 +1062,11 @@ textarea {
   display: grid;
   gap: 18px;
   align-content: start;
+}
+
+.topics-list > .split:first-child {
+  padding-top: 6px;
+  border-top: 0;
 }
 
 .topics-list > .split,
@@ -1794,6 +1847,16 @@ small.capital {
   font-weight: 700;
 }
 
+.with-aside details {
+  border-top: 1px solid var(--line);
+}
+
+.with-aside summary {
+  padding: 16px 0;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 .unsized {
   margin-top: 32px;
 }
@@ -2367,10 +2430,15 @@ body:has(.decision) {
   font-size: 14px;
 }
 
+.sizes input::-webkit-inner-spin-button {
+  display: none;
+}
+
 .sizes input {
-  width: 72px;
+  appearance: textfield;
+  width: 52px;
   height: 46px;
-  padding: 0 6px;
+  padding: 0 2px;
   border-radius: 12px;
   font-size: 18px;
   text-align: center;
@@ -2399,7 +2467,11 @@ body:has(.decision) {
 }
 
 .result .grow {
-  flex: 1 1 170px;
+  flex: 1 1 120px;
+}
+
+.search + .list {
+  margin-top: 14px;
 }
 
 .sections .download .pill {
@@ -2892,7 +2964,13 @@ fieldset legend {
     border: 0;
   }
 
+  .settings nav h2 {
+    margin: 14px 0 4px;
+    padding-left: 18px;
+  }
+
   .settings nav a {
+    min-height: 58px;
     gap: 14px;
     padding: 8px 14px;
     border: 0;

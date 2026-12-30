@@ -12,10 +12,11 @@ import {
   stationStateSchema,
   usualSizes,
 } from '@radarepp/schema';
-import { type ReactNode, useRef, useState } from 'react';
+import { Fragment, type ReactNode, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
-import { AccountSection, useAccount, Who } from './Account.js';
+import { AccountSection, useAccount } from './Account.js';
 import { explainError, send, useData } from './api.js';
+import { Banner } from './Banner.js';
 import { CourseList } from './CourseSettings.js';
 import { QrCode } from './Badge.js';
 import { field, Form } from './Form.js';
@@ -28,15 +29,21 @@ import { Icon, Sign } from './signs.js';
 import { addressAt } from './base.js';
 
 const topics = [
-  { key: 'puestos', name: 'Puestos', icon: 'person' },
+  { key: 'puestos', name: 'Puestos', icon: 'vest' },
   { key: 'equipo', name: 'Equipo de protección', icon: 'helmet' },
   { key: 'induccion', name: 'Inducción y cursos', icon: 'document' },
-  { key: 'perfil', name: 'Perfil de los usuarios', icon: 'person' },
-  { key: 'porteria', name: 'Celulares de portería', icon: 'barrier' },
-  { key: 'estacion', name: 'Estación RADAR', icon: 'person' },
+  { key: 'perfil', name: 'Perfil de los usuarios', icon: 'badge' },
+  { key: 'porteria', name: 'Celulares de portería', icon: 'phone' },
+  { key: 'estacion', name: 'Estación RADAR', icon: 'barrier' },
   { key: 'administradores', name: 'Administradores', icon: 'person' },
   { key: 'cuenta', name: 'Tu cuenta', icon: 'lock' },
 ] as const;
+/** What it is about, over the first topic of each group. */
+const groups: Partial<Record<Topic, string>> = {
+  puestos: 'Tu gente',
+  porteria: 'La entrada',
+  administradores: 'La cuenta',
+};
 type Topic = (typeof topics)[number]['key'];
 
 /** A phone shows the list, and then one topic. A computer shows both, side by side. */
@@ -108,32 +115,35 @@ export function Settings() {
 
   return (
     <Shell wide>
+      <Banner title="Ajustes" drawing="controls">
+        {me.company.name}
+      </Banner>
       <div className={`settings ${section ? 'inside' : ''}`}>
         <div className="topics">
-          <h1>Ajustes</h1>
+          <nav aria-label="Ajustes">
+            {topics.map(({ key, name, icon }) => (
+              <Fragment key={key}>
+                {groups[key] && <h2>{groups[key]}</h2>}
+                <Link
+                  className="line"
+                  to={`/ajustes/${key}`}
+                  aria-current={key === shown ? 'page' : undefined}
+                >
+                  <Icon name={icon} />
+                  <span className="grow">
+                    <b>{name}</b>
+                    <small>{summaries[key]}</small>
+                  </span>
+                  <Next />
+                </Link>
+              </Fragment>
+            ))}
+          </nav>
           <div className="phone-only">
-            <Who />
             <button className="pill gray" onClick={onSignOut}>
               Cerrar sesión
             </button>
           </div>
-          <nav aria-label="Ajustes">
-            {topics.map(({ key, name, icon }) => (
-              <Link
-                key={key}
-                className="line"
-                to={`/ajustes/${key}`}
-                aria-current={key === shown ? 'page' : undefined}
-              >
-                <Icon name={icon} />
-                <span className="grow">
-                  <b>{name}</b>
-                  <small>{summaries[key]}</small>
-                </span>
-                <Next />
-              </Link>
-            ))}
-          </nav>
         </div>
         <div className="topic">
           <div className="phone-only">

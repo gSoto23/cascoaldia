@@ -23,7 +23,7 @@ export function CourseList({ courses, extra }: Courses) {
   const plant = courses.find((one) => one.audience === 'plant');
   const contractor = courses.find((one) => one.audience === 'contractor');
   return (
-    <section className="stack">
+    <section>
       <h2>Inducción</h2>
       <p className="muted">La hace todo el mundo en su celular. Sin ella nadie pasa.</p>
       <ul className="list">
@@ -46,7 +46,7 @@ export function CourseList({ courses, extra }: Courses) {
           </Link>
         </li>
       </ul>
-      <div className="row spread">
+      <div className="row spread second">
         <h2>Otros cursos</h2>
         <Link className="pill main" to="/ajustes/cursos/nuevo">
           Agregar
