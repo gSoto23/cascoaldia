@@ -1,4 +1,4 @@
-import { peopleSchema } from '@radarepp/schema';
+import { badgeOwnerSchema, rosterSchema } from '@radarepp/schema';
 import { expect, type Page, test } from '@playwright/test';
 import { rmSync } from 'node:fs';
 import {
@@ -87,13 +87,15 @@ test('encontrar a quién entregarle, y volver a donde se estaba', async ({ page 
   await expect(page.getByRole('main').getByText('Ana Inventada')).toBeVisible();
 
   // Contractors bring their own.
-  await page.route('**/api/people', async (route) => {
+  await page.route('**/api/people?*', async (route) => {
     const response = await route.fetch();
-    const { today, people: all } = peopleSchema.parse(await response.json());
-    await route.fulfill({
-      response,
-      json: { today, people: all.map((one) => ({ ...one, kind: 'contractor' })) },
-    });
+    const roster = rosterSchema.parse(await response.json());
+    await route.fulfill({ response, json: { ...roster, people: [], found: 0 } });
+  });
+  await page.route('**/api/people/badge', async (route) => {
+    const response = await route.fetch();
+    const { owner } = badgeOwnerSchema.parse(await response.json());
+    await route.fulfill({ response, json: { owner: { ...owner, kind: 'contractor' } } });
   });
   await page.goto(company.at('/entregar'));
   await expect(page.getByText('Nadie tiene equipo pendiente.')).toBeVisible();

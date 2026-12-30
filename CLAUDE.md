@@ -42,4 +42,5 @@ Reglas de trabajo para Claude en este repositorio. El plan completo está en `do
 | `npm run check`                 | Formato, reglas de código y tipos                              |
 | `npm test`                      | Pruebas contra una base temporal; antes, `npm run db`          |
 | `npm run e2e`                   | Recorridos en el navegador; antes, `npm run up`                |
+| `npm run load`                  | Muchas personas escaneando a la vez, en contenedores aparte    |
 | `npm run migration -w apps/api` | Genera la migración a partir de los `schema.ts` de cada módulo |

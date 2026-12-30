@@ -1,5 +1,5 @@
 import { type Conflict, conflictSchema, LINK_HEADER } from '@radarepp/schema';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { z } from 'zod';
 import { profileToken } from './profile-token.js';
 import { base } from './base.js';
@@ -100,22 +100,38 @@ type Loaded<T> =
   | { data?: never; error: string; status?: number | undefined }
   | undefined;
 
+/** What someone is writing, once they stop: the server is not asked for every letter. */
+export function useSettled(text: string): string {
+  const [settled, setSettled] = useState(text);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setSettled(text);
+    }, 250);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [text]);
+  return settled;
+}
+
 /** Reads when the screen opens, and again with `reload`. `schema` must be a constant. */
 export function useData<T extends z.ZodType>(schema: T, path: string) {
   const [state, setState] = useState<Loaded<z.output<T>>>();
-  const reload = useCallback(
-    () =>
-      read(schema, path).then(
-        (data) => {
-          setState({ data });
-        },
-        (error: unknown) => {
-          const status = error instanceof ApiError ? error.status : undefined;
-          setState({ error: explainError(error), status });
-        },
-      ),
-    [schema, path],
-  );
+  const asked = useRef(0);
+  const reload = useCallback(() => {
+    // An answer that arrives late, after asking for something else, does not count.
+    const turn = ++asked.current;
+    return read(schema, path).then(
+      (data) => {
+        if (turn === asked.current) setState({ data });
+      },
+      (error: unknown) => {
+        if (turn !== asked.current) return;
+        const status = error instanceof ApiError ? error.status : undefined;
+        setState({ error: explainError(error), status });
+      },
+    );
+  }, [schema, path]);
   useEffect(() => void reload(), [reload]);
   return { data: state?.data, error: state?.error, status: state?.status, reload };
 }

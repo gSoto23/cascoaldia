@@ -143,6 +143,12 @@ export const LIST_HOURS = 24;
 export const entriesSchema = z.object({
   today: daySchema,
   day: daySchema,
+  /** Of the whole day. */
+  passed: z.int(),
+  stopped: z.int(),
+  /** People, not tries: someone who solved it and passed no longer counts. */
+  stillStopped: z.int(),
+  page: z.int(),
   entries: z.array(
     z.object({
       id: z.uuid(),

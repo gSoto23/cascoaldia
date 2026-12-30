@@ -1,21 +1,25 @@
 import {
+  type BadgeOwner,
+  badgeOwnerSchema,
   type Catalog,
   catalogSchema,
-  peopleSchema,
+  expiration,
+  isMissing,
   type Person,
   type PersonDetail,
   personDetailSchema,
+  rosterSchema,
   sizeKindOf,
 } from '@radarepp/schema';
 import { useCallback, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useWarehouse } from './Account.js';
-import { explainError, send, useData } from './api.js';
+import { explainError, send, useData, useSettled } from './api.js';
 import { whenExpires } from './dates.js';
-import { expiration, ExpirationText, isMissing, withNames } from './expiration.js';
-import { plain, Search } from './filters.js';
+import { ExpirationText, withNames } from './expiration.js';
+import { rosterPath, Search } from './filters.js';
 import { Camera, useReader } from './gate/Scanner.js';
-import { idNumberText } from './IdNumber.js';
+import { Pager } from './Pager.js';
 import { Photo } from './Photo.js';
 import { Back, Shell, Waiting } from './Shell.js';
 import { Icon, Screen, Sign } from './signs.js';
@@ -33,20 +37,34 @@ export function ChoosePerson() {
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [scanning, setScanning] = useState(false);
-  const [scanned, setScanned] = useState<Person | 'unknown'>();
-  const { data, error, reload } = useData(peopleSchema, '/people');
+  const [page, setPage] = useState(1);
+  const [scanned, setScanned] = useState<BadgeOwner['owner'] | 'unknown'>();
+  const [message, setMessage] = useState('');
+  const { data, error, reload } = useData(
+    rosterSchema,
+    rosterPath({ view: 'deliver', search: useSettled(search.trim()), page }),
+  );
   const { data: catalog } = useData(catalogSchema, '/catalog');
 
-  function find(code: string) {
-    if (!data) return;
-    setSearch('');
-    const person = data.people.find((one) => one.badgeCode === code);
-    if (person?.kind === 'plant') void navigate(`/entregar/${person.id}`);
-    else setScanned(person ?? 'unknown');
+  async function find(code: string) {
+    write('');
+    setMessage('');
+    try {
+      const answer = await send('/people/badge', { code });
+      const { owner } = badgeOwnerSchema.parse(await answer.json());
+      if (owner?.kind === 'plant') await navigate(`/entregar/${owner.id}`);
+      else setScanned(owner ?? 'unknown');
+    } catch (problem) {
+      setMessage(explainError(problem));
+    }
   }
   useReader((code) => {
-    if (BADGE.test(code)) find(code);
+    if (BADGE.test(code)) void find(code);
   });
+  function write(text: string) {
+    setSearch(text);
+    setPage(1);
+  }
 
   if (!data || !catalog) {
     return (
@@ -57,15 +75,7 @@ export function ChoosePerson() {
     );
   }
 
-  const { today } = data;
-  // Contractors bring their own.
-  const people = data.people.filter(
-    (person) =>
-      person.kind === 'plant' &&
-      plain(`${person.name} ${person.position.name} ${idNumberText(person.idNumber)}`).includes(
-        plain(search.trim()),
-      ),
-  );
+  const { today, people, found } = data;
   const missing = (person: Person) =>
     withNames(person, catalog).filter((item) => isMissing(item, today));
   const soon = (person: Person) =>
@@ -103,7 +113,7 @@ export function ChoosePerson() {
   return (
     <Shell>
       <h1>¿A quién le entregás?</h1>
-      {scanning && <Camera onCode={find} />}
+      {scanning && <Camera onCode={(code) => void find(code)} />}
       <button
         className={`pill ${scanning ? 'gray' : 'main'}`}
         onClick={() => {
@@ -134,10 +144,13 @@ export function ChoosePerson() {
           </p>
         )}
       </div>
-      <Search value={search} onChange={setSearch} />
-      {people.length === 0 && search && <p>No hay nadie con ese dato.</p>}
+      <p className="error" role="alert">
+        {message}
+      </p>
+      <Search value={search} onChange={write} />
+      {found === 0 && search && <p>No hay nadie con ese dato.</p>}
       {pending.length > 0 && lines(pending)}
-      {pending.length === 0 && !search && (
+      {pending.length === 0 && !search && data.page === 1 && (
         <p className="part row">
           <Sign tone="go" show="check" size={44} />
           Nadie tiene equipo pendiente.
@@ -155,6 +168,7 @@ export function ChoosePerson() {
           {lines(others)}
         </>
       )}
+      <Pager page={data.page} found={found} onChange={setPage} />
     </Shell>
   );
 }

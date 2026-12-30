@@ -15,6 +15,7 @@ import {
   type ReportKind,
   reportKindSchema,
   type ReportPeople,
+  searchSchema,
 } from '@radarepp/schema';
 import { CurrentManager } from '../access/access.guard.js';
 import type { Manager } from '../access/access.service.js';
@@ -29,8 +30,11 @@ export class ReportsController {
   constructor(@Inject(ReportsService) private readonly reports: ReportsService) {}
 
   @Get('people')
-  people(@CurrentManager() { companyId }: Manager): Promise<ReportPeople> {
-    return this.reports.everyone(companyId);
+  people(
+    @CurrentManager() { companyId }: Manager,
+    @Query('search', new Validate(searchSchema)) search: string,
+  ): Promise<ReportPeople> {
+    return this.reports.findPeople(companyId, search);
   }
 
   @Get('people/:id/:format')

@@ -10,24 +10,21 @@ import {
   sizeNames,
   writtenIdNumber,
   writtenPhone,
+  expiration,
+  isMissing,
+  needsInduction,
+  overall,
+  stoppingCourses,
 } from '@radarepp/schema';
 import { type ChangeEvent, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { explainError, send, useData } from './api.js';
 import { QrCode } from './Badge.js';
 import { Confirm } from './Confirm.js';
-import { needsInduction, stoppedBy } from './standing.js';
-import { stoppingCourses } from './courses.js';
+import { stoppedBy } from './standing.js';
 import { whenExpires, written } from './dates.js';
 import { Download } from './Download.js';
-import {
-  expiration,
-  ExpirationSign,
-  ExpirationText,
-  isMissing,
-  overall,
-  withNames,
-} from './expiration.js';
+import { ExpirationSign, ExpirationText, withNames } from './expiration.js';
 import { field, Form } from './Form.js';
 import { LearnHere, PersonCourses } from './PersonCourses.js';
 import { Photo, shrinkPhoto } from './Photo.js';

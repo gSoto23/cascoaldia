@@ -1,0 +1,45 @@
+# Stage in miniature, with its memory and processors: `npm run load`. Nothing is kept.
+name: radarepp-load
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: radarepp_owner, POSTGRES_PASSWORD: load, POSTGRES_DB: radarepp }
+    ports: ['127.0.0.1:18432:5432']
+    mem_limit: 1g
+    cpus: ${CPUS:-2}
+    tmpfs: [/var/run/postgresql]
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'radarepp_owner', '-d', 'radarepp']
+      interval: 1s
+      retries: 60
+
+  mail:
+    image: axllent/mailpit:v1.35.1
+    healthcheck:
+      test: ['CMD', '/mailpit', 'readyz']
+      interval: 1s
+      retries: 60
+
+  api:
+    build:
+      context: ../..
+      dockerfile: infra/Dockerfile
+      target: api
+    image: radarepp-api
+    ports: ['127.0.0.1:18300:3000']
+    mem_limit: 1536m
+    cpus: ${CPUS:-2}
+    environment:
+      APP_URL: http://127.0.0.1:18300
+      APP_DATABASE_URL: postgres://radarepp_app:load@db:5432/radarepp
+      AUTH_DATABASE_URL: postgres://radarepp_auth:load@db:5432/radarepp
+      ADMIN_DATABASE_URL: postgres://radarepp_admin:load@db:5432/radarepp
+      AUTH_SECRET: only-for-the-load-test-on-this-computer
+      FILES_BUCKET: none
+      SMTP_URL: smtp://mail:1025
+      MAIL_FROM: RadarEPP <avisos@radarepp.test>
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:3000/api/health']
+      interval: 1s
+      retries: 60

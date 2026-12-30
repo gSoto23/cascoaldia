@@ -2,6 +2,7 @@ import {
   catalogSchema,
   type DeliveryInput,
   type ImportRow,
+  badgesSchema,
   peopleSchema,
   personDetailSchema,
 } from '@radarepp/schema';
@@ -145,7 +146,7 @@ describe('importing a spreadsheet', () => {
       updated: 0,
       newPositions: ['Empaque', 'Bodega'],
     });
-    const { people } = peopleSchema.parse(await (await browser.send('/api/people')).json());
+    const { people } = badgesSchema.parse(await (await browser.send('/api/people/badges')).json());
     expect(people).toHaveLength(400);
     expect(new Set(people.map((person) => person.badgeCode)).size).toBe(400);
   });

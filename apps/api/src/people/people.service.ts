@@ -5,18 +5,22 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import type {
-  CheckInput,
-  Conflict,
-  Emergency,
-  ImportResult,
-  ImportRow,
-  People,
-  Person,
-  PersonDetail,
-  PersonInput,
-  ReportPeople,
-  Sizes,
+import {
+  type BadgeOwner,
+  type Badges,
+  type CheckInput,
+  type Conflict,
+  type Emergency,
+  idNumberText,
+  type ImportResult,
+  type ImportRow,
+  type People,
+  type Person,
+  type PersonDetail,
+  type PersonInput,
+  plain,
+  type ReportPeople,
+  type Sizes,
 } from '@radarepp/schema';
 import { and, eq, inArray, or, type SQL, sql } from 'drizzle-orm';
 import { randomBytes, randomUUID } from 'node:crypto';
@@ -61,9 +65,32 @@ export class PeopleService {
     }));
   }
 
-  async listFor({ companyId, role }: Manager): Promise<People> {
-    const { today, people } = await this.list(companyId);
-    return { today, people: role === 'safety' ? people : people.map(withoutPrivate) };
+  /** Everyone's, without what a badge does not show. */
+  badges(companyId: string): Promise<Badges> {
+    return this.database.withCompany(companyId, async (tx) => {
+      const found = await tx.select().from(people).where(eq(people.active, true)).orderBy(byName);
+      const names = new Map((await this.equipment.positions(tx)).map((p) => [p.id, p.name]));
+      return {
+        people: found.map(({ id, name, kind, photoId, badgeCode, positionId }) => ({
+          id,
+          name,
+          kind,
+          photoId,
+          badgeCode,
+          position: names.get(positionId) ?? '',
+        })),
+      };
+    });
+  }
+
+  async byBadge(companyId: string, code: string): Promise<BadgeOwner> {
+    const [person] = await this.database.withCompany(companyId, (tx) =>
+      tx
+        .select({ id: people.id, name: people.name, kind: people.kind })
+        .from(people)
+        .where(and(eq(people.badgeCode, code), eq(people.active, true))),
+    );
+    return { owner: person ?? null };
   }
 
   detail({ companyId, role }: Manager, id: string): Promise<PersonDetail> {
@@ -197,13 +224,17 @@ export class PeopleService {
     return person?.id;
   }
 
-  /** Everyone with a history, also those who left. */
-  everyone(companyId: string): Promise<ReportPeople> {
+  /** The first ones by that name or cédula, also of those who left. */
+  withHistory(companyId: string, search: string, limit: number): Promise<ReportPeople> {
+    const wanted = plain(search);
     return this.database.withCompany(companyId, async (tx) => {
-      const found = await tx.select().from(people).orderBy(byName);
+      const found = (await tx.select().from(people).orderBy(byName)).filter(
+        (one) => wanted && plain(`${one.name} ${idNumberText(one.idNumber)}`).includes(wanted),
+      );
       const names = new Map((await this.equipment.positions(tx)).map((p) => [p.id, p.name]));
       return {
-        people: found.map(({ id, name, positionId, idNumber, active }) => ({
+        found: found.length,
+        people: found.slice(0, limit).map(({ id, name, positionId, idNumber, active }) => ({
           id,
           name,
           position: names.get(positionId) ?? '',
@@ -420,7 +451,7 @@ export class PeopleService {
 }
 
 /** The warehouse hands over equipment: who to call in an emergency is not for them. */
-const withoutPrivate = (person: Person): Person => ({ ...person, emergency: null });
+export const withoutPrivate = (person: Person): Person => ({ ...person, emergency: null });
 
 const emergencyColumns = (emergency: Emergency | null) => ({
   emergencyName: emergency?.name ?? null,

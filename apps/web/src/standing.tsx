@@ -1,12 +1,12 @@
-import { decide } from '@radarepp/rules';
 import {
+  expiration,
   type Permits,
   type Person,
   requirementName,
   type RequirementState,
 } from '@radarepp/schema';
 import type { ReactNode } from 'react';
-import { expiration, ExpirationSign, ExpirationText } from './expiration.js';
+import { ExpirationSign, ExpirationText } from './expiration.js';
 
 /** What stops a contractor, in few words. One good permit is enough for someone with two. */
 export function stoppedBy(person: Person, permits: Permits['permits']): string | undefined {
@@ -17,22 +17,6 @@ export function stoppedBy(person: Person, permits: Permits['permits']): string |
   if (problems.some((problem) => problem in requirementName)) return 'Su empresa no está al día';
   return problems.includes('not_on_payroll') ? 'No está en la planilla' : 'Fuera de las fechas';
 }
-
-export const needsInduction = (person: Person, today: string) =>
-  ['missing', 'expired'].includes(expiration(person.inductionExpiresOn, today));
-
-/** The same rule of the gate. */
-export const isReady = (person: Person, permits: Permits['permits'], today: string) =>
-  decide(
-    {
-      inductionExpiresOn: person.inductionExpiresOn,
-      courses: person.courses.filter((course) => course.required),
-      equipment: person.equipment.map(({ id, expiresOn }) => ({ name: id, expiresOn })),
-      permits:
-        person.kind === 'plant' ? null : permits.filter((permit) => permit.personId === person.id),
-    },
-    today,
-  ).passes;
 
 /** The worst thing about the papers of a company. */
 export function standing(requirements: RequirementState[], today: string) {

@@ -2,15 +2,12 @@ import {
   contractorsSchema,
   type ReportKind,
   reportKindSchema,
-  type ReportPeople,
   reportPeopleSchema,
 } from '@radarepp/schema';
 import { useState } from 'react';
-import { useData } from './api.js';
-import { idNumberText } from './IdNumber.js';
+import { useData, useSettled } from './api.js';
 import { today as now } from './dates.js';
 import { Download } from './Download.js';
-import { plain } from './filters.js';
 import { Back, Shell, Waiting } from './Shell.js';
 import { Icon } from './signs.js';
 
@@ -22,18 +19,17 @@ const kinds: Record<ReportKind, string> = {
 
 /** The history of someone, of a contractor, or of everyone between two days. */
 export function Reports() {
-  const { data, error, reload } = useData(reportPeopleSchema, '/reports/people');
-  const { data: companies } = useData(contractorsSchema, '/contractors');
+  const { data: companies, error, reload } = useData(contractorsSchema, '/contractors');
   return (
     <Shell wide>
       <header className="row">
         <Back to="/ingresos" />
         <h1>Reportes</h1>
       </header>
-      {data && companies ? (
+      {companies ? (
         <div className="topics-list">
           <Between />
-          <OnePerson people={data.people} />
+          <OnePerson />
           <section className="split">
             <div>
               <h2>Un contratista</h2>
@@ -59,15 +55,14 @@ export function Reports() {
   );
 }
 
-/** Enough to find someone. With more, it is faster to write another letter. */
-const FIRST = 8;
-
-function OnePerson({ people }: ReportPeople) {
+function OnePerson() {
   const [search, setSearch] = useState('');
-  const wanted = plain(search.trim());
-  const found = wanted
-    ? people.filter((one) => plain(`${one.name} ${idNumberText(one.idNumber)}`).includes(wanted))
-    : [];
+  const wanted = useSettled(search.trim());
+  const { data, error } = useData(
+    reportPeopleSchema,
+    `/reports/people?${new URLSearchParams({ search: wanted })}`,
+  );
+  const { people = [], found = 0 } = data ?? {};
   return (
     <section className="split">
       <div>
@@ -89,7 +84,7 @@ function OnePerson({ people }: ReportPeople) {
           />
         </label>
         <ul className="list">
-          {found.slice(0, FIRST).map(({ id, name, position, active }) => (
+          {people.map(({ id, name, position, active }) => (
             <li key={id} className="line result">
               <span className="grow">
                 <b>{name}</b>
@@ -98,12 +93,11 @@ function OnePerson({ people }: ReportPeople) {
               <Download path={`people/${id}`} label={`Historial de ${name}`} />
             </li>
           ))}
-          {found.length > FIRST && (
-            <li className="line">
-              Hay {found.length}. Escribí más letras para encontrar a la persona.
-            </li>
+          {found > people.length && (
+            <li className="line">Hay {found}. Escribí más letras para encontrar a la persona.</li>
           )}
-          {wanted && found.length === 0 && <li className="line">No hay nadie con ese dato.</li>}
+          {wanted && data && found === 0 && <li className="line">No hay nadie con ese dato.</li>}
+          {error && <li className="line bad">{error}</li>}
         </ul>
       </div>
     </section>

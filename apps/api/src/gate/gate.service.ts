@@ -1,13 +1,15 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
   type Entries,
+  type EntriesQuery,
   type EntryInput,
   type GateList,
   LIST_HOURS,
+  PAGE,
   passedWithAlert,
   type Range,
 } from '@radarepp/schema';
-import { and, desc, eq, inArray, type SQL, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, not, type SQL, sql } from 'drizzle-orm';
 import { createHash } from 'node:crypto';
 import { ContractorsService } from '../contractors/contractors.service.js';
 import { Database, type Transaction } from '../db/database.js';
@@ -126,12 +128,32 @@ export class GateService {
     }
   }
 
-  entries(companyId: string, day = today()): Promise<Entries> {
-    return this.database.withCompany(companyId, async (tx) => ({
-      today: today(),
-      day,
-      entries: await this.read(tx, scannedIn({ from: day, to: day })),
-    }));
+  entries(
+    companyId: string,
+    { day = today(), result, page: asked }: EntriesQuery,
+  ): Promise<Entries> {
+    const ofDay = scannedIn({ from: day, to: day });
+    return this.database.withCompany(companyId, async (tx) => {
+      const passed = await tx.$count(gateEntries, and(ofDay, gateEntries.passed));
+      const stopped = await tx.$count(gateEntries, and(ofDay, not(gateEntries.passed)));
+      const last = await tx
+        .selectDistinctOn([gateEntries.personId], { passed: gateEntries.passed })
+        .from(gateEntries)
+        .where(and(ofDay, isNotNull(gateEntries.personId)))
+        .orderBy(gateEntries.personId, desc(gateEntries.scannedAt));
+      const found = { passed, stopped, all: passed + stopped }[result ?? 'all'];
+      const page = Math.min(asked, Math.max(1, Math.ceil(found / PAGE)));
+      const wanted = result && eq(gateEntries.passed, result === 'passed');
+      return {
+        today: today(),
+        day,
+        passed,
+        stopped,
+        stillStopped: last.filter((entry) => !entry.passed).length,
+        page,
+        entries: await this.read(tx, and(ofDay, wanted), PAGE, (page - 1) * PAGE),
+      };
+    });
   }
 
   /** What was scanned between two days, up to a number of entries. */
@@ -143,7 +165,12 @@ export class GateService {
     return this.read(tx, inArray(gateEntries.personId, personIds), limit);
   }
 
-  private async read(tx: Transaction, where?: SQL, limit = 100_000): Promise<Entries['entries']> {
+  private async read(
+    tx: Transaction,
+    where: SQL | undefined,
+    limit: number,
+    offset = 0,
+  ): Promise<Entries['entries']> {
     const found = await tx
       .select({
         id: gateEntries.id,
@@ -157,8 +184,10 @@ export class GateService {
       .from(gateEntries)
       .innerJoin(gatePhones, eq(gatePhones.id, gateEntries.phoneId))
       .where(where)
-      .orderBy(desc(gateEntries.scannedAt))
-      .limit(limit);
+      // With the id, two of the same moment never change places between pages.
+      .orderBy(desc(gateEntries.scannedAt), gateEntries.id)
+      .limit(limit)
+      .offset(offset);
     const names = await this.people.names(tx, [
       ...new Set(found.flatMap(({ personId }) => personId ?? [])),
     ]);

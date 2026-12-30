@@ -1,19 +1,22 @@
-import type { Catalog, Permits, Person } from '@radarepp/schema';
-import type { CSSProperties } from 'react';
-import { Link } from 'react-router';
-import { CourseSign, isPending, stoppingCourses, worstCourse } from './courses.js';
-import { daysUntil } from './dates.js';
 import {
-  ExpirationSign,
+  type Catalog,
+  type Permits,
+  type Person,
+  daysUntil,
   expiration,
   expiresSoon,
   isMissing,
+  needsInduction,
   overall,
-  withNames,
-} from './expiration.js';
+  stoppingCourses,
+} from '@radarepp/schema';
+import type { CSSProperties } from 'react';
+import { Link } from 'react-router';
+import { CourseSign, worstCourse } from './courses.js';
+import { ExpirationSign, withNames } from './expiration.js';
 import { Photo } from './Photo.js';
 import { Icon, Sign } from './signs.js';
-import { needsInduction, stoppedBy } from './standing.js';
+import { stoppedBy } from './standing.js';
 
 interface ListProps {
   people: Person[];
@@ -195,7 +198,7 @@ function OverallSign({ person, today, permits }: SignProps) {
 /** The columns of a computer already say what is missing. A phone needs the words. */
 function Summary({ person, today, permits, catalog }: SignProps & { catalog: Catalog }) {
   const items = withNames(person, catalog);
-  const pending = person.courses.filter((one) => !one.required && isPending(one, today));
+  const pending = person.courses.filter((one) => !one.required && isMissing(one, today));
   const all = [
     { id: '', name: 'Inducción', expiresOn: person.inductionExpiresOn },
     ...person.courses.filter((one) => !pending.includes(one)),

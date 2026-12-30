@@ -3,13 +3,14 @@ import {
   attemptDetailSchema,
   type ExtraCourse,
   type PersonDetail,
+  expiration,
 } from '@radarepp/schema';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { explainError, send, useData } from './api.js';
 import { CourseSign, CourseText } from './courses.js';
 import { written } from './dates.js';
-import { expiration, ExpirationSign, ExpirationText } from './expiration.js';
+import { ExpirationSign, ExpirationText } from './expiration.js';
 import { field, Form } from './Form.js';
 import { lend } from './profile-token.js';
 import { createLink } from './ShareLink.js';

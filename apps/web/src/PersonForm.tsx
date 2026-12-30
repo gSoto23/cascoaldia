@@ -1,4 +1,10 @@
-import { catalogSchema, createdSchema, peopleSchema, sizeKindsOf } from '@radarepp/schema';
+import {
+  catalogSchema,
+  createdSchema,
+  type Person,
+  personDetailSchema,
+  sizeKindsOf,
+} from '@radarepp/schema';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { explainError, send, useData } from './api.js';
@@ -12,10 +18,24 @@ import { SizeInputs, sizesOf } from './SizeInputs.js';
 /** Adds a person, or changes one when the address has an id. */
 export function PersonForm() {
   const { id } = useParams();
+  return id ? <ChangePerson id={id} /> : <Fields />;
+}
+
+function ChangePerson({ id }: { id: string }) {
+  const { data, error, reload } = useData(personDetailSchema, `/people/${id}`);
+  if (data) return <Fields person={data.person} />;
+  return (
+    <Shell>
+      <Back to={`/personal/${id}`} />
+      <Waiting error={error} onRetry={reload} />
+    </Shell>
+  );
+}
+
+function Fields({ person }: { person?: Person }) {
+  const id = person?.id;
   const navigate = useNavigate();
   const { data: catalog, error, reload } = useData(catalogSchema, '/catalog');
-  const { data: list } = useData(peopleSchema, '/people');
-  const person = list?.people.find((one) => one.id === id);
   const contractor = person?.kind === 'contractor';
   const [positionId, setPosition] = useState<string>();
   const back = id ? `/personal/${id}` : '/personal';
@@ -25,7 +45,7 @@ export function PersonForm() {
   const items = catalog?.equipment.filter(({ id }) => position?.equipmentIds.includes(id)) ?? [];
   const kinds = contractor ? [] : sizeKindsOf(items);
 
-  if (!catalog || !list) {
+  if (!catalog) {
     return (
       <Shell>
         <Back to={back} />

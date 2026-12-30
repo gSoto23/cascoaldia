@@ -1,47 +1,13 @@
-import type { Catalog, Equipment, Person } from '@radarepp/schema';
-import { daysUntil, written } from './dates.js';
+import {
+  type Catalog,
+  daysUntil,
+  type Equipment,
+  expiration,
+  type Person,
+  SOON,
+} from '@radarepp/schema';
+import { written } from './dates.js';
 import { Sign } from './signs.js';
-
-/** From here on, something is about to expire. */
-const SOON = 30;
-
-type Expiration = 'missing' | 'expired' | 'soon' | 'good';
-
-export function expiration(expiresOn: string | null, today: string): Expiration {
-  if (!expiresOn) return 'missing';
-  const days = daysUntil(expiresOn, today);
-  if (days < 0) return 'expired';
-  return days <= SOON ? 'soon' : 'good';
-}
-
-export const isMissing = (item: Person['equipment'][number], today: string) =>
-  ['missing', 'expired'].includes(expiration(item.expiresOn, today));
-
-/** The worst thing about the person's equipment. `unknown` when the position asks for none. */
-export function overall(person: Person, today: string): 'unknown' | 'missing' | 'soon' | 'good' {
-  if (person.equipment.length === 0) return 'unknown';
-  if (person.equipment.some((item) => isMissing(item, today))) return 'missing';
-  const soon = person.equipment.some((item) => expiration(item.expiresOn, today) === 'soon');
-  return soon ? 'soon' : 'good';
-}
-
-/** Something of the person is about to expire, and nothing of the equipment is missing. */
-export const expiresSoon = (person: Person, today: string) => {
-  const state = overall(person, today);
-  return (
-    state === 'soon' ||
-    (state !== 'missing' &&
-      [person.inductionExpiresOn, ...person.courses.map((course) => course.expiresOn)].some(
-        (day) => expiration(day, today) === 'soon',
-      ))
-  );
-};
-
-/** The first day something of the person expires. What has no date goes last. */
-export const nextExpiration = (person: Person, today: string) =>
-  [person.inductionExpiresOn, ...[...person.courses, ...person.equipment].map((i) => i.expiresOn)]
-    .filter((day) => day !== null && day >= today)
-    .reduce<string>((first, day) => (day && day < first ? day : first), '9999');
 
 interface SignProps extends TextProps {
   size: number;
