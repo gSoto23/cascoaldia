@@ -33,6 +33,18 @@ export async function newAdministrator(company: string) {
   return {
     email,
     password,
+    /** Last month of that company, as the server makes it on the first day of this one. */
+    async charge(name: string, dueOn = 'current_date + 15') {
+      await owner.query(
+        `insert into billing.charges
+           (company_id, month, every, plant, contractors, currency, lines, total, due_on)
+         select id, to_char(current_date - interval '1 month', 'YYYY-MM'), 'month', 34, 6, 'CRC',
+           '[{"concept":"users","quantity":40,"amount":2500000},
+             {"concept":"guard","quantity":1,"amount":1000000}]', 3500000, ${dueOn}
+         from companies where name = $1`,
+        [name],
+      );
+    },
     async remove() {
       await owner.query(
         `delete from auth.user where email = $1 or id in (

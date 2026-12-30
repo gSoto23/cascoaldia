@@ -1,14 +1,7 @@
+import { operator } from '@radarepp/schema';
 import { base } from './base.js';
 import { Mark } from './Logo.js';
 import { Icon } from './signs.js';
-
-/** Who runs RadarEPP. It is public: the terms and the privacy policy say it. */
-export const operator = {
-  name: 'GSOTO DE COSTA RICA SA',
-  legalId: '3-101-790456',
-  whatsapp: '+506 7046-5000',
-  email: 'gerardo@radarepp.com',
-};
 
 const whatsappLink = `https://wa.me/${operator.whatsapp.replace(/\D/g, '')}`;
 

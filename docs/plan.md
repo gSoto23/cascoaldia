@@ -15,7 +15,7 @@
 | Inducción | Con un enlace en el celular del usuario o en el del administrador |
 | Entrada del administrador | Contraseña, con segundo paso opcional, o cuenta de Google o Microsoft |
 | Avisos | Correo y notificaciones en el celular |
-| Cobro | Factura manual; cada empresa se activa desde un panel |
+| Cobro | Por mes o por año, según los usuarios activos y el tipo de revisión. El precio se negocia con cada cuenta y la factura es manual |
 | Código | Repositorio [gSoto23/radarepp](https://github.com/gSoto23/radarepp) en GitHub |
 | Mantenimiento | Una persona, con Claude |
 | Personas | El administrador maneja empleados de planta y contratistas, cada uno con sus requisitos |
@@ -507,9 +507,9 @@ Sin dependencias nuevas.
 | PDF | `pdfkit` 0.21.0, con las firmas adentro. Si una firma no se puede leer, el reporte lo dice y lo demás sale | Un archivo dañado no debe esconder el resto del historial |
 | Excel | Escrito a mano con `fflate` 0.8.4, sin dependencias. Las fechas son fechas y lo que alguien escribió nunca corre como fórmula | Las opciones que lo hacen completas traen de ocho a decenas de paquetes para unas hojas sencillas |
 | Administrador | Crea y apaga cuentas, invita y quita administradores. Necesita siempre el segundo paso, y el primero se nombra desde el servidor | Es la única cuenta que alcanza a todos los clientes |
-| Datos de los clientes | El panel usa el rol `radarepp_admin`, que no puede leer personas, entregas ni ingresos, ni las contraseñas | Un error en el panel no expone los datos de una planta |
+| Datos de los clientes | El panel usa el rol `radarepp_admin`, que no puede leer personas, entregas ni ingresos, ni las contraseñas. De los usuarios solo recibe cuántos son | Un error en el panel no expone los datos de una planta |
 | Cuenta apagada | Sus administradores no entran y no se borra nada. La portería sigue | Un problema de cobro no debe dejar una planta sin control de ingreso |
-| Plan | Es un texto que escribe el administrador, sin efecto | Los planes y sus precios no están definidos |
+| Plan | Lo reemplazan los cobros | El precio se negocia por cuenta |
 | Aprobar módulos por empresa | La cámara llega con la fase 7 y el módulo médico con la fase 8 | Todavía no existe nada que aprobar |
 
 ### Perfil del usuario

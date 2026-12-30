@@ -11,6 +11,8 @@ const reserved = [
   'assets',
   'ayuda',
   'clave',
+  'cobros',
+  'configuracion',
   'contratistas',
   'correo',
   'cuentas',
@@ -47,8 +49,6 @@ export const slugSchema = z
 export const companyInputSchema = z.object({
   name: z.string().trim().min(2).max(120),
   slug: slugSchema,
-  /** As it was agreed with the client. Nothing in the system depends on it. */
-  plan: z.string().trim().max(60),
   active: z.boolean(),
 });
 export type CompanyInput = z.infer<typeof companyInputSchema>;

@@ -331,6 +331,7 @@ export class PeopleService {
       await this.induction.removeLink(tx, id);
       return {
         active: false,
+        leftOn: today(),
         emergencyName: null,
         emergencyPhone: null,
         photoId: null,

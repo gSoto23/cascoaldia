@@ -1,7 +1,25 @@
 import { type Company, companiesSchema, createdSchema } from '@radarepp/schema';
 import { type ReactNode, useState } from 'react';
-import { BrowserRouter, Link, Navigate, Route, Routes, useNavigate, useParams } from 'react-router';
+import {
+  BrowserRouter,
+  Link,
+  Navigate,
+  NavLink,
+  Route,
+  Routes,
+  useNavigate,
+  useParams,
+} from 'react-router';
 import { explainError, send, useData } from './api.js';
+import {
+  AccountBilling,
+  AgreementPage,
+  ChargePage,
+  Charges,
+  PlatformSettings,
+  PlatformSummary,
+  useBilling,
+} from './Billing.js';
 import { ManagersEditor } from './Managers.js';
 import { Confirm } from './Confirm.js';
 import { written } from './dates.js';
@@ -9,23 +27,33 @@ import { field, Form } from './Form.js';
 import { Footer } from './Footer.js';
 import { Logo } from './Logo.js';
 import { Back, Waiting } from './Shell.js';
-import { Sign } from './signs.js';
+import { Icon, Sign } from './signs.js';
 
 const path = '/administration/companies';
 
-/** For who runs the platform: the accounts and who enters. What is inside is seen at their address. */
+const places = [
+  { to: '/cuentas', icon: 'home', name: 'Cuentas' },
+  { to: '/cobros', icon: 'document', name: 'Cobros' },
+  { to: '/configuracion', icon: 'settings', name: 'Configuración' },
+] as const;
+
+/** For who runs the platform. What is inside of an account is seen at its address. */
 export function Administrator({ onSignOut }: { onSignOut: () => void }) {
   const frame = (children: ReactNode) => (
-    <div className="whole">
-      <main className="page solo">
-        <header className="row spread">
-          <Logo />
-          <button className="link" onClick={onSignOut}>
-            Cerrar sesión
-          </button>
-        </header>
-        {children}
-      </main>
+    <div className="shell">
+      <nav className="menu" aria-label="Principal">
+        <span className="brand">
+          <Link to="/cuentas">
+            <Logo />
+          </Link>
+        </span>
+        {places.map(({ to, icon, name }) => (
+          <NavLink key={to} to={to}>
+            <Icon name={icon} /> {name}
+          </NavLink>
+        ))}
+      </nav>
+      <main className="page">{children}</main>
       <Footer />
     </div>
   );
@@ -35,6 +63,10 @@ export function Administrator({ onSignOut }: { onSignOut: () => void }) {
         <Route path="/cuentas" element={frame(<Companies />)} />
         <Route path="/cuentas/nueva" element={frame(<NewCompany />)} />
         <Route path="/cuentas/:id" element={frame(<CompanyPage />)} />
+        <Route path="/cuentas/:id/precio" element={frame(<AgreementPage />)} />
+        <Route path="/cobros" element={frame(<Charges />)} />
+        <Route path="/cobros/:id" element={frame(<ChargePage />)} />
+        <Route path="/configuracion" element={frame(<PlatformSettings onSignOut={onSignOut} />)} />
         <Route path="*" element={<Navigate to="/cuentas" replace />} />
       </Routes>
     </BrowserRouter>
@@ -43,6 +75,16 @@ export function Administrator({ onSignOut }: { onSignOut: () => void }) {
 
 function Companies() {
   const { data, error, reload } = useData(companiesSchema, path);
+  const { data: billing } = useBilling();
+  const about = (id: string) => {
+    const account = billing?.accounts.find((one) => one.id === id);
+    if (!account) return '';
+    const count = account.users.plant + account.users.contractors;
+    return `${count} ${count === 1 ? 'usuario activo' : 'usuarios activos'}${account.agreement ? '' : ', sin precio'}`;
+  };
+  const late = new Set(
+    billing?.charges.filter(({ status }) => status === 'overdue').map((one) => one.companyId),
+  );
   return (
     <>
       <div className="row spread">
@@ -51,23 +93,16 @@ function Companies() {
           Agregar
         </Link>
       </div>
+      {billing && <PlatformSummary billing={billing} />}
       {data ? (
         <ul className="list">
-          {data.companies.map(({ id, name, plan, active, managers }) => (
+          {data.companies.map(({ id, name, active }) => (
             <li key={id}>
               <Link className="line" to={`/cuentas/${id}`}>
                 <span className="grow">
                   <b>{name}</b>
-                  <small>
-                    {[
-                      plan,
-                      managers.length === 1
-                        ? '1 administrador'
-                        : `${managers.length} administradores`,
-                    ]
-                      .filter(Boolean)
-                      .join(', ')}
-                  </small>
+                  <small>{about(id)}</small>
+                  {late.has(id) && <small className="bad">Tiene un cobro vencido</small>}
                 </span>
                 <State active={active} />
               </Link>
@@ -117,7 +152,6 @@ function NewCompany() {
 const companyFields = (data: FormData) => ({
   name: field(data, 'name'),
   slug: field(data, 'slug').toLowerCase(),
-  plan: field(data, 'plan'),
 });
 
 /** «Planta Ejemplo» becomes `planta-ejemplo`. */
@@ -175,10 +209,6 @@ function CompanyFields({ company }: { company?: Company }) {
             : `Van a entrar por ${location.host}/${slug || 'nombre-de-la-cuenta'}`}
         </small>
       </label>
-      <label>
-        Plan, como lo acordaste con el cliente
-        <input name="plan" defaultValue={company?.plan} maxLength={60} autoComplete="off" />
-      </label>
     </>
   );
 }
@@ -186,6 +216,8 @@ function CompanyFields({ company }: { company?: Company }) {
 function CompanyPage() {
   const { id } = useParams();
   const { data, error, reload } = useData(companiesSchema, path);
+  const { data: billing } = useBilling();
+  const account = billing?.accounts.find((one) => one.id === id);
   const [message, setMessage] = useState('');
   const [asking, setAsking] = useState(false);
   const company = data?.companies.find((one) => one.id === id);
@@ -197,13 +229,10 @@ function CompanyPage() {
       </>
     );
   }
-  const { name, slug, plan, active, createdOn } = company;
+  const { name, slug, active, createdOn } = company;
 
-  async function save(
-    change: Partial<Pick<Company, 'name' | 'slug' | 'plan' | 'active'>>,
-    done: string,
-  ) {
-    await send(`${path}/${company?.id ?? ''}`, { name, slug, plan, active, ...change }, 'PUT');
+  async function save(change: Partial<Pick<Company, 'name' | 'slug' | 'active'>>, done: string) {
+    await send(`${path}/${company?.id ?? ''}`, { name, slug, active, ...change }, 'PUT');
     await reload();
     setMessage(done);
   }
@@ -262,6 +291,12 @@ function CompanyPage() {
         />
       )}
       <p role="status">{message}</p>
+      {billing && account && (
+        <AccountBilling
+          account={account}
+          charges={billing.charges.filter(({ companyId }) => companyId === account.id)}
+        />
+      )}
       <ManagersEditor
         managers={company.managers}
         add={`${path}/${company.id}/managers`}

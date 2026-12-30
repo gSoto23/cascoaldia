@@ -13,7 +13,7 @@ export const companies = pgTable('companies', {
     .notNull()
     .unique()
     .default(sql`'cuenta-' || left(gen_random_uuid()::text, 8)`),
-  /** As it was agreed with the client. Nothing in the system depends on it. */
+  /** Replaced by the agreements of billing. It stays so the previous version still runs. */
   plan: text().notNull().default(''),
   /** Turned off, its managers cannot enter. Nothing is deleted, and the gate keeps working. */
   active: boolean().notNull().default(true),

@@ -44,10 +44,13 @@ export class AdministrationService implements OnApplicationShutdown {
     const found = await this.db.select().from(companies).orderBy(companies.name);
     const people = await this.managers();
     return {
-      companies: found.map(({ createdAt, ...company }) => ({
-        ...company,
+      companies: found.map(({ createdAt, id, name, slug, active }) => ({
+        id,
+        name,
+        slug,
+        active,
         createdOn: dayOf(createdAt),
-        managers: people.filter((person) => person.companyId === company.id).map(shown),
+        managers: people.filter((person) => person.companyId === id).map(shown),
       })),
     };
   }

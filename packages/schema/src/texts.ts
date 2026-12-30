@@ -38,3 +38,11 @@ const reasons: Record<EntryReason['code'], string> = {
 
 export const reasonText = ({ code, name }: EntryReason) =>
   name ? `${reasons[code]}: ${name.toLowerCase()}.` : reasons[code];
+
+/** Who runs RadarEPP. It is public: the terms and the privacy policy say it. */
+export const operator = {
+  name: 'GSOTO DE COSTA RICA SA',
+  legalId: '3-101-790456',
+  whatsapp: '+506 7046-5000',
+  email: 'gerardo@radarepp.com',
+};

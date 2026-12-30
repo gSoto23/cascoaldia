@@ -1,5 +1,6 @@
 export * from './access.js';
 export * from './administration.js';
+export * from './billing.js';
 export * from './contractors.js';
 export * from './equipment.js';
 export * from './gate.js';
