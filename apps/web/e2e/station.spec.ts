@@ -168,6 +168,8 @@ test('the station looks for the equipment, and the plant decides what happens wi
       same = answer;
       faces.length = 0;
       await station.reload();
+      // Before that, nobody listens to the reader, and half a code is another code.
+      await expect(heading(station, 'Escaneá tu carné')).toBeVisible();
       await read(station, ana.badge);
       await expect(heading(station, 'No pasa')).toBeVisible({ timeout: 35_000 });
       await expect(station.getByText(reason)).toBeVisible();
