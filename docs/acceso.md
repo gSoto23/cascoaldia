@@ -69,3 +69,14 @@ Se crea sin contraseña. Esa persona la elige con «¿Olvidaste tu contraseña?�
 2. Dirección de retorno de tipo web, una sola para todas las cuentas: `http://localhost:8080/api/auth/callback/microsoft`.
 3. En configuración del token, agregar al token de identidad las notificaciones opcionales `email` y `verified_primary_email`. Sin la segunda, nadie entra: cualquier organización puede escribir un correo ajeno en una cuenta suya, y ese dato es el que confirma que es propio.
 4. Poner `MICROSOFT_CLIENT_ID` y `MICROSOFT_CLIENT_SECRET` en `.env` y correr `npm run up`.
+
+## Cobros
+
+Solo los ve el súper administrador, en Cobros y en Configuración.
+
+- **Precio.** Configuración guarda los sugeridos. Cada cuenta empieza con esos y se negocian ahí: un precio por mes según el rango de usuarios activos, más la revisión con portero y celular, más cada estación RADAR. En colones o en dólares, cada mes o cada año.
+- **Usuarios activos.** Cuentan los de planta y los contratistas con permiso que pudieron entrar algún día del mes, una vez cada uno. Quien se va cuenta el mes en que se fue. Con más usuarios que el último rango se cobra ese mismo precio.
+- **Cobro.** Sale solo el primer día del mes siguiente, con los precios de ese momento. El de un año sale cuando termina su primer mes, por los 12 meses y con los usuarios de ese mes. Cambiar un precio no cambia los cobros que ya salieron. Una cuenta sin precio o apagada no genera cobros.
+- **Factura y pagos.** La factura se hace en otro sistema y acá se anota su número. Los pagos se anotan a mano y pueden ser parciales. No se guardan tarjetas ni cuentas de banco.
+- **Avisos.** Antes de vencer y al día siguiente de vencer sale un correo para la cuenta y otro para el súper administrador. Si un correo falla queda en los registros y no se repite.
+- **Sin pagar.** Nada se apaga solo.

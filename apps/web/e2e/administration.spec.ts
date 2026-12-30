@@ -27,7 +27,6 @@ test('el administrador activa una cuenta, invita a su administrador y la apaga',
   await page.getByRole('link', { name: 'Agregar' }).click();
   await page.getByLabel('Nombre de la cuenta').fill(name);
   await expect(page.getByLabel('Dirección de la cuenta')).toHaveValue(slug);
-  await page.getByLabel(/^Plan/).fill('Piloto');
   await page.getByRole('button', { name: 'Activar la cuenta' }).click();
   await expect(page.getByRole('heading', { name })).toBeVisible();
   await page.getByRole('button', { name: 'Invitar' }).click();
@@ -38,6 +37,36 @@ test('el administrador activa una cuenta, invita a su administrador y la apaga',
   await expect(page.getByText(`Le mandamos la invitación a ${email}.`)).toBeVisible();
   await expect(page.getByText('Todavía no aceptó la invitación')).toBeVisible();
   await expectNoOverflow(page);
+
+  await page.getByRole('link', { name: 'Poner precio' }).click();
+  await expect(page.getByRole('heading', { name: `Precio de ${name}` })).toBeVisible();
+  for (const price of await page.getByLabel('Precio (₡)').all()) await price.fill('25000');
+  await page.getByLabel('Portero con celular').check();
+  await page.getByLabel(/^Revisión con portero/).fill('10000');
+  await expect(page.locator('.bill .total')).toHaveText(/35[^\d]000/);
+  await expectNoOverflow(page);
+  await page.getByRole('button', { name: 'Guardar el precio' }).click();
+  await expect(page.getByRole('link', { name: 'Cambiar el precio' })).toBeVisible();
+
+  await administrator.charge(name);
+  await page.getByRole('link', { name: 'Cobros', exact: true }).click();
+  await page.getByRole('link', { name: new RegExp(name) }).click();
+  await page.getByLabel('Número de factura').fill('F-0001');
+  await page.getByRole('button', { name: 'Guardar el número' }).click();
+  await expect(page.getByText('Factura guardada.')).toBeVisible();
+  await page.getByLabel(/^Monto/).fill('15000');
+  await page.getByRole('button', { name: 'Anotar el pago' }).click();
+  await expect(page.getByRole('button', { name: /^Quitar el pago/ })).toBeVisible();
+  await expect(page.getByLabel(/^Monto/)).toHaveValue('20000');
+  await expectNoOverflow(page);
+  await page.getByRole('button', { name: 'Anotar el pago' }).click();
+  await expect(page.locator('main').getByText('Pagado', { exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'Configuración' }).click();
+  await expect(page.getByRole('heading', { name: 'Precios sugeridos' })).toBeVisible();
+  await expect(page.getByText(administrator.email)).toBeVisible();
+  await expectNoOverflow(page);
+  await page.getByRole('link', { name: 'Cuentas', exact: true }).click();
+  await page.getByRole('link', { name: new RegExp(name) }).click();
 
   const [mail = ''] = await readMail(`http://127.0.0.1:${process.env.MAIL_PORT ?? ''}`, email);
   const outside = await browser.newContext(test.info().project.use);

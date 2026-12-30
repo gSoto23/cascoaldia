@@ -19,7 +19,7 @@ import { readToken } from '../link-token.js';
 import { MailService } from '../mail.service.js';
 import { accountOf, addressOf, isAdministrator, slugAt } from './accounts.js';
 import { type Auth, createAuth, passwordAddress } from './auth.js';
-import { companies, managers, user } from './schema.js';
+import { administrators, companies, managers, user } from './schema.js';
 
 /** Someone may not open the invitation the same day. */
 const INVITATION_DAYS = 7;
@@ -184,6 +184,15 @@ RadarEPP
       .innerJoin(user, eq(user.id, managers.userId))
       .where(and(eq(managers.companyId, companyId), eq(managers.role, 'safety')));
     return found.map(({ email }) => email);
+  }
+
+  /** Who runs the platform. */
+  administrators(): Promise<{ name: string; email: string }[]> {
+    return this.db
+      .select({ name: user.name, email: user.email })
+      .from(administrators)
+      .innerJoin(user, eq(user.id, administrators.userId))
+      .orderBy(user.name);
   }
 
   async onApplicationShutdown(): Promise<void> {

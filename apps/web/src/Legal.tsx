@@ -1,5 +1,6 @@
+import { operator } from '@radarepp/schema';
 import type { ReactNode } from 'react';
-import { EmailLink, Footer, operator, WhatsAppLink } from './Footer.js';
+import { EmailLink, Footer, WhatsAppLink } from './Footer.js';
 import { Logo } from './Logo.js';
 import { base } from './base.js';
 

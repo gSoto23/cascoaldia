@@ -10,6 +10,8 @@ import { readAccount } from './access/accounts.js';
 import { AdministrationController } from './administration/administration.controller.js';
 import { ManagersController } from './administration/managers.controller.js';
 import { AdministrationService } from './administration/administration.service.js';
+import { BillingController } from './billing/billing.controller.js';
+import { BillingService } from './billing/billing.service.js';
 import { ContractorAccessController } from './contractors/contractor-access.controller.js';
 import { ContractorsController } from './contractors/contractors.controller.js';
 import { ContractorsService } from './contractors/contractors.service.js';
@@ -70,6 +72,7 @@ class AppModule {
         OrdersController,
         ReportsController,
         AdministrationController,
+        BillingController,
         ManagersController,
       ],
       providers: [
@@ -96,6 +99,7 @@ class AppModule {
         OrdersService,
         ReportsService,
         AdministrationService,
+        BillingService,
         { provide: APP_GUARD, useClass: AccessGuard },
       ],
     };

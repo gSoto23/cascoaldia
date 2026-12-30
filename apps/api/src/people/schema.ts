@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { boolean, check, foreignKey, pgTable, text, unique, uuid } from 'drizzle-orm/pg-core';
+import { boolean, check, date, foreignKey, pgTable, text, unique, uuid } from 'drizzle-orm/pg-core';
 import { companyId } from '../access/schema.js';
 import { createdAt, id } from '../db/columns.js';
 import { positions } from '../equipment/positions.js';
@@ -29,6 +29,8 @@ export const people = pgTable(
     /** The last one they sent was not good, and they have not sent another. */
     photoRefused: boolean('photo_refused').notNull().default(false),
     active: boolean().notNull().default(true),
+    /** The last day of whoever is not active. The accounts pay for that month too. */
+    leftOn: date('left_on'),
     createdAt: createdAt(),
   },
   (t) => [

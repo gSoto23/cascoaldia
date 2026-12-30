@@ -480,11 +480,31 @@ test('the role of the platform reads nothing that a company keeps, and no passwo
     'select secret from auth.two_factor',
     'select * from auth.administrators',
     'delete from companies',
+    'delete from billing.charges',
+    'update billing.payments set amount = 1',
     `update auth.user set email = 'otro@example.test'`,
   ]) {
     await expect(admin.query(statement)).rejects.toMatchObject(denied);
   }
   await admin.end();
+});
+
+test('only the platform reaches what the accounts pay, and it only counts people', async () => {
+  const [auth, admin] = ['authUrl', 'adminUrl'].map(
+    (url) => new pg.Client({ connectionString: inject(url as 'authUrl') }),
+  ) as [pg.Client, pg.Client];
+  await Promise.all([auth.connect(), admin.connect()]);
+  const statements = [
+    ...['settings', 'agreements', 'charges', 'payments'].map((name) => `table billing.${name}`),
+    `select * from billing.active_users('2026-12-01')`,
+  ];
+  for (const statement of statements) {
+    await expect(auth.query(statement)).rejects.toMatchObject({ code: '42501' });
+    await expect(asCompanyA(() => app.query(statement))).rejects.toMatchObject({ code: '42501' });
+  }
+  const { fields } = await admin.query(statements.at(-1) ?? '');
+  expect(fields.map(({ name }) => name)).toEqual(['company_id', 'plant', 'contractors']);
+  await Promise.all([auth.end(), admin.end()]);
 });
 
 test('the company does not leak to the next query of the same connection', async () => {

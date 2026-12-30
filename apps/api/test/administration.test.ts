@@ -42,7 +42,8 @@ async function newAdministrator({ secondStep = true } = {}) {
 }
 
 const invitation = async (email: string) => {
-  const mails = await readMail(inject('mailUrl'), email);
+  // The charges of other tests are told to every administrator.
+  const mails = (await readMail(inject('mailUrl'), email)).filter((one) => one.includes('/clave#'));
   return { count: mails.length, token: /\/clave#(\S+)/.exec(mails[0] ?? '')?.[1] ?? '' };
 };
 
@@ -69,8 +70,8 @@ test('managers and strangers stay out of the platform, and it stays out of the p
   const person = randomUUID();
   for (const [path, body, method] of [
     ['companies', undefined, 'GET'],
-    ['companies', { name: 'Otra', slug: 'otra', plan: '', active: true }, 'POST'],
-    [`companies/${plant.id}`, { name: 'Otra', slug: 'otra', plan: '', active: true }, 'PUT'],
+    ['companies', { name: 'Otra', slug: 'otra', active: true }, 'POST'],
+    [`companies/${plant.id}`, { name: 'Otra', slug: 'otra', active: true }, 'PUT'],
     [
       `companies/${plant.id}/managers`,
       { name: 'Persona', email: 'a@b.test', role: 'safety' },
@@ -91,7 +92,7 @@ test('managers and strangers stay out of the platform, and it stays out of the p
 test('a new company gets its manager, who chooses a password with the invitation', async () => {
   const { browser, company } = await newAdministrator();
   const slug = randomUUID();
-  const input = { name: 'Planta Nueva', slug, plan: 'Piloto', active: true };
+  const input = { name: 'Planta Nueva', slug, active: true };
   const created = await browser.send(`${at}/companies`, input);
   const { id } = (await created.json()) as { id: string };
   const email = `${randomUUID()}@planta-ejemplo.test`;
@@ -141,11 +142,7 @@ test('a company turned off lets no manager in, and loses nothing', async () => {
   await plant.person('Ana Mora', 'M');
   const { browser } = await newAdministrator();
   const turn = (active: boolean) =>
-    browser.send(
-      `${at}/companies/${plant.id}`,
-      { name: 'Planta', slug: plant.id, plan: '', active },
-      'PUT',
-    );
+    browser.send(`${at}/companies/${plant.id}`, { name: 'Planta', slug: plant.id, active }, 'PUT');
   await turn(false);
   expect(await plant.browser.me()).toEqual({ status: 403, body: { code: 'COMPANY_REQUIRED' } });
   expect((await plant.browser.send('/api/people')).status).toBe(403);

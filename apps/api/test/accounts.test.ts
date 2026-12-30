@@ -273,7 +273,7 @@ describe('the address of each company', () => {
     await browser.signIn(email);
     await browser.enroll();
     const add = async (slug: string) => {
-      const input = { name: 'Otra Planta', slug, plan: '', active: true };
+      const input = { name: 'Otra Planta', slug, active: true };
       return (await browser.send('/api/administration/companies', input)).status;
     };
     expect(await add(plant.id)).toBe(409);

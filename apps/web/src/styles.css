@@ -2335,6 +2335,84 @@ body:has(.decision) {
   border-color: var(--ink);
 }
 
+/* What the accounts pay */
+.bill,
+.totals {
+  margin: 0;
+}
+
+.bill div {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+
+.bill dd,
+.totals dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.bill dd,
+.amount {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.bill .total {
+  border-top: 2px solid var(--ink);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.amount {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 20px;
+}
+
+.totals dt {
+  color: var(--gray);
+  font-weight: 700;
+}
+
+.totals dd {
+  font-size: 26px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.tiers {
+  display: grid;
+  gap: 10px;
+}
+
+fieldset legend {
+  padding: 0;
+}
+
+.tiers legend {
+  margin-bottom: 8px;
+}
+
+.tier {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  align-items: end;
+  gap: 10px;
+}
+
+.tier .link {
+  min-height: 54px;
+}
+
 /* The end of every page. */
 .shell,
 .whole {
