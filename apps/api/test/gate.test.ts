@@ -31,9 +31,13 @@ let app: NestExpressApplication;
 async function newPlant() {
   const companyId = randomUUID();
   const email = `${companyId}@planta-ejemplo.test`;
-  await owner.query('insert into companies (id, name) values ($1, $2)', [companyId, 'Planta']);
+  await owner.query('insert into companies (id, slug, name) values ($1, $2, $3)', [
+    companyId,
+    companyId,
+    'Planta',
+  ]);
   await createManager(drizzle(owner), { name: 'Karla Méndez', email, password, companyId });
-  const manager = new Browser(await app.getUrl(), password);
+  const manager = new Browser(await app.getUrl(), password, companyId);
   await manager.signIn(email);
 
   const create = async (path: string, body: unknown) => {
@@ -64,7 +68,7 @@ async function newPlant() {
   const pair = async (name = 'Portería principal') =>
     pairingSchema.parse(await (await manager.send('/api/gate-phones', { name })).json()).token;
   const withToken = async (token: string) => {
-    const phone = new Browser(await app.getUrl(), '');
+    const phone = new Browser(await app.getUrl(), '', companyId);
     phone.headers = { [LINK_HEADER]: token };
     return phone;
   };

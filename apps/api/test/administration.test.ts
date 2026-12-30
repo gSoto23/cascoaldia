@@ -69,10 +69,15 @@ test('managers and strangers stay out of the platform, and it stays out of the p
   const person = randomUUID();
   for (const [path, body, method] of [
     ['companies', undefined, 'GET'],
-    ['companies', { name: 'Otra', plan: '', active: true }, 'POST'],
-    [`companies/${plant.id}`, { name: 'Otra', plan: '', active: true }, 'PUT'],
-    [`companies/${plant.id}/managers`, { name: 'Persona', email: 'a@b.test' }, 'POST'],
+    ['companies', { name: 'Otra', slug: 'otra', plan: '', active: true }, 'POST'],
+    [`companies/${plant.id}`, { name: 'Otra', slug: 'otra', plan: '', active: true }, 'PUT'],
+    [
+      `companies/${plant.id}/managers`,
+      { name: 'Persona', email: 'a@b.test', role: 'safety' },
+      'POST',
+    ],
     [`managers/${person}/invitation`, {}, 'POST'],
+    [`managers/${person}`, { role: 'safety' }, 'PUT'],
     [`managers/${person}`, undefined, 'DELETE'],
   ] as const) {
     expect((await plant.browser.send(`${at}/${path}`, body, method)).status).toBe(403);
@@ -85,29 +90,31 @@ test('managers and strangers stay out of the platform, and it stays out of the p
 
 test('a new company gets its manager, who chooses a password with the invitation', async () => {
   const { browser, company } = await newAdministrator();
-  const input = { name: 'Planta Nueva', plan: 'Piloto', active: true };
+  const slug = randomUUID();
+  const input = { name: 'Planta Nueva', slug, plan: 'Piloto', active: true };
   const created = await browser.send(`${at}/companies`, input);
   const { id } = (await created.json()) as { id: string };
   const email = `${randomUUID()}@planta-ejemplo.test`;
   const added = await browser.send(`${at}/companies/${id}/managers`, {
     name: 'Marco Solano',
     email: email.toUpperCase(),
+    role: 'warehouse',
   });
   expect(added.status).toBe(204);
   expect(await company(id)).toMatchObject({
     ...input,
-    managers: [{ name: 'Marco Solano', email, entered: false }],
+    managers: [{ name: 'Marco Solano', email, role: 'warehouse', entered: false }],
   });
 
   const { token } = await invitation(email);
-  const manager = new Browser(await app.getUrl(), password);
+  const manager = new Browser(await app.getUrl(), password, slug);
   const choose = () => manager.send('/api/auth/reset-password', { newPassword: password, token });
   expect((await choose()).status).toBe(200);
   expect((await choose()).status).toBe(400);
   await manager.signIn(email);
   expect(await manager.me()).toMatchObject({
     status: 200,
-    body: { name: 'Marco Solano', company: { name: 'Planta Nueva' } },
+    body: { name: 'Marco Solano', company: { name: 'Planta Nueva' }, role: 'warehouse' },
   });
   expect(await company(id)).toMatchObject({ managers: [{ entered: true }] });
 });
@@ -119,6 +126,7 @@ test('an email enters one company only, and the invitation can be sent again', a
     const refused = await browser.send(`${at}/companies/${plant.id}/managers`, {
       name: 'Otra Persona',
       email: taken,
+      role: 'safety',
     });
     expect([refused.status, await refused.json()]).toEqual([409, { code: 'EMAIL_TAKEN' }]);
   }
@@ -133,7 +141,11 @@ test('a company turned off lets no manager in, and loses nothing', async () => {
   await plant.person('Ana Mora', 'M');
   const { browser } = await newAdministrator();
   const turn = (active: boolean) =>
-    browser.send(`${at}/companies/${plant.id}`, { name: 'Planta', plan: '', active }, 'PUT');
+    browser.send(
+      `${at}/companies/${plant.id}`,
+      { name: 'Planta', slug: plant.id, plan: '', active },
+      'PUT',
+    );
   await turn(false);
   expect(await plant.browser.me()).toEqual({ status: 403, body: { code: 'COMPANY_REQUIRED' } });
   expect((await plant.browser.send('/api/people')).status).toBe(403);

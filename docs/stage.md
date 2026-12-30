@@ -8,18 +8,19 @@ Vive en una cuenta de AWS aparte, creada el 29 de diciembre de 2026. Dirección:
 
 Todo en Virginia (`us-east-1`), en Lightsail:
 
-| Recurso                            | Detalle                                                              | Al mes          |
-| ---------------------------------- | -------------------------------------------------------------------- | --------------- |
-| Servidor `radarepp-stage`          | Ubuntu 24.04, 2 GB                                                   | $12             |
-| Dirección fija `radarepp-stage-ip` | Unida al servidor                                                    | $0              |
-| Base `radarepp-stage-db`           | PostgreSQL 16, 1 GB, sin acceso público                              | $15             |
-| Archivos `radarepp-stage-files`    | Privados, 100 GB, abiertos solo al servidor                          | $3              |
-| Copias del servidor                | 7 días, estimado                                                     | $2              |
-| Zona `stage.radarepp.com`          | En Route 53. La cuenta del dominio solo apunta hacia ella            | $0.50           |
-| Correo                             | Amazon SES, con un usuario que solo puede enviar desde esa dirección | centavos        |
-| Alerta de gasto                    | Avisa al acercarse a $60                                             | $0              |
-| Permiso `radarepp-stage-publish`   | Para que GitHub publique                                             | $0              |
-| **Total**                          |                                                                      | **unos $32.50** |
+| Recurso                            | Detalle                                                                   | Al mes          |
+| ---------------------------------- | ------------------------------------------------------------------------- | --------------- |
+| Servidor `radarepp-stage`          | Ubuntu 24.04, 2 GB                                                        | $12             |
+| Dirección fija `radarepp-stage-ip` | Unida al servidor                                                         | $0              |
+| Base `radarepp-stage-db`           | PostgreSQL 16, 1 GB, sin acceso público                                   | $15             |
+| Archivos `radarepp-stage-files`    | Privados, 100 GB, abiertos solo al servidor                               | $3              |
+| Copias del servidor                | 7 días, estimado                                                          | $2              |
+| Zona `stage.radarepp.com`          | En Route 53. La cuenta del dominio solo apunta hacia ella                 | $0.50           |
+| Correo                             | Amazon SES, con un usuario que solo puede enviar desde esa dirección      | centavos        |
+| Alerta de gasto                    | Avisa al acercarse a $60                                                  | $0              |
+| Certificado de las cuentas         | Un usuario de AWS que solo escribe el registro que renueva el certificado | $0              |
+| Permiso `radarepp-stage-publish`   | Para que GitHub publique                                                  | $0              |
+| **Total**                          |                                                                           | **unos $32.50** |
 
 En Lightsail un nombre no se repite, aunque sea otro tipo de recurso.
 
@@ -56,6 +57,15 @@ Nadie pasa contraseñas ni claves por chat.
    Puede pedir la entrada al servidor `radarepp-stage` y abrir o cerrar su puerto 22. Nada más.
 
 8. En GitHub, crear el ambiente `stage` y las variables `STAGE_DOMAIN`, `AWS_ROLE` e `INSTANCE`. No son secretas.
+
+## Las direcciones de las cuentas
+
+Cada cuenta entra por `cuenta.stage.radarepp.com`. Hace falta, una sola vez:
+
+1. En Route 53, un registro A `*.stage.radarepp.com` hacia la dirección fija del servidor. Una cuenta nueva no agrega nada.
+2. Un usuario de AWS que solo pueda escribir registros TXT `_acme-challenge` en esa zona. Su clave va en `DNS_KEY` y `DNS_SECRET`, en el `.env` del servidor. **Sin ellas, publicar se detiene** y sigue la versión anterior.
+
+Con eso Caddy saca un solo certificado para todas, `*.stage.radarepp.com`. Con uno por cuenta, el nombre de cada cliente quedaría en el registro público de certificados.
 
 ## Publicar
 

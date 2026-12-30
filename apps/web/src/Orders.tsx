@@ -10,6 +10,7 @@ import {
 } from '@radarepp/schema';
 import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { useWarehouse } from './Account.js';
 import { explainError, send, useData } from './api.js';
 import { Confirm } from './Confirm.js';
 import { written } from './dates.js';
@@ -24,6 +25,7 @@ const people = (count: number) => `${count} ${count === 1 ? 'persona' : 'persona
 
 /** What the plant has to buy, and what was already ordered. */
 export function Orders() {
+  const warehouse = useWarehouse();
   const [params, setParams] = useSearchParams();
   const asked = Number(params.get('dias') ?? 30);
   const days = ORDER_DAYS.find((one) => one === asked) ?? 30;
@@ -32,7 +34,7 @@ export function Orders() {
   return (
     <Shell wide>
       <header className="row">
-        <Back to="/personal" />
+        {!warehouse && <Back to="/personal" />}
         <h1>Pedidos</h1>
       </header>
       {data ? (

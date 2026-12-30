@@ -21,7 +21,7 @@ import {
   type PositionInput,
   positionInputSchema,
 } from '@radarepp/schema';
-import { CurrentManager } from '../access/access.guard.js';
+import { AlsoForWarehouse, CurrentManager } from '../access/access.guard.js';
 import type { Manager } from '../access/access.service.js';
 import { Validate } from '../validate.js';
 import { EquipmentService } from './equipment.service.js';
@@ -30,6 +30,7 @@ import { EquipmentService } from './equipment.service.js';
 export class EquipmentController {
   constructor(@Inject(EquipmentService) private readonly equipment: EquipmentService) {}
 
+  @AlsoForWarehouse()
   @Get('catalog')
   catalog(@CurrentManager() { companyId }: Manager): Promise<Catalog> {
     return this.equipment.catalog(companyId);
@@ -69,6 +70,7 @@ export class EquipmentController {
     return { id: await this.equipment.savePosition(companyId, input, id) };
   }
 
+  @AlsoForWarehouse()
   @Post('deliveries')
   @HttpCode(204)
   deliver(

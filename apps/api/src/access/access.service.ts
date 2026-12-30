@@ -5,7 +5,7 @@ import {
   type OnApplicationShutdown,
   UnauthorizedException,
 } from '@nestjs/common';
-import { type AccessDenied, type Me, type Providers } from '@radarepp/schema';
+import { type AccessDenied, type Me, type Providers, type Role } from '@radarepp/schema';
 import { fromNodeHeaders } from 'better-auth/node';
 import { and, eq } from 'drizzle-orm';
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
@@ -15,7 +15,9 @@ import type pg from 'pg';
 import { Database, type Transaction } from '../db/database.js';
 import { ENV, type Env } from '../env.js';
 import { openPool } from '../db/pool.js';
+import { readToken } from '../link-token.js';
 import { MailService } from '../mail.service.js';
+import { accountOf, addressOf, slugAt } from './accounts.js';
 import { type Auth, createAuth, passwordAddress } from './auth.js';
 import { administrators, companies, managers, user } from './schema.js';
 
@@ -23,9 +25,11 @@ import { administrators, companies, managers, user } from './schema.js';
 const INVITATION_DAYS = 7;
 
 export interface Manager {
+  id: string;
   name: string;
   email: string;
   companyId: string;
+  role: Role;
   secondStep: boolean;
 }
 
@@ -52,25 +56,28 @@ export class AccessService implements OnApplicationShutdown {
   }
 
   async identify(headers: IncomingHttpHeaders): Promise<Manager> {
-    const found = await this.session(headers);
-    const [manager] = await this.db
-      .select({ companyId: managers.companyId })
-      .from(managers)
-      .innerJoin(companies, and(eq(companies.id, managers.companyId), eq(companies.active, true)))
-      .where(eq(managers.userId, found.user.id));
-    if (!manager) {
-      if (!(await this.isAdministrator(found.user.id))) {
+    const { user, account, here } = await this.session(headers);
+    if (!account?.active) {
+      if (!(await this.isAdministrator(user.id))) {
         throw new ForbiddenException(denied('COMPANY_REQUIRED'));
       }
       throw new ForbiddenException(
-        denied(found.user.twoFactorEnabled ? 'ADMINISTRATOR' : 'SECOND_STEP_REQUIRED'),
+        denied(user.twoFactorEnabled ? 'ADMINISTRATOR' : 'SECOND_STEP_REQUIRED'),
       );
     }
+    if (account.slug !== here) {
+      throw new ForbiddenException({
+        code: 'OTHER_ADDRESS',
+        address: addressOf(this.env.APP_URL, account.slug),
+      } satisfies AccessDenied);
+    }
     return {
-      name: found.user.name,
-      email: found.user.email,
-      companyId: manager.companyId,
-      secondStep: Boolean(found.user.twoFactorEnabled),
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      companyId: account.companyId,
+      role: account.role,
+      secondStep: Boolean(user.twoFactorEnabled),
     };
   }
 
@@ -92,11 +99,21 @@ export class AccessService implements OnApplicationShutdown {
     if (found.user.twoFactorEnabled && !found.session.secondStep) {
       throw new UnauthorizedException(denied('SIGN_IN_REQUIRED'));
     }
-    return found;
+    const account = await accountOf(this.db, found.user.id);
+    const here = slugAt(this.env.APP_URL, headers.host);
+    // A session that was carried to the address of another company is worthless there.
+    if (here !== undefined && here !== account?.slug) {
+      throw new UnauthorizedException(denied('SIGN_IN_REQUIRED'));
+    }
+    return { user: found.user, account, here };
   }
 
   /** Mails a new manager the way to choose a password. It uses the same link as a forgotten one. */
-  async invite(person: { id: string; name: string; email: string }, company: string) {
+  async invite(
+    person: { id: string; name: string; email: string },
+    { name: company, slug }: { name: string; slug: string },
+  ) {
+    const address = addressOf(this.env.APP_URL, slug);
     const token = randomBytes(24).toString('base64url');
     const { internalAdapter } = await this.auth.$context;
     await internalAdapter.createVerificationValue({
@@ -109,11 +126,11 @@ export class AccessService implements OnApplicationShutdown {
       subject: `${company} ya está en RadarEPP`,
       text: `Hola, ${person.name}:
 
-Ya podés administrar ${company} en RadarEPP. Abrí este enlace para elegir tu contraseña. Sirve por ${INVITATION_DAYS} días y una sola vez:
+Ya podés entrar a ${company} en RadarEPP. Abrí este enlace para elegir tu contraseña. Sirve por ${INVITATION_DAYS} días y una sola vez:
 
-${passwordAddress(this.env.APP_URL, token)}
+${passwordAddress(address, token)}
 
-Después entrás con este correo en ${this.env.APP_URL}
+Después entrás con este correo en ${address}
 
 Si se te vence, abrí esa misma página y tocá «¿Olvidaste tu contraseña?».
 
@@ -122,10 +139,10 @@ RadarEPP
     });
   }
 
-  async describe({ name, email, companyId, secondStep }: Manager): Promise<Me> {
+  async describe({ name, email, companyId, role, secondStep }: Manager): Promise<Me> {
     const company = await this.database.withCompany(companyId, (tx) => this.company(tx));
     if (!company) throw new ForbiddenException(denied('COMPANY_REQUIRED'));
-    return { name, email, company, secondStep };
+    return { name, email, company, role, secondStep };
   }
 
   /** The company of the current transaction. */
@@ -134,13 +151,38 @@ RadarEPP
     return company;
   }
 
-  /** Where the notices of a company go. */
+  /** The company of the address. The entrance of the workers asks for it. */
+  async companyAt(headers: IncomingHttpHeaders): Promise<string | undefined> {
+    const slug = slugAt(this.env.APP_URL, headers.host);
+    if (slug === undefined) return undefined;
+    const [company] = await this.db
+      .select({ id: companies.id })
+      .from(companies)
+      .where(eq(companies.slug, slug));
+    return company?.id;
+  }
+
+  /** The secret of the link is checked later, by whoever it belongs to. */
+  async opensHere(link: string, headers: IncomingHttpHeaders): Promise<boolean> {
+    const read = readToken(link);
+    return read !== undefined && read.companyId === (await this.companyAt(headers));
+  }
+
+  async addressOf(companyId: string): Promise<string> {
+    const [company] = await this.db
+      .select({ slug: companies.slug })
+      .from(companies)
+      .where(eq(companies.id, companyId));
+    return company ? addressOf(this.env.APP_URL, company.slug) : this.env.APP_URL;
+  }
+
+  /** Where the notices of a company go: to who may do something about them. */
   async managerEmails(companyId: string): Promise<string[]> {
     const found = await this.db
       .select({ email: user.email })
       .from(managers)
       .innerJoin(user, eq(user.id, managers.userId))
-      .where(eq(managers.companyId, companyId));
+      .where(and(eq(managers.companyId, companyId), eq(managers.role, 'safety')));
     return found.map(({ email }) => email);
   }
 

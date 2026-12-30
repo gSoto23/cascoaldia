@@ -59,11 +59,11 @@ export class ProfileService {
   }
 
   /** The same answer for an unknown person, a wrong PIN or a blocked one. */
-  async signIn({ plant, idNumber, pin }: ProfileSignIn): Promise<{ token: string }> {
-    const token = await this.database.withCompany(plant, async (tx) => {
+  async signIn(companyId: string, { idNumber, pin }: ProfileSignIn): Promise<{ token: string }> {
+    const token = await this.database.withCompany(companyId, async (tx) => {
       const personId = await this.people.byIdNumber(tx, idNumber);
       if (!personId || !(await this.pins.check(tx, personId, pin))) return undefined;
-      return this.pins.connect(tx, plant, personId);
+      return this.pins.connect(tx, companyId, personId);
     });
     // Outside, so the failed try is saved.
     if (!token) throw new UnauthorizedException();

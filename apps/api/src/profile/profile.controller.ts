@@ -9,6 +9,7 @@ import {
   Put,
   Req,
   StreamableFile,
+  UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -27,6 +28,7 @@ import {
 } from '@radarepp/schema';
 import type { Request } from 'express';
 import { Public } from '../access/access.guard.js';
+import { AccessService } from '../access/access.service.js';
 import { readFile } from '../files/body.js';
 import { CurrentWorker, WorkerGuard } from '../induction/worker.guard.js';
 import type { WorkerHolder } from '../induction/worker.service.js';
@@ -64,12 +66,20 @@ export class WorkerAccessController {
 export class ProfileSignInController {
   private readonly limit = new SignInLimit();
 
-  constructor(@Inject(ProfileService) private readonly profiles: ProfileService) {}
+  constructor(
+    @Inject(ProfileService) private readonly profiles: ProfileService,
+    @Inject(AccessService) private readonly access: AccessService,
+  ) {}
 
   @Post()
   @HttpCode(200)
   signIn(@Req() request: Request, @Body(new Validate(profileSignInSchema)) input: ProfileSignIn) {
-    return this.limit.run(request, () => this.profiles.signIn(input));
+    return this.limit.run(request, async () => {
+      const companyId = await this.access.companyAt(request.headers);
+      // As unknown as a person who is not there.
+      if (!companyId) throw new UnauthorizedException();
+      return this.profiles.signIn(companyId, input);
+    });
   }
 }
 

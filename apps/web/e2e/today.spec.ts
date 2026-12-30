@@ -20,7 +20,7 @@ test('lo urgente sale primero, y el filtro que está puesto se ve', async ({ pag
   await company.person('Óscar Inventado', { induction: LATER });
   await company.person('Elsa Inventada', { induction: LATER, helmet: LATER });
 
-  await page.goto('/');
+  await page.goto(company.at('/'));
   await enterPassword(page, company.email, company.password);
   await expect(page.getByRole('heading', { name: '3 de 5 personas están al día' })).toBeVisible();
   const people = page.locator('.table .cover');
@@ -42,14 +42,14 @@ test('lo urgente sale primero, y el filtro que está puesto se ve', async ({ pag
   await expectNoOverflow(page);
 
   // Opened from its address, the row would start at the beginning.
-  await page.goto('/hoy?ver=soon');
+  await page.goto(company.at('/hoy?ver=soon'));
   await expect(people).toHaveText(['Berta Inventada', 'Ana Inventada']);
   await expect(page.getByRole('link', { name: 'Por vencer' })).toBeInViewport({ ratio: 1 });
   await expectNoOverflow(page);
 
   // On a phone a sign and a line say what the columns say on a computer.
   await company.person('Pablo Inventado', { induction: inDays(9), helmet: LATER });
-  await page.goto('/personal');
+  await page.goto(company.at('/personal'));
   await expect(people).toHaveText([
     'Ana Inventada',
     'Berta Inventada',
@@ -78,7 +78,7 @@ test('lo urgente sale primero, y el filtro que está puesto se ve', async ({ pag
   ).toBeVisible();
   await expect(page.getByRole('button', { name: 'Hacer la inducción' })).toBeInViewport();
   await expectNoOverflow(page);
-  await page.goto('/personal');
+  await page.goto(company.at('/personal'));
   await page.getByRole('link', { name: 'Berta Inventada' }).click();
   await expect(page.getByRole('heading', { name: /^Se le vence: casco en/ })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Hacer la inducción' })).toBeHidden();

@@ -62,7 +62,7 @@ export function drawExcel(report: Report): Buffer {
       titled: false,
       rows: [
         row([title], BOLD),
-        row(['Empresa', company]),
+        row(['Cuenta', company]),
         ...facts.map((fact) => row(fact)),
         row(['Hecho', made]),
       ],

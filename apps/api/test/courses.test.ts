@@ -60,7 +60,7 @@ async function start() {
     (await detail(id)).person.courses.map((one) => `${one.name}: ${one.expiresOn ?? 'missing'}`);
   const enter = async (id = ana) => {
     const link = await browser.send(`/api/people/${id}/induction-link`, {});
-    const worker = new Browser(await app.getUrl(), '');
+    const worker = new Browser(await app.getUrl(), '', browser.slug);
     worker.headers = { [LINK_HEADER]: linkSchema.parse(await link.json()).token };
     const pin = await worker.send('/api/worker-access/pin', { pin: '2580' });
     worker.headers = { [LINK_HEADER]: phoneTokenSchema.parse(await pin.json()).token };

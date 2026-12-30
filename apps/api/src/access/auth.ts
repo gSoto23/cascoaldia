@@ -1,10 +1,12 @@
 import { betterAuth } from 'better-auth';
+import { APIError, BASE_ERROR_CODES } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { twoFactor } from 'better-auth/plugins/two-factor';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { Logger } from '@nestjs/common';
 import type { Env } from '../env.js';
 import type { Mail, MailService } from '../mail.service.js';
+import { accountOf, addressOf, slugAt } from './accounts.js';
 import * as schema from './schema.js';
 
 const HOUR = 60 * 60;
@@ -17,12 +19,18 @@ const secondStepPaths = new Set([
 ]);
 
 export function createAuth(env: Env, db: NodePgDatabase, mail: MailService) {
+  const { host, protocol } = new URL(env.APP_URL);
   return betterAuth({
     appName: 'RadarEPP',
-    baseURL: env.APP_URL,
+    // Each company enters at its own address, and an outside account comes back to it.
+    baseURL: {
+      allowedHosts: [host, `*.${host}`],
+      protocol: protocol === 'https:' ? 'https' : 'http',
+      fallback: env.APP_URL,
+    },
     secret: env.AUTH_SECRET,
     database: drizzleAdapter(db, { provider: 'pg', schema }),
-    advanced: { database: { generateId: 'uuid' } },
+    advanced: { database: { generateId: 'uuid' }, trustedProxyHeaders: false },
 
     // Accounts are created for people, never by them.
     emailAndPassword: {
@@ -33,8 +41,14 @@ export function createAuth(env: Env, db: NodePgDatabase, mail: MailService) {
       revokeSessionsOnPasswordReset: true,
       // eslint-disable-next-line @typescript-eslint/require-await -- the type asks for a promise
       sendResetPassword: async ({ user, token }) => {
+        // The link goes to the address of that person, wherever it was asked for.
+        const send = async () => {
+          const account = await accountOf(db, user.id);
+          const address = account ? addressOf(env.APP_URL, account.slug) : env.APP_URL;
+          await mail.send(resetMail(address, user, token));
+        };
         // Nobody waits for it: a slower answer would tell that the account exists.
-        mail.send(resetMail(env.APP_URL, user, token)).catch((error: unknown) => {
+        send().catch((error: unknown) => {
           new Logger('Mail').error(error);
         });
       },
@@ -77,10 +91,14 @@ export function createAuth(env: Env, db: NodePgDatabase, mail: MailService) {
     databaseHooks: {
       session: {
         create: {
-          // eslint-disable-next-line @typescript-eslint/require-await -- the type asks for a promise
-          before: async (session, context) => ({
-            data: { ...session, secondStep: secondStepPaths.has(context?.path ?? '') },
-          }),
+          before: async (session, context) => {
+            const here = slugAt(env.APP_URL, context?.headers?.get('host') ?? '');
+            if (here !== undefined && here !== (await accountOf(db, session.userId))?.slug) {
+              // The same answer as a wrong password: it does not tell that the person exists.
+              throw APIError.from('UNAUTHORIZED', BASE_ERROR_CODES.INVALID_EMAIL_OR_PASSWORD);
+            }
+            return { data: { ...session, secondStep: secondStepPaths.has(context?.path ?? '') } };
+          },
         },
       },
     },

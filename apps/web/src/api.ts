@@ -13,6 +13,7 @@ const conflicts: Record<Conflict['code'], string> = {
   TOO_MANY_ATTEMPTS: 'Ya hiciste el examen 10 veces hoy. Probá mañana o pedí ayuda.',
   TOO_MANY_ROWS: 'Son más de 5000 líneas. Elegí menos días.',
   EMAIL_TAKEN: 'Ese correo ya tiene acceso.',
+  ADDRESS_TAKEN: 'Esa dirección ya es de otra cuenta.',
   MAIL_NOT_SENT: 'La persona quedó agregada, pero el correo no salió. Mandale otra invitación.',
   DOCUMENT_REJECTED: 'No se pudo usar ese archivo. Tiene que ser un PDF o una foto.',
 };

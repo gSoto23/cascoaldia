@@ -25,9 +25,13 @@ let app: NestExpressApplication;
 async function newCompany() {
   const id = randomUUID();
   const email = `${id}@planta-ejemplo.test`;
-  await owner.query('insert into companies (id, name) values ($1, $2)', [id, 'Planta Inventada']);
+  await owner.query('insert into companies (id, slug, name) values ($1, $2, $3)', [
+    id,
+    id,
+    'Planta Inventada',
+  ]);
   await createManager(drizzle(owner), { name: 'Karla Méndez', email, password, companyId: id });
-  const browser = new Browser(await app.getUrl(), password);
+  const browser = new Browser(await app.getUrl(), password, id);
   await browser.signIn(email);
   return { id, browser };
 }

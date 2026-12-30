@@ -143,7 +143,7 @@ export class ReportsService {
               {
                 title: 'Autorizaciones',
                 columns: [
-                  { title: 'Empresa', width: 0.24 },
+                  { title: 'Contratista', width: 0.24 },
                   { title: 'Trabajo', width: 0.16 },
                   { title: 'Desde', width: 0.12 },
                   { title: 'Hasta', width: 0.12 },
@@ -202,7 +202,7 @@ export class ReportsService {
       title: 'Historial de contratista',
       about: contractor.name,
       facts: [
-        ['Empresa contratista', contractor.name],
+        ['Contratista', contractor.name],
         ...(contractor.legalId
           ? ([['Cédula jurídica', contractor.legalId]] as [string, string][])
           : []),
@@ -426,7 +426,7 @@ const entrySection = (title: string, entries: Entry[], named: boolean): Section 
     [
       ...entry.reasons.map(reasonText),
       ...(entry.passed && entry.oldList
-        ? ['Lista de más de un día: lo decidió el encargado.']
+        ? ['Lista de más de un día: lo decidió el administrador.']
         : []),
     ].join(' '),
     entry.phone,

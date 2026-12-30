@@ -16,6 +16,8 @@ import {
   companyInputSchema,
   type ManagerInput,
   managerInputSchema,
+  managerRoleSchema,
+  type Role,
 } from '@radarepp/schema';
 import { ForAdministrators } from '../access/access.guard.js';
 import { Validate } from '../validate.js';
@@ -59,6 +61,15 @@ export class AdministrationController {
   @HttpCode(204)
   invite(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
     return this.administration.invite(id);
+  }
+
+  @Put('managers/:id')
+  @HttpCode(204)
+  setRole(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new Validate(managerRoleSchema)) { role }: { role: Role },
+  ): Promise<void> {
+    return this.administration.setRole(id, role);
   }
 
   @Delete('managers/:id')

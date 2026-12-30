@@ -51,7 +51,7 @@ export function Gate() {
       setOnline(false);
       if (error instanceof Refused) {
         setOpen(false);
-        setMessage('El encargado desconectó este celular.');
+        setMessage('El administrador desconectó este celular.');
       }
     }
     setKept(await recallAll());
@@ -207,7 +207,7 @@ function Connect({ code, current, message, onCode, onCancel, onDone }: ConnectPr
       setBusy(false);
       setError(
         problem instanceof Refused
-          ? 'Ese código ya no sirve. Pedile otro al encargado.'
+          ? 'Ese código ya no sirve. Pedile otro al administrador.'
           : 'No hay conexión con el servidor. Intentá de nuevo.',
       );
     }
@@ -244,7 +244,7 @@ function Connect({ code, current, message, onCode, onCancel, onDone }: ConnectPr
     <main className="gate">
       <header>
         <h1>Conectá este celular</h1>
-        <p role="status">{message || 'Escaneá el código que te muestra el encargado.'}</p>
+        <p role="status">{message || 'Escaneá el código que te muestra el administrador.'}</p>
       </header>
       <Camera
         onCode={(text) => {

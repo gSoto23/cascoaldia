@@ -63,12 +63,12 @@ test('una persona no pasa, hace su inducción sola en su celular, recibe su equi
   const phone = await outside.newPage();
   const phoneProblems = watch(phone);
 
-  await page.goto('/');
+  await page.goto(company.at('/'));
   await enterPassword(page, company.email, company.password);
   await expect(page.getByRole('link', { name: 'Hoy' })).toBeVisible();
 
   await test.step('la encargada escribe la inducción', async () => {
-    await page.goto('/ajustes/induccion/planta');
+    await page.goto(company.at('/ajustes/induccion/planta'));
     await page.getByLabel('Título').fill('Usá tu casco');
     await page.getByRole('button', { name: 'Publicar' }).click();
     await expect(page.getByRole('alert')).toHaveText(
@@ -99,17 +99,17 @@ test('una persona no pasa, hace su inducción sola en su celular, recibe su equi
   });
 
   await test.step('la persona nueva no pasa', async () => {
-    await page.goto('/ajustes/equipo/nuevo');
+    await page.goto(company.at('/ajustes/equipo/nuevo'));
     await page.getByLabel('Nombre').fill('Casco');
     await page.getByLabel('¿Cada cuántos días se cambia?').fill('730');
     await page.getByRole('button', { name: 'Guardar' }).click();
     await expect(heading(page, 'Equipo de protección')).toBeVisible();
-    await page.goto('/ajustes/puestos/nuevo');
+    await page.goto(company.at('/ajustes/puestos/nuevo'));
     await page.getByLabel('Nombre del puesto').fill('Bodega');
     await page.getByRole('checkbox', { name: 'Casco' }).check();
     await page.getByRole('button', { name: 'Guardar' }).click();
     await expect(heading(page, 'Puestos')).toBeVisible();
-    await page.goto('/personal/nueva');
+    await page.goto(company.at('/personal/nueva'));
     await page.getByLabel('Nombre completo').fill('Ana Inventada');
     await page.getByLabel('Cédula').fill('1-9999-0001');
     await page.getByLabel('Puesto').selectOption({ label: 'Bodega' });
@@ -160,7 +160,7 @@ test('una persona no pasa, hace su inducción sola en su celular, recibe su equi
     await phone.getByRole('button', { name: 'Actualizar mis datos' }).click();
     await expectNoOverflow(phone);
     await phone.getByLabel('Agregar mi foto').setInputFiles('apps/web/public/icon-512.png');
-    await expect(phone.getByText('Falta que la persona encargada la apruebe')).toBeVisible();
+    await expect(phone.getByText('Falta que tu administrador la apruebe')).toBeVisible();
     await page.reload();
     await expect(page.getByText('Mandó esta foto')).toBeVisible();
     await expect(page.getByRole('link', { name: '0000-0001' })).toBeVisible();
@@ -210,7 +210,7 @@ test('una persona no pasa, hace su inducción sola en su celular, recibe su equi
     await expect(phone.getByText('Ya lo pediste.')).toBeVisible();
     await expect(phone.getByRole('button', { name: 'Pedir otro: Casco' })).toBeHidden();
 
-    await page.goto('/hoy');
+    await page.goto(company.at('/hoy'));
     await page.getByRole('link', { name: 'Piden reemplazo' }).click();
     await expect(heading(page, 'Piden reemplazo')).toBeVisible();
     await expect(page.getByText('Casco. Se dañó.')).toBeVisible();
@@ -265,7 +265,7 @@ test('una persona no pasa, hace su inducción sola en su celular, recibe su equi
 
   await test.step('un curso del puesto la detiene, y lo hace en su celular', async () => {
     const expediente = page.url();
-    await page.goto('/ajustes/induccion');
+    await page.goto(company.at('/ajustes/induccion'));
     await page.getByRole('link', { name: 'Agregar' }).click();
     await page.getByLabel('Nombre del curso').fill('Montacargas');
     await page.getByLabel('Obligatorio para entrar').check();
@@ -276,7 +276,7 @@ test('una persona no pasa, hace su inducción sola en su celular, recibe su equi
     await expectNoOverflow(page);
     await expect(page.getByText('Obligatorio para entrar. Lecciones: 1.')).toBeVisible();
 
-    await page.goto('/hoy');
+    await page.goto(company.at('/hoy'));
     await expect(heading(page, '0 de 1 personas están al día')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Cursos por hacer' })).toBeVisible();
     await expectNoOverflow(page);
@@ -301,7 +301,7 @@ test('una persona no pasa, hace su inducción sola en su celular, recibe su equi
 
   await test.step('otro curso, asignado solo a ella, queda pendiente sin detenerla', async () => {
     const expediente = page.url();
-    await page.goto('/ajustes/cursos/nuevo');
+    await page.goto(company.at('/ajustes/cursos/nuevo'));
     await page.getByLabel('Nombre del curso').fill('Primeros auxilios');
     await page.getByRole('button', { name: 'Seguir con las lecciones' }).click();
     await writeCourse(page);
@@ -313,7 +313,7 @@ test('una persona no pasa, hace su inducción sola en su celular, recibe su equi
     await expectNoOverflow(page);
     await phone.reload();
     await expect(phone.getByRole('button', { name: /Primeros auxilios/ })).toBeVisible();
-    await page.goto('/hoy');
+    await page.goto(company.at('/hoy'));
     await expect(heading(page, '1 de 1 personas están al día')).toBeVisible();
     // In words on a phone, and counted on a computer.
     const pending = page.getByText(/^(Por hacer: primeros auxilios|1 curso por hacer)$/);

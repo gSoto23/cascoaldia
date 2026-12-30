@@ -30,11 +30,11 @@ const cells = async (content: Buffer) =>
 test('una encargada saca el historial de una persona y el de un contratista', async ({ page }) => {
   const problems = watch(page);
   const ana = await company.person('Ana Mora', { induction: '2099-01-01' });
-  await page.goto('/');
+  await page.goto(company.at('/'));
   await enterPassword(page, company.email, company.password);
 
   await expect(page.getByRole('link', { name: 'Hoy' })).toBeVisible();
-  const { equipment } = (await (await page.request.get('/api/catalog')).json()) as {
+  const { equipment } = (await (await page.request.get(company.at('/api/catalog'))).json()) as {
     equipment: { id: string }[];
   };
   const signature = await sharp({
@@ -42,7 +42,7 @@ test('una encargada saca el historial de una persona y el de un contratista', as
   })
     .png()
     .toBuffer();
-  const delivery = await page.request.post('/api/deliveries', {
+  const delivery = await page.request.post(company.at('/api/deliveries'), {
     data: {
       id: randomUUID(),
       personId: ana.id,
@@ -53,9 +53,9 @@ test('una encargada saca el historial de una persona y el de un contratista', as
   expect(delivery.status()).toBe(204);
 
   await test.step('desde la página de la persona', async () => {
-    await page.getByRole('link', { name: 'Personal', exact: true }).click();
+    await page.getByRole('link', { name: 'Usuarios', exact: true }).click();
     // The table of Hoy has the same name, and may still be there.
-    await expect(heading(page, 'Personal')).toBeVisible();
+    await expect(heading(page, 'Usuarios')).toBeVisible();
     await page.getByRole('link', { name: /Ana Mora/ }).click();
     const pdf = await take(page, 'Historial de Ana Mora en PDF');
     expect(pdf.name).toBe('historial-ana-mora.pdf');
@@ -64,7 +64,7 @@ test('una encargada saca el historial de una persona y el de un contratista', as
   });
 
   await test.step('crear una empresa y sacar el suyo', async () => {
-    await page.goto('/contratistas/nueva');
+    await page.goto(company.at('/contratistas/nueva'));
     await page.getByLabel('Razón social').fill('Taller Inventado');
     await page.getByLabel('Contacto', { exact: true }).fill('Persona Inventada');
     await page.getByRole('button', { name: 'Guardar' }).click();
@@ -108,7 +108,7 @@ test('una encargada pide lo que hace falta, y no se lo piden dos veces', async (
   const problems = watch(page);
   await company.person('Ana Mora', {});
   await company.person('Luis Vega', {});
-  await page.goto('/');
+  await page.goto(company.at('/'));
   await enterPassword(page, company.email, company.password);
   await page.getByRole('link', { name: /Por pedir/ }).click();
   await expect(heading(page, 'Pedidos')).toBeVisible();

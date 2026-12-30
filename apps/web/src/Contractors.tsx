@@ -37,7 +37,8 @@ export function Contractors() {
         <Waiting error={error} onRetry={reload} />
       ) : data.contractors.length === 0 ? (
         <p className="part">
-          Agregá la empresa, elegí qué documentos le pedís y mandale su enlace para que los suba.
+          Agregá al contratista, elegí qué documentos le pedís y mandale su enlace para que los
+          suba.
         </p>
       ) : (
         <Table {...data} />

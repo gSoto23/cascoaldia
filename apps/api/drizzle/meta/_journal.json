@@ -141,6 +141,13 @@
       "when": 1798585253416,
       "tag": "0019_courses",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798595543884,
+      "tag": "0020_accounts",
+      "breakpoints": true
     }
   ]
 }

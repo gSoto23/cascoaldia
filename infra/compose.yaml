@@ -89,7 +89,7 @@ services:
     build:
       context: ..
       dockerfile: infra/Dockerfile
-      target: web
+      target: local-web
     ports: ['127.0.0.1:${WEB_PORT:?}:8080']
     depends_on:
       api: { condition: service_healthy }

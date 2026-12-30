@@ -70,7 +70,7 @@ export function ImportPeople() {
           </div>
         )}
         <Link className="pill" to="/personal">
-          Ver el personal
+          Ver los usuarios
         </Link>
       </Screen>
     );

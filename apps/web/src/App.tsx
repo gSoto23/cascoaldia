@@ -7,14 +7,14 @@ import { SetUpSecondStep } from './SetUpSecondStep.js';
 import { SignIn } from './SignIn.js';
 import { Screen } from './signs.js';
 
-type State = Me | AccessDenied['code'] | 'LOADING' | 'OFFLINE';
+type State = Me | AccessDenied | { code: 'LOADING' | 'OFFLINE' };
 
 export function App() {
-  const [state, setState] = useState<State>('LOADING');
+  const [state, setState] = useState<State>({ code: 'LOADING' });
 
   const refresh = useCallback(() => {
     loadMe().then(setState, () => {
-      setState('OFFLINE');
+      setState({ code: 'OFFLINE' });
     });
   }, []);
   useEffect(refresh, [refresh]);
@@ -24,7 +24,10 @@ export function App() {
     refresh();
   }
 
-  switch (state) {
+  if (!('code' in state)) {
+    return <Manager me={state} onChange={refresh} onSignOut={() => void signOut()} />;
+  }
+  switch (state.code) {
     case 'LOADING':
       return null;
     case 'SIGN_IN_REQUIRED':
@@ -32,9 +35,22 @@ export function App() {
     case 'COMPANY_REQUIRED':
       return (
         <Screen scene="warning">
-          <h1>Falta tu empresa</h1>
-          <p>Tu cuenta no tiene una empresa activa. Avisale a quien administra RadarEPP.</p>
+          <h1>Tu cuenta no está activa</h1>
+          <p>Avisale a quien administra RadarEPP.</p>
           <button className="pill" onClick={() => void signOut()}>
+            Cerrar sesión
+          </button>
+        </Screen>
+      );
+    case 'OTHER_ADDRESS':
+      return (
+        <Screen scene="check">
+          <h1>Tu cuenta tiene su propia dirección</h1>
+          <p>Guardala: por ahí entrás siempre, y nadie de otra cuenta puede usarla.</p>
+          <a className="pill" href={state.address}>
+            Ir a {state.address && new URL(state.address).host}
+          </a>
+          <button className="pill gray" onClick={() => void signOut()}>
             Cerrar sesión
           </button>
         </Screen>
@@ -63,7 +79,5 @@ export function App() {
           </button>
         </Screen>
       );
-    default:
-      return <Manager me={state} onChange={refresh} onSignOut={() => void signOut()} />;
   }
 }

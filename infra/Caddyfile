@@ -1,8 +1,10 @@
 {
 	admin off
+	{$CERTIFICATES}
 }
 
-# On the server it is the domain, and then Caddy gets the certificate by itself.
+# On the server it is the domain and `*.` the domain, one address for each account. Caddy gets both
+# certificates by itself. The second covers every account, so none of their names becomes public.
 {$SITE_ADDRESS::8080} {
 	encode
 	header {

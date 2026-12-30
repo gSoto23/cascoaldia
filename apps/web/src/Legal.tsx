@@ -52,7 +52,7 @@ export function TermsOfUse() {
 
       <h2>2. A quién aplica</h2>
       <p>
-        A las plantas y sus personas encargadas, a los guardas, a los trabajadores y a las empresas
+        A las plantas y sus administradores, a los guardas, a los usuarios y a las empresas
         contratistas. Lo que la planta firme con nosotros en un contrato va primero que este texto.
       </p>
 
@@ -74,7 +74,7 @@ export function TermsOfUse() {
       <h2>5. Tu cuenta</h2>
       <p>
         La contraseña, el PIN, el carné y los enlaces son personales. No los compartás. Si creés que
-        alguien más los tiene, cambialos o avisale a la persona encargada de tu planta.
+        alguien más los tiene, cambialos o avisale al administrador de tu planta.
       </p>
 
       <h2>6. Lo que le toca a la planta</h2>
@@ -102,7 +102,7 @@ export function TermsOfUse() {
 
       <h2>9. Precio y pago</h2>
       <p>
-        Los paga la planta, según lo que acuerde con nosotros. Los trabajadores, los guardas y los
+        Los paga la planta, según lo que acuerde con nosotros. Los usuarios, los guardas y los
         contratistas no pagan por usarlo.
       </p>
 
@@ -134,8 +134,8 @@ export function TermsOfUse() {
 
       <h2>14. Cambios</h2>
       <p>
-        Si cambiamos algo importante, lo avisamos antes de que empiece a regir. A los trabajadores
-        les volvemos a pedir su aceptación cuando cambia lo que aceptaron.
+        Si cambiamos algo importante, lo avisamos antes de que empiece a regir. A los usuarios les
+        volvemos a pedir su aceptación cuando cambia lo que aceptaron.
       </p>
 
       <h2>15. Ley y contacto</h2>
@@ -150,19 +150,19 @@ export function PrivacyPolicy() {
     <LegalPage title="Privacidad">
       <h2>1. Quién responde por los datos</h2>
       <p>
-        De los datos de trabajadores, contratistas e ingresos responde <b>la planta</b>: ella decide
-        qué registra y para qué. {operator.name} los guarda y los procesa por encargo suyo, y solo
-        como ella lo indica.
+        De los datos de usuarios, contratistas e ingresos responde <b>la planta</b>: ella decide qué
+        registra y para qué. {operator.name} los guarda y los procesa por encargo suyo, y solo como
+        ella lo indica.
       </p>
       <p>
-        De los datos de las cuentas de las personas encargadas y de los mensajes que nos escriben
+        De los datos de las cuentas de los administradores y de los mensajes que nos escriben
         responde {operator.name}, cédula jurídica {operator.legalId}.
       </p>
 
       <h2>2. Qué datos se guardan</h2>
       <ul>
         <li>
-          <b>De los trabajadores:</b> nombre, cédula o DIMEX, puesto, talla, foto, contacto de
+          <b>De los usuarios:</b> nombre, cédula o DIMEX, puesto, talla, foto, contacto de
           emergencia, equipo recibido y su firma, cambios de equipo que pide, cursos, respuestas y
           notas, e ingresos.
         </li>
@@ -174,8 +174,8 @@ export function PrivacyPolicy() {
           <b>De los contactos de emergencia:</b> nombre y teléfono.
         </li>
         <li>
-          <b>De las personas encargadas:</b> nombre, correo y contraseña. La contraseña no se guarda
-          de forma que se pueda leer.
+          <b>De los administradores:</b> nombre, correo y contraseña. La contraseña no se guarda de
+          forma que se pueda leer.
         </li>
         <li>
           <b>Del uso:</b> las sesiones abiertas y la dirección de internet desde donde se entra,
@@ -193,12 +193,12 @@ export function PrivacyPolicy() {
 
       <h2>4. Quién los ve</h2>
       <ul>
-        <li>Las personas encargadas de la planta ven los datos de su planta.</li>
+        <li>Los administradores de la planta ven los datos de su planta.</li>
         <li>
           El guarda ve el nombre, la foto aprobada y si la persona puede pasar. No ve la cédula ni
           el contacto de emergencia.
         </li>
-        <li>Cada trabajador ve su propio perfil.</li>
+        <li>Cada usuario ve su propio perfil.</li>
         <li>
           Nuestros proveedores guardan los datos y mandan los correos por nosotros. No pueden
           usarlos para otra cosa.
@@ -233,8 +233,8 @@ export function PrivacyPolicy() {
       <h2>9. Tus derechos</h2>
       <p>
         Podés pedir ver tus datos, corregirlos, que se borren cuando corresponda, y retirar tu
-        permiso. Si trabajás en una planta, pedíselo a la persona encargada; si nos escribís a
-        nosotros, le pasamos tu solicitud. El plazo para atenderla es de cinco días hábiles.
+        permiso. Si trabajás en una planta, pedíselo al administrador; si nos escribís a nosotros,
+        le pasamos tu solicitud. El plazo para atenderla es de cinco días hábiles.
       </p>
       <p>
         Si no quedás conforme, podés acudir a la Agencia de Protección de Datos de los Habitantes,

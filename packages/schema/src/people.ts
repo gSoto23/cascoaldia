@@ -122,6 +122,7 @@ export const conflictSchema = z.object({
     'TOO_MANY_ATTEMPTS',
     'TOO_MANY_ROWS',
     'EMAIL_TAKEN',
+    'ADDRESS_TAKEN',
     'MAIL_NOT_SENT',
   ]),
 });

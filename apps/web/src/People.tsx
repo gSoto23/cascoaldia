@@ -29,7 +29,7 @@ export function People() {
   }
   return (
     <Shell wide>
-      <h1>Personal</h1>
+      <h1>Usuarios</h1>
       <Waiting error={error} onRetry={reload} />
     </Shell>
   );
@@ -50,7 +50,7 @@ function Ready({ data: { today, people }, catalog, permits }: ReadyProps) {
   return (
     <Shell wide>
       <div className="row spread title">
-        <h1>Personal</h1>
+        <h1>Usuarios</h1>
         {people.length > 0 && (
           <div className="links">
             <Link to="/pedidos">Pedidos</Link>

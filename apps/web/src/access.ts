@@ -11,11 +11,11 @@ import { createAuthClient } from 'better-auth/react';
 export const auth = createAuthClient({ plugins: [twoFactorClient()] });
 
 /** The server decides which screen comes next; the app only draws it. */
-export async function loadMe(): Promise<Me | AccessDenied['code']> {
+export async function loadMe(): Promise<Me | AccessDenied> {
   const response = await fetch('/api/me');
   if (response.ok) return meSchema.parse(await response.json());
   if (response.status === 401 || response.status === 403) {
-    return accessDeniedSchema.parse(await response.json()).code;
+    return accessDeniedSchema.parse(await response.json());
   }
   throw new Error(`Unexpected answer from the server: ${response.status}`);
 }

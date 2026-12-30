@@ -123,7 +123,7 @@ export function Checking({ connection, list, waiting, online, onHold, onChange }
       {hours >= LIST_HOURS && (
         <p className="old" role="alert">
           <Sign tone="warn" show="exclamation" size={34} />
-          La lista tiene {hours} horas. Confirmá cada ingreso con el encargado.
+          La lista tiene {hours} horas. Confirmá cada ingreso con el administrador.
         </p>
       )}
       {list ? (
@@ -197,7 +197,7 @@ function Verdict({ result, children }: { result: Result; children: ReactNode }) 
             ))}
           </ul>
         )}
-        {old && <p>La lista tiene {old} horas. Llamá al encargado antes de decidir.</p>}
+        {old && <p>La lista tiene {old} horas. Llamá al administrador antes de decidir.</p>}
         {children}
       </div>
     </main>
@@ -232,7 +232,7 @@ function Actions({ result, onChange, onFinish, onList }: ActionsProps) {
       {old && !other ? (
         <>
           <button className="pill" onClick={() => void onFinish({ passed: true })}>
-            El encargado dijo que pasa
+            El administrador dijo que pasa
           </button>
           <button className="pill gray" onClick={() => void onFinish()}>
             No entra

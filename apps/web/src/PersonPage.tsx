@@ -236,7 +236,7 @@ export function PersonPage() {
                 ))}
               </div>
             ))}
-            {permits.length === 0 && <p>Ninguna empresa contratista tiene a esta persona.</p>}
+            {permits.length === 0 && <p>Ningún contratista tiene a esta persona.</p>}
           </section>
         )}
 

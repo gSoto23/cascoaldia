@@ -2,6 +2,7 @@ import { type Company, companiesSchema, createdSchema } from '@radarepp/schema';
 import { type ReactNode, useState } from 'react';
 import { BrowserRouter, Link, Navigate, Route, Routes, useNavigate, useParams } from 'react-router';
 import { explainError, send, useData } from './api.js';
+import { ManagersEditor } from './Managers.js';
 import { Confirm } from './Confirm.js';
 import { written } from './dates.js';
 import { field, Form } from './Form.js';
@@ -12,7 +13,7 @@ import { Sign } from './signs.js';
 
 const path = '/administration/companies';
 
-/** For who runs the platform: client companies and who enters. Nothing of what is inside. */
+/** For who runs the platform: the accounts and who enters. Nothing of what is inside. */
 export function Administrator({ onSignOut }: { onSignOut: () => void }) {
   const frame = (children: ReactNode) => (
     <div className="whole">
@@ -31,10 +32,10 @@ export function Administrator({ onSignOut }: { onSignOut: () => void }) {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/empresas" element={frame(<Companies />)} />
-        <Route path="/empresas/nueva" element={frame(<NewCompany />)} />
-        <Route path="/empresas/:id" element={frame(<CompanyPage />)} />
-        <Route path="*" element={<Navigate to="/empresas" replace />} />
+        <Route path="/cuentas" element={frame(<Companies />)} />
+        <Route path="/cuentas/nueva" element={frame(<NewCompany />)} />
+        <Route path="/cuentas/:id" element={frame(<CompanyPage />)} />
+        <Route path="*" element={<Navigate to="/cuentas" replace />} />
       </Routes>
     </BrowserRouter>
   );
@@ -45,8 +46,8 @@ function Companies() {
   return (
     <>
       <div className="row spread">
-        <h1>Empresas</h1>
-        <Link className="pill main small" to="/empresas/nueva">
+        <h1>Cuentas</h1>
+        <Link className="pill main small" to="/cuentas/nueva">
           Agregar
         </Link>
       </div>
@@ -54,11 +55,16 @@ function Companies() {
         <ul className="list">
           {data.companies.map(({ id, name, plan, active, managers }) => (
             <li key={id}>
-              <Link className="line" to={`/empresas/${id}`}>
+              <Link className="line" to={`/cuentas/${id}`}>
                 <span className="grow">
                   <b>{name}</b>
                   <small>
-                    {[plan, managers.length === 1 ? '1 encargado' : `${managers.length} encargados`]
+                    {[
+                      plan,
+                      managers.length === 1
+                        ? '1 administrador'
+                        : `${managers.length} administradores`,
+                    ]
                       .filter(Boolean)
                       .join(', ')}
                   </small>
@@ -67,7 +73,7 @@ function Companies() {
               </Link>
             </li>
           ))}
-          {data.companies.length === 0 && <li className="line">Todavía no hay empresas.</li>}
+          {data.companies.length === 0 && <li className="line">Todavía no hay cuentas.</li>}
         </ul>
       ) : (
         <Waiting error={error} onRetry={reload} />
@@ -87,15 +93,15 @@ function NewCompany() {
   const navigate = useNavigate();
   return (
     <>
-      <Back to="/empresas" />
-      <h1>Agregar una empresa</h1>
+      <Back to="/cuentas" />
+      <h1>Agregar una cuenta</h1>
       <Form
-        action="Activar la empresa"
+        action="Activar la cuenta"
         onSubmit={async (data) => {
           try {
-            const input = { name: field(data, 'name'), plan: field(data, 'plan'), active: true };
+            const input = { ...companyFields(data), active: true };
             const { id } = createdSchema.parse(await (await send(path, input)).json());
-            await navigate(`/empresas/${id}`);
+            await navigate(`/cuentas/${id}`);
             return undefined;
           } catch (problem) {
             return explainError(problem);
@@ -108,10 +114,16 @@ function NewCompany() {
   );
 }
 
+const companyFields = (data: FormData) => ({
+  name: field(data, 'name'),
+  slug: field(data, 'slug').toLowerCase(),
+  plan: field(data, 'plan'),
+});
+
 const CompanyFields = ({ company }: { company?: Company }) => (
   <>
     <label>
-      Nombre de la empresa
+      Nombre de la cuenta
       <input
         name="name"
         defaultValue={company?.name}
@@ -120,6 +132,27 @@ const CompanyFields = ({ company }: { company?: Company }) => (
         autoComplete="off"
         required
       />
+    </label>
+    <label>
+      Dirección de la cuenta
+      <input
+        name="slug"
+        defaultValue={company?.slug}
+        minLength={3}
+        maxLength={40}
+        pattern="[A-Za-z0-9][A-Za-z0-9\-]*[A-Za-z0-9]"
+        title="Letras sin tilde, números y guiones"
+        autoCapitalize="none"
+        autoComplete="off"
+        spellCheck={false}
+        aria-describedby="slug-help"
+        required
+      />
+      <small id="slug-help">
+        {company
+          ? 'Si la cambiás, dejan de servir los enlaces y los códigos que ya se entregaron.'
+          : `Entran por esa palabra y .${location.host}. Letras sin tilde, números y guiones.`}
+      </small>
     </label>
     <label>
       Plan, como lo acordaste con el cliente
@@ -137,23 +170,32 @@ function CompanyPage() {
   if (!company) {
     return (
       <>
-        <Back to="/empresas" />
-        <Waiting error={data ? 'Esa empresa ya no existe.' : error} onRetry={reload} />
+        <Back to="/cuentas" />
+        <Waiting error={data ? 'Esa cuenta ya no existe.' : error} onRetry={reload} />
       </>
     );
   }
-  const { name, plan, active, createdOn } = company;
+  const { name, slug, plan, active, createdOn } = company;
 
-  async function save(change: Partial<Pick<Company, 'name' | 'plan' | 'active'>>, done: string) {
-    await send(`${path}/${company?.id ?? ''}`, { name, plan, active, ...change }, 'PUT');
+  async function save(
+    change: Partial<Pick<Company, 'name' | 'slug' | 'plan' | 'active'>>,
+    done: string,
+  ) {
+    await send(`${path}/${company?.id ?? ''}`, { name, slug, plan, active, ...change }, 'PUT');
     await reload();
     setMessage(done);
   }
 
   return (
     <>
-      <Back to="/empresas" />
+      <Back to="/cuentas" />
       <h1>{name}</h1>
+      <p>
+        Entran por{' '}
+        <a className="link" href={`${location.protocol}//${slug}.${location.host}`}>
+          {slug}.{location.host}
+        </a>
+      </p>
       <div className="line">
         <State active={active} />
         <span className="grow">
@@ -161,7 +203,7 @@ function CompanyPage() {
           <small>
             {active
               ? `Desde el ${written(createdOn)}`
-              : 'Sus encargados no pueden entrar. No se borró nada.'}
+              : 'Sus administradores no pueden entrar. No se borró nada.'}
           </small>
         </span>
         <button
@@ -169,7 +211,7 @@ function CompanyPage() {
           onClick={() => {
             if (active) setAsking(true);
             else {
-              save({ active: true }, 'Sus encargados ya pueden entrar.').catch(
+              save({ active: true }, 'Sus administradores ya pueden entrar.').catch(
                 (problem: unknown) => {
                   setMessage(explainError(problem));
                 },
@@ -182,8 +224,8 @@ function CompanyPage() {
       </div>
       {asking && (
         <Confirm
-          question={`Los encargados de ${name} salen y no pueden entrar. No se borra nada, y la portería sigue trabajando con la última información.`}
-          action="Apagar la empresa"
+          question={`Los administradores de ${name} salen y no pueden entrar. No se borra nada, y la portería sigue trabajando con la última información.`}
+          action="Apagar la cuenta"
           onCancel={() => {
             setAsking(false);
           }}
@@ -198,14 +240,22 @@ function CompanyPage() {
         />
       )}
       <p role="status">{message}</p>
-      <Managers company={company} reload={reload} />
+      <section className="part stack">
+        <h2>Administradores</h2>
+        <ManagersEditor
+          managers={company.managers}
+          add={`${path}/${company.id}/managers`}
+          each="/administration/managers"
+          reload={reload}
+        />
+      </section>
       <section className="part stack">
         <h2>Datos</h2>
         <Form
           action="Guardar"
           onSubmit={async (data) => {
             try {
-              await save({ name: field(data, 'name'), plan: field(data, 'plan') }, 'Guardado.');
+              await save(companyFields(data), 'Guardado.');
               return undefined;
             } catch (problem) {
               return explainError(problem);
@@ -216,109 +266,5 @@ function CompanyPage() {
         </Form>
       </section>
     </>
-  );
-}
-
-function Managers({ company, reload }: { company: Company; reload: () => Promise<void> }) {
-  const [message, setMessage] = useState('');
-  const [removing, setRemoving] = useState<Company['managers'][number]>();
-  // A new key empties the form.
-  const [count, setCount] = useState(0);
-
-  async function run(work: () => Promise<unknown>, done: string) {
-    try {
-      await work();
-      setMessage(done);
-    } catch (problem) {
-      setMessage(explainError(problem));
-    }
-    await reload();
-  }
-
-  return (
-    <section className="part stack">
-      <h2>Encargados</h2>
-      <div>
-        {company.managers.map((manager) => (
-          <div className="entry" key={manager.id}>
-            <div className="line">
-              <span className="grow">
-                <b>{manager.name}</b>
-                <small className="address">{manager.email}</small>
-                {!manager.entered && <small>Todavía no eligió su contraseña</small>}
-              </span>
-            </div>
-            <div className="links">
-              {!manager.entered && (
-                <button
-                  className="link"
-                  onClick={() =>
-                    void run(
-                      () => send(`/administration/managers/${manager.id}/invitation`, {}),
-                      `Le mandamos otra invitación a ${manager.name}.`,
-                    )
-                  }
-                >
-                  Mandar otra invitación
-                </button>
-              )}
-              <button
-                className="link"
-                aria-label={`Quitar a ${manager.name}`}
-                onClick={() => {
-                  setRemoving(manager);
-                }}
-              >
-                Quitar
-              </button>
-            </div>
-            {removing?.id === manager.id && (
-              <Confirm
-                question={`${manager.name} sale de inmediato y no puede volver a entrar. Lo que firmó y aprobó se conserva con su nombre.`}
-                action="Quitar el acceso"
-                onCancel={() => {
-                  setRemoving(undefined);
-                }}
-                onConfirm={async () => {
-                  setRemoving(undefined);
-                  await run(
-                    () => send(`/administration/managers/${manager.id}`, undefined, 'DELETE'),
-                    `${manager.name} ya no puede entrar.`,
-                  );
-                }}
-              />
-            )}
-          </div>
-        ))}
-        {company.managers.length === 0 && <p>Nadie puede entrar todavía.</p>}
-      </div>
-      <p role="status">{message}</p>
-      <Form
-        key={count}
-        action="Invitar"
-        onSubmit={async (data) => {
-          const person = { name: field(data, 'name'), email: field(data, 'email') };
-          try {
-            await send(`${path}/${company.id}/managers`, person);
-            setMessage(`Le mandamos la invitación a ${person.email}.`);
-            setCount(count + 1);
-            return undefined;
-          } catch (problem) {
-            return explainError(problem);
-          } finally {
-            await reload();
-          }
-        }}
-      >
-        <label>
-          Nombre completo del encargado
-          <input name="name" minLength={3} maxLength={120} autoComplete="off" required />
-        </label>
-        <label>
-          Correo
-          <input name="email" type="email" maxLength={200} autoComplete="off" required />
-        </label>
-      </Form>
-    </section>
   );
 }

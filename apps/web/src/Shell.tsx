@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link, NavLink } from 'react-router';
-import { AccountMenu } from './Account.js';
+import { AccountMenu, useWarehouse } from './Account.js';
 import { Footer } from './Footer.js';
 import { Logo } from './Logo.js';
 import { Icon } from './signs.js';
@@ -13,8 +13,22 @@ interface ShellProps {
   children: ReactNode;
 }
 
+const all = [
+  { to: '/hoy', icon: 'home', name: 'Hoy' },
+  { to: '/personal', icon: 'person', name: 'Usuarios' },
+  { to: '/contratistas', icon: 'barrier', name: 'Contratistas' },
+  { to: '/ingresos', icon: 'document', name: 'Ingresos' },
+  { to: '/ajustes', icon: 'settings', name: 'Ajustes' },
+] as const;
+const ofWarehouse = [
+  { to: '/entregar', icon: 'helmet', name: 'Entregar' },
+  { to: '/pedidos', icon: 'document', name: 'Pedidos' },
+  { to: '/ajustes/cuenta', icon: 'lock', name: 'Tu cuenta' },
+] as const;
+
 /** The menu: at the bottom of a phone, on top on a computer. */
 export function Shell({ wide, action, children }: ShellProps) {
+  const places = useWarehouse() ? ofWarehouse : all;
   return (
     <div className="shell">
       <nav className="menu" aria-label="Principal">
@@ -23,21 +37,11 @@ export function Shell({ wide, action, children }: ShellProps) {
             <Logo />
           </Link>
         </span>
-        <NavLink to="/hoy">
-          <Icon name="home" /> Hoy
-        </NavLink>
-        <NavLink to="/personal">
-          <Icon name="person" /> Personal
-        </NavLink>
-        <NavLink to="/contratistas">
-          <Icon name="barrier" /> Contratistas
-        </NavLink>
-        <NavLink to="/ingresos">
-          <Icon name="document" /> Ingresos
-        </NavLink>
-        <NavLink to="/ajustes">
-          <Icon name="settings" /> Ajustes
-        </NavLink>
+        {places.map(({ to, icon, name }) => (
+          <NavLink key={to} to={to}>
+            <Icon name={icon} /> {name}
+          </NavLink>
+        ))}
         {action && <span className="action">{action}</span>}
         <AccountMenu />
       </nav>

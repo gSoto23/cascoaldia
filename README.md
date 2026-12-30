@@ -1,6 +1,6 @@
 # RadarEPP
 
-Sistema para el encargado de salud ocupacional: personal, inducción, equipo de protección, portería, pedidos y reportes.
+Sistema para administradores de salud ocupacional y de bodega: personal, inducción, equipo de protección, portería, pedidos y reportes.
 
 El plan y las decisiones están en [docs/plan.md](docs/plan.md).
 
@@ -30,7 +30,7 @@ npx playwright install --no-shell chromium
 npm run e2e
 ```
 
-Los datos de ejemplo traen una empresa contratista sin documentos, para probar pólizas, personas y el enlace.
+Los datos de ejemplo traen un contratista sin documentos, para probar pólizas, personas y el enlace.
 
 Para probar la portería, entrá a Ajustes, conectá un celular y abrí el enlace en otra ventana. En otro teléfono la cámara y el modo sin internet necesitan HTTPS, así que esa prueba queda para el primer despliegue.
 

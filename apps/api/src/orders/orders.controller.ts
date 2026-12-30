@@ -16,11 +16,12 @@ import {
   orderInputSchema,
   type Orders,
 } from '@radarepp/schema';
-import { CurrentManager } from '../access/access.guard.js';
+import { AlsoForWarehouse, CurrentManager } from '../access/access.guard.js';
 import type { Manager } from '../access/access.service.js';
 import { Validate } from '../validate.js';
 import { OrdersService } from './orders.service.js';
 
+@AlsoForWarehouse()
 @Controller('orders')
 export class OrdersController {
   constructor(@Inject(OrdersService) private readonly orders: OrdersService) {}

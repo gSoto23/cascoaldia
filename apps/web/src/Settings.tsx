@@ -15,7 +15,7 @@ import { CourseList } from './CourseSettings.js';
 import { QrCode } from './Badge.js';
 import { field, Form } from './Form.js';
 import { Phones } from './Phones.js';
-import { plantAddress } from './profile-token.js';
+import { AccountManagers } from './Managers.js';
 import { Back, FormPage, Shell, Waiting } from './Shell.js';
 import { Icon, Sign } from './signs.js';
 
@@ -23,8 +23,9 @@ const topics = [
   { key: 'puestos', name: 'Puestos', icon: 'person' },
   { key: 'equipo', name: 'Equipo de protección', icon: 'helmet' },
   { key: 'induccion', name: 'Inducción y cursos', icon: 'document' },
-  { key: 'perfil', name: 'Perfil de los trabajadores', icon: 'person' },
+  { key: 'perfil', name: 'Perfil de los usuarios', icon: 'person' },
   { key: 'porteria', name: 'Celulares de portería', icon: 'barrier' },
+  { key: 'administradores', name: 'Administradores', icon: 'person' },
   { key: 'cuenta', name: 'Tu cuenta', icon: 'lock' },
 ] as const;
 type Topic = (typeof topics)[number]['key'];
@@ -51,6 +52,7 @@ export function Settings() {
       )),
     perfil: 'Dirección para entrar',
     porteria: phones.data && count(phones.data.phones.length, 'celular', 'celulares'),
+    administradores: 'Quién entra y qué puede hacer',
     cuenta: `Segundo paso ${me.secondStep ? 'encendido' : 'apagado'}`,
   };
   const contents: Record<Topic, () => ReactNode> = {
@@ -72,13 +74,14 @@ export function Settings() {
       ) : (
         <Waiting error={courses.error} onRetry={courses.reload} />
       ),
-    perfil: () => <WorkersAddress plant={me.company.id} />,
+    perfil: () => <WorkersAddress />,
     porteria: () =>
       phones.data ? (
         <Phones data={phones.data} reload={phones.reload} />
       ) : (
         <Waiting error={phones.error} onRetry={phones.reload} />
       ),
+    administradores: () => <AccountManagers />,
     cuenta: () => <AccountSection />,
   };
 
@@ -123,12 +126,12 @@ export function Settings() {
 }
 
 /** For someone who already has a PIN and changes phone. */
-function WorkersAddress({ plant }: { plant: string }) {
+function WorkersAddress() {
   const [message, setMessage] = useState('');
-  const address = plantAddress(plant);
+  const address = `${location.origin}/perfil`;
   return (
     <section className="stack">
-      <h2>Perfil de los trabajadores</h2>
+      <h2>Perfil de los usuarios</h2>
       <p>
         Con este código entran a su carné y sus cursos, con su cédula y su PIN. Podés pegarlo en la
         entrada. La primera vez cada persona necesita su propio enlace, que se crea en su

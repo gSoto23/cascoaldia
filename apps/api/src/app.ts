@@ -7,6 +7,7 @@ import { AccessController } from './access/access.controller.js';
 import { AccessGuard } from './access/access.guard.js';
 import { AccessService } from './access/access.service.js';
 import { AdministrationController } from './administration/administration.controller.js';
+import { ManagersController } from './administration/managers.controller.js';
 import { AdministrationService } from './administration/administration.service.js';
 import { ContractorAccessController } from './contractors/contractor-access.controller.js';
 import { ContractorsController } from './contractors/contractors.controller.js';
@@ -68,6 +69,7 @@ class AppModule {
         OrdersController,
         ReportsController,
         AdministrationController,
+        ManagersController,
       ],
       providers: [
         { provide: ENV, useValue: env },

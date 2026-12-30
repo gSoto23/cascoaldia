@@ -57,6 +57,8 @@ AUTH_SECRET=$(secret)
 FILES_BUCKET=files
 SMTP_URL=smtp://mail:1025
 MAIL_FROM=RadarEPP <avisos@radarepp.test>
+DNS_KEY=rehearsal
+DNS_SECRET=rehearsal
 COPY_BUCKET=copy
 COPY_KEY=rehearsal
 COPY_SECRET=$owner
@@ -71,7 +73,12 @@ trap finish EXIT
 compose up --detach --wait db files mail
 release() { cp -R infra/server "$base/releases/$1"; }
 current() { basename "$(readlink "$base/current")"; }
-answers() { curl -fsSk --retry 5 --retry-all-errors https://localhost:18443/api/health | grep ok >/dev/null; }
+answers() {
+  for host in localhost planta-ejemplo.localhost; do
+    curl -fsSk --retry 5 --retry-all-errors --resolve "$host:18443:127.0.0.1" \
+      "https://$host:18443/api/health" | grep ok >/dev/null
+  done
+}
 export PGPASSWORD=$owner
 sql() { compose exec -T -e PGPASSWORD db psql -U stage_owner -h 127.0.0.1 -d "$1" -tAc "$2"; }
 

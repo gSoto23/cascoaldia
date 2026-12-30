@@ -34,9 +34,13 @@ const nextYear = () => addDays(today(), 365);
 async function newPlant(requirements: Requirement[] = ['work_risk', 'liability']) {
   const companyId = randomUUID();
   const email = `${companyId}@planta-ejemplo.test`;
-  await owner.query('insert into companies (id, name) values ($1, $2)', [companyId, 'Planta']);
+  await owner.query('insert into companies (id, slug, name) values ($1, $2, $3)', [
+    companyId,
+    companyId,
+    'Planta',
+  ]);
   await createManager(drizzle(owner), { name: 'Karla Méndez', email, password, companyId });
-  const manager = new Browser(await app.getUrl(), password);
+  const manager = new Browser(await app.getUrl(), password, companyId);
   await manager.signIn(email);
 
   const create = async (path: string, body: unknown) => {
@@ -115,7 +119,7 @@ async function newPlant(requirements: Requirement[] = ['work_risk', 'liability']
     async guest(id = contractor) {
       const response = await manager.send(`/api/contractors/${id}/link`, {});
       const { token } = linkSchema.parse(await response.json());
-      const guest = new Browser(await app.getUrl(), '');
+      const guest = new Browser(await app.getUrl(), '', companyId);
       guest.headers = { [LINK_HEADER]: token };
       const access = async () =>
         contractorAccessSchema.parse(await (await guest.send('/api/contractor-access')).json());

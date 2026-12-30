@@ -28,8 +28,8 @@ export function SignIn({ onDone }: { onDone: () => void }) {
 
   return (
     <Entry>
-      <h1>Entrá a tu planta</h1>
-      <p className="muted">Para encargados de salud ocupacional.</p>
+      <h1>Entrá a tu cuenta</h1>
+      <p className="muted">Para administradores de la cuenta.</p>
       <Form
         action="Entrar"
         initialError={outsideError ? explain({ code: outsideError }) : undefined}
@@ -73,7 +73,7 @@ export function SignIn({ onDone }: { onDone: () => void }) {
           </button>
         ))}
       <p className="muted aside">
-        <b>¿Sos trabajador o contratista?</b> No necesitás cuenta: abrí el enlace que te mandó la
+        <b>¿Sos usuario o contratista?</b> No ocupás contraseña: abrí el enlace que te mandó la
         planta.
       </p>
     </Entry>
