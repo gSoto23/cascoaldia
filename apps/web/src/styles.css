@@ -1291,18 +1291,49 @@ select {
     #fff;
 }
 
+/* A phone starts with the search alone, so the list shows sooner. */
 .filters {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
-.filters .search,
+.filters .search {
+  flex: 1 1 50%;
+  min-width: 0;
+}
+
+.filters .search input {
+  min-width: 0;
+}
+
+.filters > button {
+  border: 0;
+  border-radius: 18px;
+  padding: 0 16px;
+  background: var(--background);
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.filters > button[aria-expanded='true'] {
+  background: var(--ink);
+  color: #fff;
+}
+
+.filters:not(.open) select {
+  display: none;
+}
+
 .filters p {
-  grid-column: 1 / -1;
+  width: 100%;
 }
 
 .filters select {
+  flex: 1 1 45%;
   min-width: 0;
   height: 48px;
   border-color: var(--line);
@@ -2688,13 +2719,18 @@ body:has(.decision) {
     align-items: start;
   }
 
-  .filters {
-    grid-template-columns: 1fr 230px 230px;
+  .filters > button {
+    display: none;
   }
 
   .filters .search {
-    grid-column: auto;
+    flex: 1;
     height: 48px;
+  }
+
+  .filters .search ~ select {
+    display: block;
+    flex: 0 0 230px;
   }
 
   .table {
@@ -2760,9 +2796,10 @@ body:has(.decision) {
   .table .summary {
     display: block !important;
     padding-left: 10px;
+    max-width: 200px;
     font-size: 16px;
     text-align: right;
-    white-space: nowrap;
+    text-wrap: balance;
   }
 
   .heads small {
@@ -2960,7 +2997,6 @@ body:has(.decision) {
 
   .table .summary {
     width: 116px;
-    white-space: normal;
   }
 }
 

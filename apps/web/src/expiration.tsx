@@ -37,6 +37,12 @@ export const expiresSoon = (person: Person, today: string) => {
   );
 };
 
+/** The first day something of the person expires. What has no date goes last. */
+export const nextExpiration = (person: Person, today: string) =>
+  [person.inductionExpiresOn, ...[...person.courses, ...person.equipment].map((i) => i.expiresOn)]
+    .filter((day) => day !== null && day >= today)
+    .reduce<string>((first, day) => (day && day < first ? day : first), '9999');
+
 interface SignProps extends TextProps {
   size: number;
   /** Of the equipment, when no text next to the sign says it. */

@@ -10,7 +10,9 @@ test.beforeAll(async () => {
 
 test.afterAll(() => company.remove());
 
-test('una encargada carga 400 personas y firma una entrega', async ({ page }, { project }) => {
+test('una encargada carga 400 personas y firma una entrega', async ({ page, isMobile }, {
+  project,
+}) => {
   test.slow();
   const problems = watch(page);
 
@@ -126,6 +128,9 @@ test('una encargada carga 400 personas y firma una entrega', async ({ page }, { 
     expect(count).toBeGreaterThan(0);
     await missing.click();
     await expect(page.getByText(`${count} de 400 personas`)).toBeVisible();
+    if (isMobile) {
+      await page.getByRole('button', { name: 'Filtrar', exact: true }).click();
+    }
     await page.getByLabel('Filtrar por puesto').selectOption({ label: 'Bodega' });
     await page.getByLabel('Buscar').fill('zzz');
     await expect(page.getByText('No hay nadie con ese dato.')).toBeVisible();
