@@ -55,4 +55,4 @@ Límites conocidos:
 
 Solo está en la página de prueba, para comparar los dos caminos. Usa la sesión de AWS de quien arranca el programa: `AWS_PROFILE=radarepp npm start -w apps/station`.
 
-Antes de mandar una foto, el programa revisa que la cuenta tenga activada la exclusión de los servicios de IA. Sin eso, Amazon puede guardar las imágenes para mejorar sus servicios, así que no manda nada.
+Amazon puede guardar las imágenes para mejorar sus servicios. Para el prototipo se aceptó así. Antes de producción hay que activar la exclusión de los servicios de IA desde la cuenta principal de la organización de AWS.

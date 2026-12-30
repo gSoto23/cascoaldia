@@ -26,6 +26,8 @@ En Lightsail un nombre no se repite, aunque sea otro tipo de recurso.
 
 ## Lo que hace Gerardo
 
+Antes de producción, si la cara se compara con Amazon, hay que activar la [exclusión de los servicios de IA](estacion.md#amazon).
+
 Para repetirlo en producción:
 
 1. Crear una cuenta de AWS solo para RadarEPP y encender el segundo paso en el usuario principal.

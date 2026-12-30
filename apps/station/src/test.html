@@ -82,7 +82,10 @@
     </p>
     <button id="inside" disabled>Comparar aquí adentro</button>
     <button id="amazon" disabled>Comparar con Amazon</button>
-    <p>El botón de Amazon le manda las dos fotos a Amazon. Tocalo solo si estás de acuerdo.</p>
+    <p>
+      El botón de Amazon le manda las dos fotos, y Amazon puede guardarlas. Usalo solo con tu cara o
+      con la de alguien que esté de acuerdo.
+    </p>
     <ol id="results" aria-live="polite"></ol>
     <script>
       const get = (id) => document.getElementById(id);
@@ -169,11 +172,6 @@
       });
       on('amazon', async () => {
         const { alike, milliseconds } = await ask('/station/compare', true, '&way=amazon');
-        if (alike === 'closed') {
-          return say(
-            'Amazon: no se mandó nada. Falta activar en AWS que Amazon no guarde las fotos.',
-          );
-        }
         if (alike === null) return say('Amazon: no encontró una cara que comparar.');
         say(`Amazon: parecido ${alike.toFixed(1)} de 100. ${Math.round(milliseconds)} ms.`);
       });
