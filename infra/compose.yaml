@@ -70,6 +70,8 @@ services:
       FILES_ENDPOINT: http://files:7070
       FILES_KEY: ${FILES_KEY}
       FILES_SECRET: ${FILES_SECRET}
+      FACES_KEY: ${FACES_KEY}
+      FACES_SECRET: ${FACES_SECRET}
       SMTP_URL: smtp://mail:1025
       MAIL_FROM: RadarEPP <avisos@radarepp.test>
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}

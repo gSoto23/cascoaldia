@@ -4,10 +4,10 @@ Una computadora con cámara hace de estación. Sirve para probar la dinámica co
 
 ## Cómo se prueba
 
-1. Bajar los cuatro archivos de la tabla a `apps/station/models/`. El programa revisa la huella de cada uno y no arranca si no coincide.
+1. Bajar los dos archivos de la tabla a `apps/station/models/`. El programa revisa la huella de cada uno y no arranca si no coincide.
 2. Levantar el sistema con `npm run up`.
 3. Arrancar la estación con `npm start -w apps/station`.
-4. Abrir <http://localhost:8090/station/test> para probar solo el equipo y la cara.
+4. Abrir <http://localhost:8090/station/test> para probar solo el equipo.
 5. Abrir `http://localhost:8090/<cuenta>/estacion` para la dinámica completa. Se conecta con un código de Ajustes, igual que un celular de portería.
 
 Con `SITE=https://stage.radarepp.com npm start -w apps/station` usa el sitio publicado en vez del local.
@@ -15,7 +15,7 @@ Con `SITE=https://stage.radarepp.com npm start -w apps/station` usa el sitio pub
 ## Qué hace
 
 1. La persona escanea su carné con el lector o con la cámara. Primero corre la regla de ingreso de siempre.
-2. Si pasa, la cámara busca el casco, el chaleco y la cara, según lo que diga Ajustes. Algo cuenta como visto cuando sale en dos fotos seguidas.
+2. Si pasa, la cámara busca el casco, el chaleco y la cara, según lo que diga Ajustes. El equipo cuenta como visto cuando sale en dos fotos seguidas.
 3. A los 10 segundos pide mostrar lo que falta, y espera 10 más.
 4. Si algo no se vio, la persona pasa con un aviso o no pasa. Lo decide el administrador para cada equipo.
 5. Cuando no pasa por la cámara, el guarda puede dejarla pasar con su nombre y el PIN. Queda escrito en Ingresos.
@@ -27,32 +27,44 @@ Si el programa no responde, se trata como si no hubiera visto nada, con el motiv
 - Está apagada hasta que el administrador la encienda en Ajustes.
 - Después, cada persona decide en su perfil. Puede quitar el permiso cuando quiera, y queda escrito cuándo lo dio y cuándo lo quitó.
 - Se compara solo con la foto de su carné. Quien no acepta igual pasa por la revisión de equipo.
-- La imagen se usa en la memoria de la estación y no se guarda.
-- Los términos y la política de privacidad dicen que la imagen y la foto del carné pueden enviarse a Amazon. Hoy la estación no las envía.
+- Ni la estación ni el servidor guardan la imagen.
+- Los términos y la política de privacidad dicen que la imagen y la foto del carné pueden enviarse a Amazon.
 - El texto del permiso es provisional: falta la aprobación del abogado.
 
 ## Internet
 
-La estación trabaja con la última lista, igual que un celular de portería, y revisa equipo y cara sin internet. Donde no hay conexión, se usa el wifi de un celular que comparta datos. Con una lista de más de 24 horas, nadie pasa sin el guarda.
+La estación trabaja con la última lista, igual que un celular de portería, y revisa el equipo sin internet. La cara sí lo necesita. Donde no hay conexión, se usa el wifi de un celular que comparta datos. Con una lista de más de 24 horas, nadie pasa sin el guarda.
 
 ## Modelos
 
 No están en el repositorio.
 
-| Archivo                               | Para qué                            | Licencia   | De dónde                                                                                   |
-| ------------------------------------- | ----------------------------------- | ---------- | ------------------------------------------------------------------------------------------ |
-| `ppe_rfdetr_small_v1.onnx`            | Encontrar persona, cabeza y chaleco | Apache 2.0 | [infra-intelligence](https://huggingface.co/infra-intelligence/ppe-rfdetr-small)           |
-| `ppe_head_cls_v1.onnx`                | Decir si la cabeza lleva casco      | Apache 2.0 | La misma página                                                                            |
-| `face_detection_yunet_2023mar.onnx`   | Encontrar la cara                   | MIT        | [OpenCV Zoo](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet)   |
-| `face_recognition_sface_2021dec.onnx` | Comparar dos caras                  | Apache 2.0 | [OpenCV Zoo](https://github.com/opencv/opencv_zoo/tree/main/models/face_recognition_sface) |
+| Archivo                    | Para qué                            | Licencia   | De dónde                                                                         |
+| -------------------------- | ----------------------------------- | ---------- | -------------------------------------------------------------------------------- |
+| `ppe_rfdetr_small_v1.onnx` | Encontrar persona, cabeza y chaleco | Apache 2.0 | [infra-intelligence](https://huggingface.co/infra-intelligence/ppe-rfdetr-small) |
+| `ppe_head_cls_v1.onnx`     | Decir si la cabeza lleva casco      | Apache 2.0 | La misma página                                                                  |
 
 Límites conocidos:
 
 - El de equipo reconoce solo casco y chaleco. Sus autores miden que detecta 86 de cada 100 personas sin casco, y piden no usarlo para sancionar ni para reemplazar la revisión de una persona. Confunde gorras y capuchas con cascos.
-- El de comparar caras tiene una [pregunta abierta](https://github.com/opencv/opencv_zoo/issues/313) sobre las fotos con que se entrenó y su uso comercial. Hay que resolverla antes de usarlo en una planta.
 
 ## Amazon
 
-Solo está en la página de prueba, para comparar los dos caminos. Usa la sesión de AWS de quien arranca el programa: `AWS_PROFILE=radarepp npm start -w apps/station`.
+Amazon Rekognition compara solo la cara, y solo donde la planta lo encendió y la persona lo aceptó. Lo demás lo ve el modelo de la estación.
+
+1. La estación le manda la imagen a nuestro servidor. La estación no guarda ninguna clave.
+2. El servidor vuelve a revisar los dos permisos, busca la foto del carné y le pregunta a Amazon. No guarda la imagen.
+3. Amazon tiene que estar 95 de 100 seguro, y la cara tiene que ser la más grande de la imagen. Quien está detrás no cuenta.
+
+Basta una respuesta buena. Si no, prueba hasta 5 veces, cada 3 segundos. Cada comparación cuesta cerca de $0.001, y una estación no puede pedir más de 30 por minuto.
+
+Sin internet, o si Amazon no responde, el guarda confirma a la persona. En Ingresos queda como un motivo distinto a «no confirmó que fuera la persona».
+
+No distingue una cara de una foto impresa o de una pantalla: el guarda tiene que poder ver la estación.
+
+### Cómo se enciende en un ambiente
+
+1. Crear en AWS un usuario que solo pueda usar `rekognition:CompareFaces`, sin entrada a la consola, y una clave para él.
+2. Poner la clave en `FACES_KEY` y `FACES_SECRET`, en el `.env` del servidor. Vacías, en Ajustes sale que todavía no está disponible.
 
 Amazon puede guardar las imágenes para mejorar sus servicios. Para el prototipo se aceptó así. Antes de producción hay que activar la exclusión de los servicios de IA desde la cuenta principal de la organización de AWS.

@@ -3,8 +3,8 @@ import {
   checkSchema,
   type Seen,
   STATION_SEES,
-  type StationSettings,
   stationSettingsSchema,
+  type StationState,
 } from '@radarepp/schema';
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -20,7 +20,7 @@ const actions: Record<Check, string> = {
 };
 
 /** What the camera of the stations checks, inside the settings. */
-export function StationForm(props: { settings: StationSettings; reload: () => Promise<unknown> }) {
+export function StationForm(props: { settings: StationState; reload: () => Promise<unknown> }) {
   const { settings, reload } = props;
   const [message, setMessage] = useState('');
   return (
@@ -73,10 +73,17 @@ export function StationForm(props: { settings: StationSettings; reload: () => Pr
           <span className="grow">
             Confirmar la cara
             <small>
-              Compara a la persona con la foto de su carné. Solo a quien lo aceptó en su perfil.
+              {settings.faceReady
+                ? 'Compara a la persona con la foto de su carné, solo si lo aceptó en su perfil. Usa Amazon y necesita internet.'
+                : 'Todavía no está disponible.'}
             </small>
           </span>
-          <input name="face" type="checkbox" defaultChecked={settings.face} />
+          <input
+            name="face"
+            type="checkbox"
+            defaultChecked={settings.face && settings.faceReady}
+            disabled={!settings.faceReady}
+          />
         </label>
       </Form>
       <p role="status">{message}</p>
@@ -91,7 +98,7 @@ export function StationForm(props: { settings: StationSettings; reload: () => Pr
       <h3>Sin internet en la entrada</h3>
       <p className="muted">
         Conectá la estación al wifi de un celular que comparta sus datos. Si se cae la señal, sigue
-        trabajando con la última lista.
+        trabajando con la última lista, y el guarda confirma la cara.
       </p>
     </section>
   );

@@ -26,6 +26,7 @@ import {
   GatePhonesController,
   StationSettingsController,
 } from './gate/gate.controller.js';
+import { FacesService } from './gate/faces.service.js';
 import { GateAccessController, GateConnectController } from './gate/gate-access.controller.js';
 import { GateGuard } from './gate/gate.guard.js';
 import { GateService } from './gate/gate.service.js';
@@ -100,6 +101,7 @@ class AppModule {
         WorkerPhoneGuard,
         PhonesService,
         StationService,
+        FacesService,
         NoticesService,
         GateService,
         GateGuard,

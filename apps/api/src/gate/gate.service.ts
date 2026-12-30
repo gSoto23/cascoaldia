@@ -15,6 +15,7 @@ import { EquipmentService } from '../equipment/equipment.service.js';
 import { PeopleService } from '../people/people.service.js';
 import { PinsService } from '../profile/pins.service.js';
 import { today } from '../today.js';
+import { FacesService } from './faces.service.js';
 import { NoticesService } from './notices.service.js';
 import type { Phone } from './phones.service.js';
 import { gateEntries, gatePhones } from './schema.js';
@@ -32,6 +33,7 @@ export class GateService {
     @Inject(NoticesService) private readonly notices: NoticesService,
     @Inject(StationService) private readonly stations: StationService,
     @Inject(PinsService) private readonly pins: PinsService,
+    @Inject(FacesService) private readonly faces: FacesService,
   ) {}
 
   /** Written field by field: a phone can get lost. */
@@ -73,7 +75,7 @@ export class GateService {
             picture: items.get(id)?.picture ?? 'other',
             expiresOn,
           })),
-          face: station.face && faces.has(person.id),
+          face: this.faces.ready && station.face && person.photoId !== null && faces.has(person.id),
           permits: contractor
             ? own.map(({ startsOn, endsOn, papers, onPayroll }) => ({
                 startsOn,

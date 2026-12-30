@@ -6,10 +6,6 @@ import { readFile } from 'node:fs/promises';
 const FILES = {
   'ppe_rfdetr_small_v1.onnx': 'bda7b9bc61290d315ad37fb272e50b0c97d37cd678b6083a77fa662f3ab45670',
   'ppe_head_cls_v1.onnx': 'a741e51e698a02d1611cd86bf7cbc0badc1784e0ac607791f124c5d203048c38',
-  'face_detection_yunet_2023mar.onnx':
-    '8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4',
-  'face_recognition_sface_2021dec.onnx':
-    '0ba9fbfa01b5270c96627c4ef784da859931e02f04419c829e83484087c34e79',
 };
 
 export async function loadModel(name: keyof typeof FILES): Promise<InferenceSession> {

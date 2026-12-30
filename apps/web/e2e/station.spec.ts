@@ -1,5 +1,5 @@
 import { chromium, expect, type Page, test } from '@playwright/test';
-import { pairingSchema } from '@radarepp/schema';
+import { gateListSchema, pairingSchema } from '@radarepp/schema';
 import { enterPassword, expectNoOverflow, newCompany, watch } from './manager.js';
 
 let company: Awaited<ReturnType<typeof newCompany>>;
@@ -21,7 +21,7 @@ test('the station looks for the equipment, and the plant decides what happens wi
   page,
 }, info) => {
   test.skip(info.project.name === 'celular', 'It is a tall screen of its own');
-  test.setTimeout(120_000);
+  test.setTimeout(240_000);
   const ana = await company.person('Ana Solís Mora', {
     induction: '2099-01-01',
     helmet: '2099-01-01',
@@ -63,7 +63,7 @@ test('the station looks for the equipment, and the plant decides what happens wi
       looks++;
       sent = route.request().postDataBuffer()?.length ?? 0;
       await (works
-        ? route.fulfill({ json: { equipment: blinks && looks % 2 ? [] : sees, face: null } })
+        ? route.fulfill({ json: { equipment: blinks && looks % 2 ? [] : sees } })
         : route.abort());
     });
     await station.goto(company.at(`/estacion#${token}`));
@@ -101,6 +101,8 @@ test('the station looks for the equipment, and the plant decides what happens wi
     // The manager makes it stop people.
     await page.goto(company.at('/ajustes/estacion'));
     await expect(page.getByLabel('Confirmar la cara')).not.toBeChecked();
+    // Without a key of Amazon, there is nothing to turn on.
+    await expect(page.getByLabel('Confirmar la cara')).toBeDisabled();
     await page.getByRole('group', { name: 'Casco' }).getByLabel('No pasa').check();
     await page.getByRole('button', { name: 'Guardar' }).click();
     await expect(page.getByText('Guardado.')).toBeVisible();
@@ -127,6 +129,53 @@ test('the station looks for the equipment, and the plant decides what happens wi
     await station.getByRole('button', { name: 'Dejar pasar' }).click();
     await expect(heading(station, 'Pasa')).toBeVisible();
     await expect(heading(station, 'Escaneá tu carné')).toBeVisible();
+
+    // Amazon is not here: this says that Ana accepted, and answers for the server.
+    works = true;
+    blinks = false;
+    let same: boolean | undefined = true;
+    const faces: number[] = [];
+    await station.route('**/api/gate-access/people/*/face', async (route) => {
+      expect(route.request().url()).toContain(ana.id);
+      faces.push(route.request().postDataBuffer()?.length ?? 0);
+      await (same === undefined ? route.abort() : route.fulfill({ json: { same } }));
+    });
+    await station.route('**/api/gate-access/list', async (route) => {
+      const answer = await route.fetch();
+      const all = gateListSchema.parse(await answer.json());
+      const people = all.people.map((one) => ({ ...one, face: one.id === ana.id }));
+      await route.fulfill({ json: { ...all, people } });
+    });
+    await station.reload();
+    await expect(heading(station, 'Escaneá tu carné')).toBeVisible();
+    const withFaces = station.waitForResponse('**/gate-access/list');
+    await station.evaluate(() => dispatchEvent(new Event('online')));
+    await withFaces;
+    await station.waitForTimeout(1000);
+    await read(station, ana.badge);
+    await expect(station.getByText('Tu cara')).toBeVisible();
+    await expect(heading(station, 'Pasa')).toBeVisible();
+    // One is enough, because each one costs.
+    expect(faces).toHaveLength(1);
+    expect(faces[0]).toBeGreaterThan(1000);
+    await expect(heading(station, 'Escaneá tu carné')).toBeVisible();
+
+    // Another face, or no internet: the guard decides, and the reason is not the same.
+    for (const [answer, reason] of [
+      [false, 'La cámara no confirmó que fuera la persona del carné.'],
+      [undefined, 'No se pudo confirmar la cara: falta internet o Amazon no respondió.'],
+    ] as const) {
+      same = answer;
+      faces.length = 0;
+      await station.reload();
+      await read(station, ana.badge);
+      await expect(heading(station, 'No pasa')).toBeVisible({ timeout: 35_000 });
+      await expect(station.getByText(reason)).toBeVisible();
+      await expect(station.getByText('La cámara no vio')).toBeHidden();
+      await expect(station.getByRole('button', { name: 'Soy el guarda' })).toBeVisible();
+      expect(faces.length).toBeGreaterThan(1);
+      expect(faces.length).toBeLessThanOrEqual(5);
+    }
     expect(problems.filter((problem) => !problem.includes('ERR_FAILED'))).toEqual([]);
 
     await expect(async () => {

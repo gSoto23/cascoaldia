@@ -1,6 +1,5 @@
 import { expect, test } from 'vitest';
 import { aroundHead, type Found, inFront } from '../src/equipment.ts';
-import { fit, likeness, straighten } from '../src/face.ts';
 import { cropSquare } from '../src/image.ts';
 
 const person: Found = { kind: 0, box: [100, 0, 300, 1000], score: 0.9 };
@@ -32,42 +31,4 @@ test('what is outside of the picture is black', async () => {
   expect([data[0], data[data.length - 1]]).toEqual([0, 255]);
   const apart = await cropSquare(white, [10, 10, 14, 14], 4);
   expect(Math.max(...apart.data)).toBe(0);
-});
-
-test('turns, resizes and moves points to their place', () => {
-  const { a, b, x, y } = fit(
-    [
-      [0, 0],
-      [1, 0],
-      [0, 1],
-    ],
-    [
-      [5, 5],
-      [5, 7],
-      [3, 5],
-    ],
-  );
-  [a, b, x, y].forEach((value, i) => {
-    expect(value).toBeCloseTo([0, 2, 5, 5][i] ?? NaN);
-  });
-});
-
-test('a face that is already in its place does not change', () => {
-  const data = Uint8Array.from({ length: 112 * 112 * 3 }, (_, i) => (i * 7) % 256);
-  const picture = { data, width: 112, height: 112 };
-  const points: [number, number][] = [
-    [38.2946, 51.6963],
-    [73.5318, 51.5014],
-    [56.0252, 71.7366],
-    [41.5493, 92.3655],
-    [70.7299, 92.2041],
-  ];
-  // The edge may fall a hair outside.
-  const middle = (50 * 112 + 50) * 3;
-  expect(straighten(picture, points).data[middle]).toBe(data[middle]);
-});
-
-test('measures how alike two descriptions are', () => {
-  expect(likeness(Float32Array.of(1, 2), Float32Array.of(2, 4))).toBeCloseTo(1);
-  expect(likeness(Float32Array.of(1, 0), Float32Array.of(0, 3))).toBe(0);
 });

@@ -1,6 +1,7 @@
 import {
   type Connection,
   connectionSchema,
+  faceAnswerSchema,
   type GateList,
   gateListSchema,
   LINK_HEADER,
@@ -26,12 +27,18 @@ const TIMEOUT = 20_000;
 /** A list newer than this is not asked for again. */
 const FRESH = 2 * 60_000;
 
-async function ask(path: string, token: string, body?: unknown): Promise<Response> {
+async function ask(
+  path: string,
+  token: string,
+  body?: unknown,
+  timeout = TIMEOUT,
+): Promise<Response> {
+  const picture = body instanceof Blob;
   const response = await fetch(`${base}/api${path}`, {
     method: body ? 'POST' : 'GET',
-    headers: { [LINK_HEADER]: token, 'content-type': 'application/json' },
-    ...(body ? { body: JSON.stringify(body) } : {}),
-    signal: AbortSignal.timeout(TIMEOUT),
+    headers: { [LINK_HEADER]: token, 'content-type': picture ? 'image/jpeg' : 'application/json' },
+    ...(body ? { body: picture ? body : JSON.stringify(body) } : {}),
+    signal: AbortSignal.timeout(timeout),
   });
   if (response.status === 401) throw new Refused();
   if (!response.ok) throw new Error(`Unexpected answer from the server: ${response.status}`);
@@ -47,6 +54,12 @@ export async function connect(code: string): Promise<Connection> {
   await forget();
   await keep('connection', connection);
   return connection;
+}
+
+/** The server compares it with the photo of the badge. */
+export async function confirmFace(token: string, personId: string, picture: Blob) {
+  const response = await ask(`/gate-access/people/${personId}/face`, token, picture, 8000);
+  return faceAnswerSchema.parse(await response.json()).same;
 }
 
 /** `held` is on the screen right now, and may still change. */

@@ -22,6 +22,9 @@ const defaults = {
   SMTP_PORT: '54332',
   // Password of the invented managers.
   SEED_PASSWORD: secret(),
+  // Empty, the stations do not compare faces: docs/estacion.md.
+  FACES_KEY: '',
+  FACES_SECRET: '',
   // Empty hides the button. How to fill them: docs/acceso.md.
   GOOGLE_CLIENT_ID: '',
   GOOGLE_CLIENT_SECRET: '',

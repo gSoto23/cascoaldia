@@ -19,11 +19,13 @@ import {
   phoneInputSchema,
   type Phones,
   type StationSettings,
+  type StationState,
   stationSettingsSchema,
 } from '@radarepp/schema';
 import { CurrentManager } from '../access/access.guard.js';
 import type { Manager } from '../access/access.service.js';
 import { Validate } from '../validate.js';
+import { FacesService } from './faces.service.js';
 import { GateService } from './gate.service.js';
 import { PhonesService } from './phones.service.js';
 import { StationService } from './station.service.js';
@@ -71,11 +73,14 @@ export class EntriesController {
 
 @Controller('station-settings')
 export class StationSettingsController {
-  constructor(@Inject(StationService) private readonly stations: StationService) {}
+  constructor(
+    @Inject(StationService) private readonly stations: StationService,
+    @Inject(FacesService) private readonly faces: FacesService,
+  ) {}
 
   @Get()
-  read(@CurrentManager() { companyId }: Manager): Promise<StationSettings> {
-    return this.stations.settings(companyId);
+  async read(@CurrentManager() { companyId }: Manager): Promise<StationState> {
+    return { ...(await this.stations.settings(companyId)), faceReady: this.faces.ready };
   }
 
   @Put()

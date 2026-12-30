@@ -13,6 +13,10 @@ const envSchema = z.object({
   FILES_ENDPOINT: z.string().default(''),
   FILES_KEY: z.string().default(''),
   FILES_SECRET: z.string().default(''),
+  /** Only to compare faces with Amazon. Without a key, nobody can. */
+  FACES_KEY: z.string().default(''),
+  FACES_SECRET: z.string().default(''),
+  FACES_ENDPOINT: z.string().default(''),
   SMTP_URL: z.url(),
   MAIL_FROM: z.string().min(1),
   GOOGLE_CLIENT_ID: z.string().default(''),

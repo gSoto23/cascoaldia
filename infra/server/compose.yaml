@@ -33,6 +33,8 @@ services:
       <<: [*roles, *files, *mail]
       APP_URL: https://${DOMAIN:?}
       AUTH_SECRET: ${AUTH_SECRET:?}
+      FACES_KEY: ${FACES_KEY:-}
+      FACES_SECRET: ${FACES_SECRET:-}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       MICROSOFT_CLIENT_ID: ${MICROSOFT_CLIENT_ID:-}
