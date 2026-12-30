@@ -48,6 +48,14 @@ export const stationSettingsSchema = z.object({
 });
 export type StationSettings = z.infer<typeof stationSettingsSchema>;
 
+/** As the manager sees it. Without Amazon here, nobody can turn on the face. */
+export const stationStateSchema = stationSettingsSchema.extend({ faceReady: z.boolean() });
+export type StationState = z.infer<typeof stationStateSchema>;
+
+/** If the person in front of the camera is the one of the badge. */
+export const faceAnswerSchema = z.object({ same: z.boolean() });
+export type FaceAnswer = z.infer<typeof faceAnswerSchema>;
+
 /** The least a guard needs to decide without signal. */
 export const gateListSchema = z.object({
   madeAt: z.iso.datetime(),
@@ -67,7 +75,7 @@ export const gateListSchema = z.object({
       equipment: z.array(
         z.object({ name: z.string(), picture: pictureSchema, expiresOn: daySchema.nullable() }),
       ),
-      /** The plant uses it, and this person accepted it. */
+      /** The plant uses it, this person accepted it, and there is a photo to compare. */
       face: z.boolean(),
       permits: z.array(permitSchema).nullable(),
     }),
@@ -77,7 +85,12 @@ export type GateList = z.infer<typeof gateListSchema>;
 export type GatePerson = GateList['people'][number];
 
 /** What the camera of a station finds. Someone may pass with one of these. */
-export const CAMERA_REASONS = ['equipment_not_seen', 'face_not_matched', 'camera_failed'] as const;
+export const CAMERA_REASONS = [
+  'equipment_not_seen',
+  'face_not_matched',
+  'face_not_checked',
+  'camera_failed',
+] as const;
 
 /** Besides the rule, what a guard finds or decides. */
 export const entryReasonSchema = z.object({

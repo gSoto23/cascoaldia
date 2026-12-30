@@ -19,9 +19,10 @@ import { hoursOf, KeptPhoto } from './Checking.js';
 import { fingerprint } from './fingerprint.js';
 import { type List, pinField } from './Gate.js';
 import { tryPin } from './pin.js';
-import { look, takePicture, type Target } from './recognizer.js';
+import { look, takePicture } from './recognizer.js';
 import { Camera, useReader } from './Scanner.js';
-import { photo, saveEntry } from './store.js';
+import { saveEntry } from './store.js';
+import { confirmFace } from './sync.js';
 
 interface Props {
   connection: Connection;
@@ -36,6 +37,11 @@ const SHOW = 10;
 /** Seconds each answer stays on the screen. */
 const STAYS = { go: 4, warn: 8, stop: 20 };
 const SAME_BADGE = 5000;
+/** Each picture of a face costs, so they are few and spread over the time. */
+const FACE_TRIES = 5;
+const FACE_EVERY = 3000;
+
+type Target = Seen | 'face';
 
 /** Something to look for, and what happens without it. */
 interface Item {
@@ -53,6 +59,8 @@ type Step =
   | { at: 'looking'; scan: Scan & { person: GatePerson }; items: Item[] }
   | { at: 'done'; scan: Scan; saved: boolean };
 
+const wait = (time: number) => new Promise((resolve) => setTimeout(resolve, time));
+
 const isSeen = (picture: string): picture is Seen =>
   (STATION_SEES as readonly string[]).includes(picture);
 
@@ -64,8 +72,7 @@ function itemsOf(person: GatePerson, list: List): Item[] {
     if (items.some(({ target }) => target === picture)) continue;
     items.push({ target: picture, name, check: list.checks[picture] });
   }
-  if (person.face && person.photoId)
-    items.push({ target: 'face', name: 'Tu cara', check: 'block' });
+  if (person.face) items.push({ target: 'face', name: 'Tu cara', check: 'block' });
   return items;
 }
 
@@ -108,12 +115,13 @@ export function Station({ connection, list, onHold, onChange }: Props) {
   }
 
   /** What was not seen decides, and stays written. */
-  function finishLooking(scan: Scan, missing: Item[], failed: boolean) {
-    const reasons: EntryReason[] = failed
-      ? [{ code: 'camera_failed' }]
-      : missing.map(({ target, name }) =>
-          target === 'face' ? { code: 'face_not_matched' } : { code: 'equipment_not_seen', name },
-        );
+  function finishLooking(scan: Scan, missing: Item[], { camera, face }: Answered) {
+    const equipment = missing.filter(({ target }) => target !== 'face');
+    const reasons: EntryReason[] = camera
+      ? equipment.map(({ name }) => ({ code: 'equipment_not_seen', name }))
+      : equipment.slice(0, 1).map(() => ({ code: 'camera_failed' }));
+    if (missing.length > equipment.length)
+      reasons.push({ code: face ? 'face_not_matched' : 'face_not_checked' });
     const passed = missing.every(({ check }) => check !== 'block');
     void decideOn({ ...scan, entry: { ...scan.entry, passed, reasons } });
   }
@@ -157,8 +165,9 @@ export function Station({ connection, list, onHold, onChange }: Props) {
           person={step.scan.person}
           items={step.items}
           video={video}
-          onDone={(missing, failed) => {
-            finishLooking(step.scan, missing, failed);
+          token={connection.token}
+          onDone={(missing, answered) => {
+            finishLooking(step.scan, missing, answered);
           }}
         />
       )}
@@ -177,15 +186,22 @@ export function Station({ connection, list, onHold, onChange }: Props) {
   );
 }
 
+/** Who ever answered. Otherwise the fault is of the station, not of the person. */
+interface Answered {
+  camera: boolean;
+  face: boolean;
+}
+
 interface LookingProps {
   person: GatePerson;
   items: Item[];
   video: RefObject<HTMLVideoElement | null>;
-  onDone: (missing: Item[], failed: boolean) => void;
+  token: string;
+  onDone: (missing: Item[], answered: Answered) => void;
 }
 
-/** Marks each thing when two pictures in a row show it: a single one can be wrong. */
-function Looking({ person, items, video, onDone }: LookingProps) {
+/** Marks the equipment when two pictures in a row show it: a single one can be wrong. */
+function Looking({ person, items, video, token, onDone }: LookingProps) {
   const [found, setFound] = useState<ReadonlySet<Target>>(new Set());
   const [left, setLeft] = useState(STILL + SHOW);
   const done = useRef(onDone);
@@ -195,45 +211,74 @@ function Looking({ person, items, video, onDone }: LookingProps) {
 
   useEffect(() => {
     const all = new Set<Target>();
-    let before = new Set<Target>();
     const until = Date.now() + (STILL + SHOW) * 1000;
+    const answered = { camera: false, face: false };
     let closed = false;
-    /** If it ever answered. Otherwise the fault is of the station, not of the person. */
-    let answered = false;
     const clock = setInterval(() => {
       setLeft(Math.max(0, Math.ceil((until - Date.now()) / 1000)));
     }, 250);
 
     const missing = () => items.filter(({ target }) => !all.has(target));
-    async function run() {
-      const face = items.some(({ target }) => target === 'face');
-      const own = face && person.photoId ? await photo(person.photoId) : undefined;
-      while (!closed && missing().length > 0 && Date.now() < until) {
+    const mark = (target: Target) => {
+      all.add(target);
+      setFound(new Set(all));
+    };
+
+    /** Takes a picture and asks, until it is done, there is no more time or it was enough. */
+    async function repeat(
+      pending: () => boolean,
+      every: number,
+      check: (picture: Blob) => Promise<void>,
+      tries = Infinity,
+    ) {
+      while (!closed && pending() && tries > 0 && Date.now() < until) {
         try {
           const picture = video.current && (await takePicture(video.current));
           if (picture) {
-            const now = await look(picture, all.has('face') ? undefined : own);
-            for (const target of now) if (before.has(target)) all.add(target);
-            before = now;
-            answered = true;
-            setFound(new Set(all));
+            tries--;
+            await check(picture);
           }
         } catch (error) {
-          before = new Set();
           console.warn('The camera could not check', error);
         }
-        await new Promise((resolve) => setTimeout(resolve, 300));
+        if (pending()) await wait(every);
       }
+    }
+
+    async function run() {
+      let before: Seen[] = [];
+      await Promise.all([
+        repeat(
+          () => missing().some(({ target }) => target !== 'face'),
+          300,
+          async (picture) => {
+            const last = before;
+            before = [];
+            before = await look(picture);
+            answered.camera = true;
+            for (const item of before) if (last.includes(item)) mark(item);
+          },
+        ),
+        repeat(
+          () => missing().some(({ target }) => target === 'face'),
+          FACE_EVERY,
+          async (picture) => {
+            if (await confirmFace(token, person.id, picture)) mark('face');
+            answered.face = true;
+          },
+          FACE_TRIES,
+        ),
+      ]);
       // Time to see the last mark.
-      await new Promise((resolve) => setTimeout(resolve, 700));
-      if (!closed) done.current(missing(), !answered);
+      await wait(700);
+      if (!closed) done.current(missing(), answered);
     }
     void run();
     return () => {
       closed = true;
       clearInterval(clock);
     };
-  }, [items, person, video]);
+  }, [items, person, video, token]);
 
   const missing = items.filter(({ target }) => !found.has(target));
   const show = left <= SHOW && missing.length > 0;

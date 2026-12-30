@@ -6,7 +6,7 @@ import {
   phonesSchema,
   type Picture,
   pictureSchema,
-  stationSettingsSchema,
+  stationStateSchema,
 } from '@radarepp/schema';
 import { type ReactNode, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
@@ -41,7 +41,7 @@ export function Settings() {
   const catalog = useData(catalogSchema, '/catalog');
   const courses = useData(coursesSchema, '/courses');
   const phones = useData(phonesSchema, '/gate-phones');
-  const station = useData(stationSettingsSchema, '/station-settings');
+  const station = useData(stationStateSchema, '/station-settings');
   const shown = topics.find(({ key }) => key === (section ?? 'puestos'))?.key;
   if (!shown) return <Navigate to="/ajustes" replace />;
 

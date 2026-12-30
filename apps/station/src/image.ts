@@ -21,7 +21,7 @@ export async function open(file: Buffer): Promise<Picture> {
 }
 
 /** The color at a place between points. What falls outside is black. */
-export function colorAt({ data, width, height }: Picture, x: number, y: number, color: number) {
+function colorAt({ data, width, height }: Picture, x: number, y: number, color: number) {
   const [left, top] = [Math.floor(x), Math.floor(y)];
   const [right, down] = [x - left, y - top];
   const at = (column: number, row: number) =>
@@ -76,13 +76,12 @@ export async function cropSquare(
 }
 
 /** As the models want it: each color apart. */
-export function toPlanes({ data, width, height }: Picture, order: 'rgb' | 'bgr'): Float32Array {
+export function toPlanes({ data, width, height }: Picture): Float32Array {
   const size = width * height;
   const planes = new Float32Array(size * 3);
   for (let i = 0; i < size; i++) {
     for (let color = 0; color < 3; color++) {
-      const plane = order === 'rgb' ? color : 2 - color;
-      planes[plane * size + i] = data[i * 3 + color] ?? 0;
+      planes[color * size + i] = data[i * 3 + color] ?? 0;
     }
   }
   return planes;

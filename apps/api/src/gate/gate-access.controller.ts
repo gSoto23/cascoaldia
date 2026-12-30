@@ -8,6 +8,7 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Req,
   StreamableFile,
   UseGuards,
 } from '@nestjs/common';
@@ -15,11 +16,15 @@ import {
   type Connection,
   type EntriesInput,
   entriesInputSchema,
+  type FaceAnswer,
   type GateList,
   LINK_HEADER,
 } from '@radarepp/schema';
+import type { Request } from 'express';
 import { Public } from '../access/access.guard.js';
 import { Validate } from '../validate.js';
+import { readFile } from '../files/body.js';
+import { FacesService } from './faces.service.js';
 import { CurrentPhone, GateGuard } from './gate.guard.js';
 import { GateService } from './gate.service.js';
 import { type Phone, PhonesService } from './phones.service.js';
@@ -42,7 +47,10 @@ export class GateConnectController {
 @UseGuards(GateGuard)
 @Controller('gate-access')
 export class GateAccessController {
-  constructor(@Inject(GateService) private readonly gate: GateService) {}
+  constructor(
+    @Inject(GateService) private readonly gate: GateService,
+    @Inject(FacesService) private readonly faces: FacesService,
+  ) {}
 
   @Get('list')
   list(@CurrentPhone() { companyId }: Phone): Promise<GateList> {
@@ -55,6 +63,17 @@ export class GateAccessController {
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<StreamableFile> {
     return new StreamableFile(await this.gate.photo(companyId, id), { type: 'image/webp' });
+  }
+
+  /** The body is the JPEG of the camera itself. Nobody keeps it here. */
+  @Post('people/:id/face')
+  @HttpCode(200)
+  async face(
+    @CurrentPhone() phone: Phone,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() request: Request,
+  ): Promise<FaceAnswer> {
+    return this.faces.confirm(phone, id, await readFile(request, 4));
   }
 
   @Post('entries')

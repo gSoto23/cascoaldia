@@ -82,7 +82,7 @@ export class EquipmentModel {
 
   /** What the person in front is wearing, and how it was decided. */
   async look(picture: Picture): Promise<Look> {
-    const small = toPlanes(stretch(picture, SIZE, SIZE), 'rgb');
+    const small = toPlanes(stretch(picture, SIZE, SIZE));
     const { dets6 = new Float32Array() } = await run(this.parts, small, [1, 3, SIZE, SIZE]);
     const found: Found[] = [];
     for (let i = 0; i + 5 < dets6.length; i += 6) {
@@ -95,7 +95,7 @@ export class EquipmentModel {
     if (!person) return { equipment: [], details: null };
     const head = await cropSquare(picture, aroundHead(person.head), HEAD_SIZE);
     const shape = [1, 3, HEAD_SIZE, HEAD_SIZE];
-    const { p_helmet: answer } = await run(this.heads, toPlanes(head, 'rgb'), shape);
+    const { p_helmet: answer } = await run(this.heads, toPlanes(head), shape);
     const helmet = answer?.[0] ?? 0;
     return {
       equipment: [
