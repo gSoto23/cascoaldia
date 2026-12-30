@@ -7,6 +7,7 @@ import {
   gateListSchema,
   LINK_HEADER,
   MAX_ENTRIES,
+  PAGE,
   pairingSchema,
   phonesSchema,
   stationSettingsSchema,
@@ -348,7 +349,33 @@ describe('entries', () => {
       plant.entry({ passed: false, reasons }),
     );
     expect(await record(phone, queue)).toBe(204);
-    expect((await plant.entries()).entries).toHaveLength(MAX_ENTRIES);
+    const first = await plant.entries();
+    expect(first).toMatchObject({ passed: 0, stopped: MAX_ENTRIES, stillStopped: 1, page: 1 });
+    expect(first.entries).toHaveLength(PAGE);
+    const all = first.entries.map(({ id }) => id);
+    for (const page of [2, 3, 4]) {
+      all.push(...(await plant.entries(`?page=${page}&result=stopped`)).entries.map((e) => e.id));
+    }
+    expect(all.sort()).toEqual(queue.map(({ id }) => id).sort());
+    expect((await plant.entries('?result=passed')).entries).toEqual([]);
+
+    // The person solved it: the tries stay, and nobody is stopped any more.
+    await record(phone, [plant.entry({ scannedAt: new Date(Date.now() + 1).toISOString() })]);
+    expect(await plant.entries()).toMatchObject({ passed: 1, stillStopped: 0 });
+  });
+
+  test('many phones at once lose nothing, and the same scan sent three times is one', async () => {
+    const plant = await newPlant();
+    const phones = [];
+    for (let i = 0; i < 5; i++) phones.push(await plant.connect());
+    const scans = phones.flatMap((phone) =>
+      Array.from({ length: 30 }, () => ({ phone, entry: plant.entry() })),
+    );
+    const answers = await Promise.all(
+      [...scans, ...scans, ...scans].map(({ phone, entry }) => record(phone, [entry])),
+    );
+    expect(new Set(answers)).toEqual(new Set([204]));
+    expect(await plant.entries()).toMatchObject({ passed: scans.length, stopped: 0 });
   });
 
   test('one strange entry does not block the rest', async () => {

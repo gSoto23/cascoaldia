@@ -253,7 +253,7 @@ Un solo servidor puede caer. La portería sigue trabajando con la lista guardada
 | Un cliente exige disponibilidad por contrato | Segundo servidor y balanceador | +$30 a $42 |
 | Más de lo que Lightsail da | Los mismos contenedores pasan a ECS y RDS | Se cotiza |
 
-El servidor no guarda nada propio: sesiones, archivos y tareas viven fuera. Por eso se puede sumar otro sin cambiar el código.
+El servidor no guarda nada propio: sesiones, archivos y tareas viven fuera. Para sumar otro solo falta pasar a la base el límite de caras por minuto, que hoy se cuenta en memoria.
 
 ## Repositorio
 
@@ -574,3 +574,27 @@ Cambia la sección «Cámara: el plus de venta». Los detalles están en `docs/e
 | Programa de la estación | `apps/station`, un programa que corre solo en esa computadora y no se publica en el servidor | El navegador muestra las pantallas; el reconocimiento va más rápido fuera de él |
 
 Dependencias nuevas: `onnxruntime-node` corre los modelos en el procesador de la estación, y `@aws-sdk/client-rekognition` le pregunta a Amazon desde el servidor.
+
+### Escala
+
+`npm run load` llena una base aparte con 200 cuentas y 100.000 personas inventadas, una de ellas con 5.000, y 800 celulares de portería. Usa la memoria de stage. Al final borra lo que creó.
+
+| Tema | Decisión | Por qué |
+| --- | --- | --- |
+| Escaneo | Cada celular o estación decide con su lista guardada y manda el ingreso después | Nadie espera al servidor para pasar, aunque escaneen muchos a la vez |
+| Ingreso repetido | El celular le pone el número. Mandarlo varias veces lo guarda una | Con mala señal la respuesta se pierde y hay que mandarlo otra vez |
+| Mucha gente a la vez | La base atiende 10 a la vez por cada tipo de acceso y el resto espera. A los 10 segundos se rechaza | El celular conserva el ingreso y lo vuelve a mandar |
+| Listas | El servidor busca, filtra y manda 50 a la vez | Usuarios de una planta de 5.000 pesaba 3 MB y ahora 33 KB |
+| Índices | Toda tabla que se lee por empresa tiene uno que empieza por ella. Una prueba lo exige | La base recorría lo de todas las cuentas para leer una |
+
+Medido el 30 de diciembre de 2026 en esta computadora. Los tiempos sirven para comparar, no para prometer: el servidor de Lightsail es otro procesador.
+
+| Prueba | Con 2 procesadores | Con medio procesador |
+| --- | --- | --- |
+| Escaneos con 200 a la vez | 1.470 por segundo | 598 por segundo |
+| Lo mismo, mientras se renuevan listas y se usan pantallas | 441 por segundo | 127 por segundo |
+| 800 escaneos a la vez, la mitad en menos de | 0,5 s | 1,1 s |
+| Listas de portería de 500 personas | 69 por segundo | 26 por segundo |
+| Escaneos guardados | 38.800 de 38.800 | 38.800 de 38.800 |
+
+Con 800 celulares, renovar la lista cada dos minutos pide unas 7 por segundo. Es lo que primero va a pedir un servidor más grande.

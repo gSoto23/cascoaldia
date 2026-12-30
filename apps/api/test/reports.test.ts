@@ -171,7 +171,7 @@ test('who left keeps the history, and appears to be chosen', async () => {
   const { plant, person } = await withHistory();
   await plant.browser.send(`/api/people/${person}/leave`, {});
   const { people } = reportPeopleSchema.parse(
-    await (await plant.browser.send('/api/reports/people')).json(),
+    await (await plant.browser.send('/api/reports/people?search=MORA')).json(),
   );
   expect(people).toMatchObject([{ id: person, name: 'Ana Mora', active: false }]);
   expect((await pdf(plant, `people/${person}`)).text).toContain('Ya no viene a la planta');

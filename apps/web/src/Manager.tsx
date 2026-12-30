@@ -2,7 +2,7 @@ import type { Me } from '@radarepp/schema';
 import { useLayoutEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router';
 import { AccountContext, AccountSection } from './Account.js';
-import { Badges } from './Badge.js';
+import { Badges, OneBadge } from './Badge.js';
 import { CheckEquipment } from './CheckEquipment.js';
 import { ContractorForm } from './ContractorForm.js';
 import { ContractorPage } from './ContractorPage.js';
@@ -81,7 +81,7 @@ export function Manager({ me, onChange, onSignOut }: Props) {
           <Route path="/personal/carnes" element={<Badges me={me} />} />
           <Route path="/personal/:id" element={<PersonPage />} />
           <Route path="/personal/:id/editar" element={<PersonForm />} />
-          <Route path="/personal/:id/carne" element={<Badges me={me} />} />
+          <Route path="/personal/:id/carne" element={<OneBadge me={me} />} />
           <Route path="/personal/:id/revisar" element={<CheckEquipment />} />
           <Route path="/contratistas" element={<Contractors />} />
           <Route path="/contratistas/nueva" element={<ContractorForm />} />

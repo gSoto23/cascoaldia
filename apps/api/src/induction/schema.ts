@@ -46,6 +46,7 @@ export const positionCourses = pgTable(
   'position_courses',
   { companyId: companyId(), positionId: uuid('position_id').notNull(), courseId: courseId() },
   (t) => [
+    index().on(t.companyId),
     primaryKey({ columns: [t.positionId, t.courseId] }),
     foreignKey({
       columns: [t.companyId, t.positionId],
@@ -63,6 +64,7 @@ export const personCourses = pgTable(
   'person_courses',
   { companyId: companyId(), personId: uuid('person_id').notNull(), courseId: courseId() },
   (t) => [
+    index().on(t.companyId, t.personId),
     primaryKey({ columns: [t.personId, t.courseId] }),
     foreignKey({
       columns: [t.companyId, t.personId],
@@ -141,6 +143,7 @@ export const inductionCorrections = pgTable(
     createdAt: createdAt(),
   },
   (t) => [
+    index().on(t.companyId, t.attemptId),
     foreignKey({
       columns: [t.companyId, t.attemptId],
       foreignColumns: [inductionAttempts.companyId, inductionAttempts.id],

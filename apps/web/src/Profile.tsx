@@ -9,6 +9,7 @@ import {
   type Sizes,
   type SizeKind,
   TERMS_VERSION,
+  expiration,
 } from '@radarepp/schema';
 import { type ChangeEvent, type ReactNode, useEffect, useState } from 'react';
 import { ApiError, explainError, send, useData } from './api.js';
@@ -16,7 +17,7 @@ import { QrCode } from './Badge.js';
 import { Course } from './Course.js';
 import { CourseSign, CourseText } from './courses.js';
 import { Entry } from './Entry.js';
-import { expiration, ExpirationSign, ExpirationText } from './expiration.js';
+import { ExpirationSign, ExpirationText } from './expiration.js';
 import { EmergencyInputs, emergencyOf } from './EmergencyInputs.js';
 import { field, Form } from './Form.js';
 import { Footer } from './Footer.js';

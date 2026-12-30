@@ -26,6 +26,8 @@ import { type Cell, type Report, type Section, written } from './report.js';
 export const MAX_ROWS = 5000;
 /** Signatures read at the same time. */
 const AT_ONCE = 8;
+/** Enough to find someone. With more, it is faster to write another letter. */
+const FIRST = 8;
 
 type Entry = Entries['entries'][number];
 
@@ -56,8 +58,8 @@ export class ReportsService {
     @Inject(GateService) private readonly gate: GateService,
   ) {}
 
-  everyone(companyId: string): Promise<ReportPeople> {
-    return this.people.everyone(companyId);
+  findPeople(companyId: string, search: string): Promise<ReportPeople> {
+    return this.people.withHistory(companyId, search, FIRST);
   }
 
   async person(manager: Manager, id: string): Promise<Report> {

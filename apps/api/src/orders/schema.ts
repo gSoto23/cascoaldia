@@ -1,6 +1,7 @@
 import type { ReplacementReason } from '@radarepp/schema';
 import { sql } from 'drizzle-orm';
 import {
+  index,
   check,
   foreignKey,
   integer,
@@ -44,6 +45,7 @@ export const orderItems = pgTable(
     quantity: integer().notNull(),
   },
   (t) => [
+    index().on(t.companyId, t.orderId),
     primaryKey({ columns: [t.orderId, t.equipmentId, t.size] }),
     check('order_items_have_quantity', sql`${t.quantity} > 0`),
     foreignKey({
@@ -67,6 +69,7 @@ export const orderPeople = pgTable(
     personId: uuid('person_id').notNull(),
   },
   (t) => [
+    index().on(t.companyId, t.orderId),
     primaryKey({ columns: [t.orderId, t.equipmentId, t.personId] }),
     foreignKey({
       columns: [t.companyId, t.orderId],
@@ -96,6 +99,7 @@ export const replacements = pgTable(
     refusedAt: time('refused_at'),
   },
   (t) => [
+    index().on(t.companyId, t.personId),
     foreignKey({
       columns: [t.companyId, t.personId],
       foreignColumns: [people.companyId, people.id],

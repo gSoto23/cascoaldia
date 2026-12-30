@@ -44,6 +44,7 @@ import { OrdersController } from './orders/orders.controller.js';
 import { OrdersService } from './orders/orders.service.js';
 import { PeopleController } from './people/people.controller.js';
 import { PeopleService } from './people/people.service.js';
+import { RosterService } from './people/roster.service.js';
 import { WorkerPhoneGuard } from './profile/phone.guard.js';
 import { PinsService } from './profile/pins.service.js';
 import {
@@ -94,6 +95,7 @@ class AppModule {
         PinsService,
         PeopleService,
         ContractorsService,
+        RosterService,
         LinkGuard,
         WorkerService,
         WorkerGuard,

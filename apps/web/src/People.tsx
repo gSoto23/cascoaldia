@@ -1,18 +1,10 @@
-import {
-  type Catalog,
-  catalogSchema,
-  type People as PeopleData,
-  peopleSchema,
-  type Permits,
-  permitsSchema,
-} from '@radarepp/schema';
+import { catalogSchema, type PersonState, type Roster } from '@radarepp/schema';
 import { Link } from 'react-router';
 import { useData } from './api.js';
 import { Banner } from './Banner.js';
-import { type State, states, useChosenInSight, useFilters } from './filters.js';
+import { useChosenInSight, useRoster } from './filters.js';
 import { PeopleList } from './PeopleList.js';
 import { Shell, Waiting } from './Shell.js';
-import { isReady } from './standing.js';
 
 const chips = {
   '': 'Todos',
@@ -20,35 +12,35 @@ const chips = {
   induction: 'Sin inducción',
   soon: 'Por vencer',
   contractor: 'Contratistas',
-} satisfies Partial<Record<State | '', string>>;
+} satisfies Partial<Record<PersonState | '', string>>;
+
+type Chip = keyof typeof chips;
+const count = (data: Roster, key: Chip) => (key ? data.counts[key] : data.total);
 
 export function People() {
-  const { data, error, reload } = useData(peopleSchema, '/people');
   const { data: catalog } = useData(catalogSchema, '/catalog');
-  const { data: permits } = useData(permitsSchema, '/permits');
-  if (data && catalog && permits) {
-    return <Ready data={data} catalog={catalog} permits={permits.permits} />;
+  const {
+    data,
+    error,
+    reload,
+    state = '',
+    bar,
+    pager,
+    choose,
+  } = useRoster({
+    view: 'all',
+    catalog,
+  });
+  const row = useChosenInSight(state, Boolean(data && catalog));
+  if (!data || !catalog) {
+    return (
+      <Shell wide>
+        <Banner title="Usuarios" drawing="people" />
+        <Waiting error={error} onRetry={reload} />
+      </Shell>
+    );
   }
-  return (
-    <Shell wide>
-      <Banner title="Usuarios" drawing="people" />
-      <Waiting error={error} onRetry={reload} />
-    </Shell>
-  );
-}
-
-interface ReadyProps {
-  data: PeopleData;
-  catalog: Catalog;
-  permits: Permits['permits'];
-}
-
-function Ready({ data: { today, people }, catalog, permits }: ReadyProps) {
-  const { found, state = '', bar, choose } = useFilters({ people, today, catalog, permits });
-  const row = useChosenInSight(state);
-  const ready = people.filter((person) => isReady(person, permits, today)).length;
-  const count = (key: keyof typeof chips) =>
-    people.filter((person) => !key || states[key](person, today)).length;
+  const { today, people, permits, total, ready } = data;
 
   return (
     <Shell wide>
@@ -61,7 +53,7 @@ function Ready({ data: { today, people }, catalog, permits }: ReadyProps) {
           </Link>
         }
         links={
-          people.length > 0 && (
+          total > 0 && (
             <>
               <Link to="/pedidos">Pedidos</Link>
               <Link to="/personal/carnes">Carnés</Link>
@@ -70,9 +62,9 @@ function Ready({ data: { today, people }, catalog, permits }: ReadyProps) {
           )
         }
       >
-        {people.length > 0 ? `${ready} de ${people.length} al día` : 'Tu lista está vacía'}
+        {total > 0 ? `${ready} de ${total} al día` : 'Tu lista está vacía'}
       </Banner>
-      {people.length === 0 ? (
+      {total === 0 ? (
         <div className="part stack">
           <p>Todavía no hay nadie. Cargá tu lista desde Excel o agregá a la primera persona.</p>
           <Link className="pill main" to="/personal/carga">
@@ -82,8 +74,8 @@ function Ready({ data: { today, people }, catalog, permits }: ReadyProps) {
       ) : (
         <>
           <div className="chips slide" ref={row} role="group" aria-label="Filtrar">
-            {(Object.keys(chips) as (keyof typeof chips)[])
-              .filter((key) => state === key || count(key) > 0)
+            {(Object.keys(chips) as Chip[])
+              .filter((key) => state === key || count(data, key) > 0)
               .map((key) => (
                 <button
                   key={key}
@@ -92,12 +84,13 @@ function Ready({ data: { today, people }, catalog, permits }: ReadyProps) {
                     choose('ver', key);
                   }}
                 >
-                  {chips[key]} {count(key)}
+                  {chips[key]} {count(data, key)}
                 </button>
               ))}
           </div>
           {bar}
-          <PeopleList people={found} today={today} catalog={catalog} permits={permits} />
+          <PeopleList people={people} today={today} catalog={catalog} permits={permits} />
+          {pager}
         </>
       )}
     </Shell>

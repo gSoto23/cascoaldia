@@ -1,11 +1,10 @@
 import { dayOf } from '@radarepp/rules';
+import { daysUntil } from '@radarepp/schema';
 
 /** The day in Costa Rica, wherever the browser is. */
 export const today = () => dayOf(new Date());
 
 const day = (value: string) => Date.parse(`${value}T00:00:00Z`);
-
-export const daysUntil = (value: string, today: string) => (day(value) - day(today)) / 86_400_000;
 
 /** Goes after "vence". */
 export function whenExpires(day: string, today: string): string {

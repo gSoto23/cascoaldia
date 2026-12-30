@@ -13,8 +13,9 @@ export const rangeSchema = z
   .refine(({ from, to }) => from <= to);
 export type Range = z.infer<typeof rangeSchema>;
 
-/** Everyone with a history, also those who left. */
+/** The first ones found of everyone with a history, also of those who left. */
 export const reportPeopleSchema = z.object({
+  found: z.int(),
   people: z.array(
     z.object({
       id: z.uuid(),

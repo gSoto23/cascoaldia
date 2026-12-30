@@ -9,19 +9,25 @@ import {
   ParseUUIDPipe,
   Post,
   Put,
+  Query,
   Req,
   StreamableFile,
 } from '@nestjs/common';
 import {
+  badgeCodeSchema,
+  type BadgeOwner,
+  type Badges,
   type CheckInput,
   checkInputSchema,
   type ImportResult,
   type ImportRow,
   importSchema,
-  type People,
   type PersonDetail,
   type PersonInput,
   personInputSchema,
+  type Roster,
+  type RosterQuery,
+  rosterQuerySchema,
 } from '@radarepp/schema';
 import type { Request } from 'express';
 import { AlsoForWarehouse, CurrentManager } from '../access/access.guard.js';
@@ -29,15 +35,38 @@ import type { Manager } from '../access/access.service.js';
 import { readFile } from '../files/body.js';
 import { Validate } from '../validate.js';
 import { PeopleService } from './people.service.js';
+import { RosterService } from './roster.service.js';
 
 @Controller('people')
 export class PeopleController {
-  constructor(@Inject(PeopleService) private readonly people: PeopleService) {}
+  constructor(
+    @Inject(PeopleService) private readonly people: PeopleService,
+    @Inject(RosterService) private readonly roster: RosterService,
+  ) {}
 
   @AlsoForWarehouse()
   @Get()
-  list(@CurrentManager() manager: Manager): Promise<People> {
-    return this.people.listFor(manager);
+  list(
+    @CurrentManager() manager: Manager,
+    @Query(new Validate(rosterQuerySchema)) query: RosterQuery,
+  ): Promise<Roster> {
+    return this.roster.find(manager, query);
+  }
+
+  @Get('badges')
+  badges(@CurrentManager() { companyId }: Manager): Promise<Badges> {
+    return this.people.badges(companyId);
+  }
+
+  /** In the body: the code of a badge does not go in an address. */
+  @AlsoForWarehouse()
+  @Post('badge')
+  @HttpCode(200)
+  byBadge(
+    @CurrentManager() { companyId }: Manager,
+    @Body(new Validate(badgeCodeSchema)) { code }: { code: string },
+  ): Promise<BadgeOwner> {
+    return this.people.byBadge(companyId, code);
   }
 
   @Post()

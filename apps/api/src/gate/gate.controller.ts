@@ -12,7 +12,8 @@ import {
   Query,
 } from '@nestjs/common';
 import {
-  daySchema,
+  type EntriesQuery,
+  entriesQuerySchema,
   type Entries,
   type Pairing,
   type PhoneInput,
@@ -65,9 +66,9 @@ export class EntriesController {
   @Get()
   list(
     @CurrentManager() { companyId }: Manager,
-    @Query('day', new Validate(daySchema.optional())) day?: string,
+    @Query(new Validate(entriesQuerySchema)) query: EntriesQuery,
   ): Promise<Entries> {
-    return this.gate.entries(companyId, day);
+    return this.gate.entries(companyId, query);
   }
 }
 

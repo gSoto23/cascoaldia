@@ -1,34 +1,29 @@
-import type { Catalog, Permits, Person } from '@radarepp/schema';
+import {
+  type Catalog,
+  PAGE,
+  PERSON_STATES,
+  type RosterQuery,
+  rosterSchema,
+} from '@radarepp/schema';
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { hasPendingCourse } from './courses.js';
-import { expiresSoon, isMissing, overall } from './expiration.js';
-import { idNumberText } from './IdNumber.js';
-import { contractorsOf } from './PeopleList.js';
+import { useData, useSettled } from './api.js';
+import { Pager } from './Pager.js';
 import { Icon } from './signs.js';
-import { needsInduction } from './standing.js';
 
-/** What a person can be filtered by with one touch. */
-export const states = {
-  missing: (person: Person, today: string) => overall(person, today) === 'missing',
-  induction: needsInduction,
-  course: hasPendingCourse,
-  soon: expiresSoon,
-  unknown: (person: Person, today: string) => overall(person, today) === 'unknown',
-  contractor: (person: Person) => person.kind === 'contractor',
-  photo: (person: Person) => person.proposedPhotoId !== null,
-};
-export type State = keyof typeof states;
-
-export const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+/** Only what was chosen goes in the address of the question. */
+export const rosterPath = (query: Partial<RosterQuery>) =>
+  `/people?${new URLSearchParams(
+    Object.entries(query).flatMap(([key, value]) => (value ? [[key, String(value)]] : [])),
+  )}`;
 
 /** The row slides on a phone: the one that filters the table stays in sight. */
-export function useChosenInSight(state?: string) {
+export function useChosenInSight(state: string | undefined, loaded: boolean) {
   const row = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const chosen = row.current?.querySelector('[aria-current="true"], [aria-pressed="true"]');
     chosen?.scrollIntoView({ block: 'nearest', inline: 'center' });
-  }, [state]);
+  }, [state, loaded]);
   return row;
 }
 
@@ -55,46 +50,57 @@ export function Search({ value, onChange }: SearchProps) {
   );
 }
 
+const isId = (text: string | null) => text !== null && /^[\da-f-]{36}$/.test(text);
+
 interface Input {
-  people: Person[];
-  today: string;
-  catalog: Catalog;
-  permits: Permits['permits'];
+  view: RosterQuery['view'];
+  catalog: Catalog | undefined;
+  size?: number;
 }
 
-/** The filters live in the address, so other screens can open one, and going back keeps them. */
-export function useFilters({ people, today, catalog, permits }: Input) {
+/**
+ * One page of the people. The filters live in the address, so other screens can open one, and
+ * going back keeps them.
+ */
+export function useRoster({ view, catalog, size = PAGE }: Input) {
   const [search, setSearch] = useState('');
   const [params, setParams] = useSearchParams();
-  const state = (Object.keys(states) as State[]).find((key) => key === params.get('ver'));
-  const position = catalog.positions.find((one) => one.id === params.get('puesto'))?.id ?? '';
-  const lacking = catalog.equipment.find((one) => one.id === params.get('falta'))?.id ?? '';
+  const state = PERSON_STATES.find((key) => key === params.get('ver'));
+  const idAt = (key: string) => (isId(params.get(key)) ? (params.get(key) ?? '') : '');
+  const position = idAt('puesto');
+  const lacking = idAt('falta');
+  const { data, error, reload } = useData(
+    rosterSchema,
+    rosterPath({
+      view,
+      search: useSettled(search.trim()),
+      state,
+      position,
+      lacking,
+      page: Math.max(1, Math.trunc(Number(params.get('pagina'))) || 1),
+      size,
+    }),
+  );
 
-  const choose = (key: 'ver' | 'puesto' | 'falta', value: string) => {
+  const choose = (key: 'ver' | 'puesto' | 'falta' | 'pagina', value: string) => {
     const next = new URLSearchParams(params);
+    // Another filter makes another list, from its beginning.
+    next.delete('pagina');
     if (value) next.set(key, value);
     else next.delete(key);
     setParams(next, { replace: true });
   };
-  const textOf = (person: Person) => {
-    const own = permits.filter((permit) => permit.personId === person.id);
-    return `${person.name} ${person.position.name} ${idNumberText(person.idNumber)} ${contractorsOf(own)}`;
+  const write = (text: string) => {
+    setSearch(text);
+    if (params.has('pagina')) choose('pagina', '');
   };
-  const found = people.filter(
-    (person) =>
-      (!state || states[state](person, today)) &&
-      (!position || person.position.id === position) &&
-      (!lacking ||
-        person.equipment.some((item) => item.id === lacking && isMissing(item, today))) &&
-      plain(textOf(person)).includes(plain(search.trim())),
-  );
   // A computer always shows them.
   const [open, setOpen] = useState(Boolean(position || lacking));
   const active = Boolean(state ?? (position || lacking || search));
 
   const bar = (
     <div className={`filters ${open ? 'open' : ''}`} role="search">
-      <Search value={search} onChange={setSearch} />
+      <Search value={search} onChange={write} />
       <button
         className="phone-only"
         aria-expanded={open}
@@ -112,7 +118,7 @@ export function useFilters({ people, today, catalog, permits }: Input) {
         }}
       >
         <option value="">Puesto</option>
-        {catalog.positions.map((one) => (
+        {catalog?.positions.map((one) => (
           <option key={one.id} value={one.id}>
             {one.name}
           </option>
@@ -126,15 +132,15 @@ export function useFilters({ people, today, catalog, permits }: Input) {
         }}
       >
         <option value="">Equipo que falta</option>
-        {catalog.equipment.map((one) => (
+        {catalog?.equipment.map((one) => (
           <option key={one.id} value={one.id}>
             Falta: {one.name}
           </option>
         ))}
       </select>
-      {active && (
+      {active && data && (
         <p role="status">
-          {found.length} de {people.length} personas
+          {data.found} de {data.inView} personas
           <button
             className="link"
             onClick={() => {
@@ -149,5 +155,16 @@ export function useFilters({ people, today, catalog, permits }: Input) {
     </div>
   );
 
-  return { found, state, bar, choose };
+  const pager = data && (
+    <Pager
+      page={data.page}
+      found={data.found}
+      size={size}
+      onChange={(page) => {
+        choose('pagina', page > 1 ? String(page) : '');
+      }}
+    />
+  );
+
+  return { data, error, reload, state, bar, pager, choose };
 }

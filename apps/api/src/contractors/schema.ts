@@ -127,6 +127,7 @@ export const payrollPeople = pgTable(
     personId: uuid('person_id').notNull(),
   },
   (t) => [
+    index().on(t.companyId, t.documentId),
     primaryKey({ columns: [t.documentId, t.personId] }),
     foreignKey({
       columns: [t.companyId, t.documentId],

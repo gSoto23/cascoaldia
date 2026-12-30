@@ -1,8 +1,5 @@
 import { idNumberSchema, writtenIdNumber } from '@radarepp/schema';
 
-/** To search with dashes or without them. */
-export const idNumberText = (id: string | null) => (id ? `${id} ${writtenIdNumber(id)}` : '');
-
 export function IdNumberInput({
   defaultValue,
   onChange,

@@ -1,12 +1,15 @@
 import {
+  type Catalog,
   catalogSchema,
   contractorDetailSchema,
   idNumberSchema,
-  peopleSchema,
+  personDetailSchema,
+  rosterSchema,
 } from '@radarepp/schema';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { explainError, send, useData } from './api.js';
+import { rosterPath } from './filters.js';
 import { field, Form } from './Form.js';
 import { IdNumberInput } from './IdNumber.js';
 import { Back, Shell, Waiting } from './Shell.js';
@@ -18,11 +21,10 @@ export function Permit() {
   const [written, setWritten] = useState<string>();
   const { data: detail, error, reload } = useData(contractorDetailSchema, `/contractors/${id}`);
   const { data: catalog } = useData(catalogSchema, '/catalog');
-  const { data: list } = useData(peopleSchema, '/people');
   const worker = detail?.workers.find((one) => one.id === workerId);
   const back = `/contratistas/${id}`;
 
-  if (!detail || !catalog || !list || !worker) {
+  if (!detail || !catalog || !worker) {
     return (
       <Shell>
         <Back to={back} />
@@ -32,8 +34,6 @@ export function Permit() {
   }
 
   const typed = idNumberSchema.safeParse(written ?? worker.idNumber ?? '').data;
-  const known = typed ? list.people.find((one) => one.idNumber === typed) : undefined;
-  const person = list.people.find((one) => one.id === worker.personId);
 
   return (
     <Shell>
@@ -73,13 +73,7 @@ export function Permit() {
           {!worker.personId && (
             <>
               <IdNumberInput defaultValue={worker.idNumber} onChange={setWritten} />
-              {known && (
-                <p role="status">
-                  {known.kind === 'contractor'
-                    ? `Ya vino antes: ${known.name}. Conserva su carné y su historial.`
-                    : `Es la cédula de ${known.name}, que trabaja en la planta.`}
-                </p>
-              )}
+              {typed && <Known idNumber={typed} />}
             </>
           )}
           <label>
@@ -107,19 +101,60 @@ export function Permit() {
           </label>
           <label>
             Puesto, según el equipo que necesita
-            <select name="positionId" defaultValue={person?.position.id ?? ''} required>
-              <option value="" disabled>
-                Elegí uno
-              </option>
-              {catalog.positions.map((position) => (
-                <option key={position.id} value={position.id}>
-                  {position.name}
-                </option>
-              ))}
-            </select>
+            {worker.personId ? (
+              <OwnPosition personId={worker.personId} positions={catalog.positions} />
+            ) : (
+              <Positions positions={catalog.positions} />
+            )}
           </label>
         </Form>
       )}
     </Shell>
+  );
+}
+
+/** Says who has that cédula already. */
+function Known({ idNumber }: { idNumber: string }) {
+  const { data } = useData(rosterSchema, rosterPath({ search: idNumber }));
+  const known = data?.people.find((one) => one.idNumber === idNumber);
+  if (!known) return null;
+  return (
+    <p role="status">
+      {known.kind === 'contractor'
+        ? `Ya vino antes: ${known.name}. Conserva su carné y su historial.`
+        : `Es la cédula de ${known.name}, que trabaja en la planta.`}
+    </p>
+  );
+}
+
+interface PositionsProps {
+  positions: Catalog['positions'];
+  chosen?: string;
+}
+
+function OwnPosition({ personId, positions }: PositionsProps & { personId: string }) {
+  const { data } = useData(personDetailSchema, `/people/${personId}`);
+  // Another one from the start when it arrives, with the position already chosen.
+  return (
+    <Positions
+      key={data?.person.position.id}
+      positions={positions}
+      {...(data && { chosen: data.person.position.id })}
+    />
+  );
+}
+
+function Positions({ positions, chosen = '' }: PositionsProps) {
+  return (
+    <select name="positionId" defaultValue={chosen} required>
+      <option value="" disabled>
+        Elegí uno
+      </option>
+      {positions.map((position) => (
+        <option key={position.id} value={position.id}>
+          {position.name}
+        </option>
+      ))}
+    </select>
   );
 }

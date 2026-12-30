@@ -1821,9 +1821,18 @@ small.capital {
   height: 52px;
 }
 
-.day .round:disabled {
+.day .round:disabled,
+.pager .round:disabled {
   opacity: 0.35;
   cursor: default;
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 16px 0;
 }
 
 .entries li {

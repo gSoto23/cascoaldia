@@ -106,6 +106,13 @@ export const personDetailSchema = z.object({
 });
 export type PersonDetail = z.infer<typeof personDetailSchema>;
 
+/** To search without accents or capital letters. */
+export const plain = (text: string) =>
+  text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+
+/** To search with dashes or without them. */
+export const idNumberText = (id: string | null) => (id ? `${id} ${writtenIdNumber(id)}` : '');
+
 export const createdSchema = z.object({ id: z.uuid() });
 
 /** Refusals the screens explain. */

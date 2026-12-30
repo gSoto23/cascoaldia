@@ -1,18 +1,17 @@
-import { type Entries as Log, entriesSchema, passedWithAlert, reasonText } from '@radarepp/schema';
+import { entriesSchema, passedWithAlert, reasonText } from '@radarepp/schema';
 import { Link, useSearchParams } from 'react-router';
 import { useData } from './api.js';
 import { Banner } from './Banner.js';
 import { addDays, longDay } from './dates.js';
+import { Pager } from './Pager.js';
 import { Shell, Waiting } from './Shell.js';
 import { Icon, Sign } from './signs.js';
 
-type Entry = Log['entries'][number];
-
 const chips = {
-  '': ['Todos', () => true],
-  si: ['Pasaron', (entry: Entry) => entry.passed],
-  no: ['No pasaron', (entry: Entry) => !entry.passed],
-} as const satisfies Record<string, [string, (entry: Entry) => boolean]>;
+  '': ['Todos', undefined],
+  si: ['Pasaron', 'passed'],
+  no: ['No pasaron', 'stopped'],
+} as const;
 
 const isKey = (key: string): key is keyof typeof chips => key in chips;
 
@@ -22,18 +21,26 @@ export function Entries() {
   const day = params.get('dia') ?? '';
   const asked = params.get('ver') ?? '';
   const chosen = isKey(asked) ? asked : '';
-  const { data, error, reload } = useData(
-    entriesSchema,
-    `/entries${/^\d{4}-\d\d-\d\d$/.test(day) ? `?day=${day}` : ''}`,
-  );
+  const query = new URLSearchParams({
+    ...(/^\d{4}-\d\d-\d\d$/.test(day) && { day }),
+    ...(chosen && { result: chips[chosen][1] }),
+    page: String(Math.max(1, Math.trunc(Number(params.get('pagina'))) || 1)),
+  });
+  const { data, error, reload } = useData(entriesSchema, `/entries?${query}`);
 
-  const choose = (key: 'dia' | 'ver', value: string) => {
+  const choose = (key: 'dia' | 'ver' | 'pagina', value: string) => {
     const next = new URLSearchParams(params);
+    next.delete('pagina');
     if (value) next.set(key, value);
     else next.delete(key);
     setParams(next, { replace: true });
   };
-  const shown = data?.entries.filter(chips[chosen][1]) ?? [];
+  const shown = data?.entries ?? [];
+  const all = data ? data.passed + data.stopped : 0;
+  const count = (key: keyof typeof chips) => {
+    const result = chips[key][1];
+    return data && result ? data[result] : all;
+  };
 
   return (
     <Shell wide>
@@ -91,7 +98,7 @@ export function Entries() {
                     choose('ver', key);
                   }}
                 >
-                  {chips[key][0]} {data.entries.filter(chips[key][1]).length}
+                  {chips[key][0]} {count(key)}
                 </button>
               ))}
             </div>
@@ -146,8 +153,15 @@ export function Entries() {
               ))}
             </ul>
           )}
+          <Pager
+            page={data.page}
+            found={count(chosen)}
+            onChange={(page) => {
+              choose('pagina', page > 1 ? String(page) : '');
+            }}
+          />
           {shown.length === 0 &&
-            (data.entries.length > 0 ? (
+            (all > 0 ? (
               <p className="nobody">Ninguno con ese filtro.</p>
             ) : (
               <div className="empty">

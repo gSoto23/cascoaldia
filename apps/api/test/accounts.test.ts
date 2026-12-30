@@ -75,6 +75,7 @@ describe('the warehouse', () => {
       'POST /api/orders',
       'POST /api/orders/:id/cancel',
       'POST /api/orders/replacements/:id/refuse',
+      'POST /api/people/badge',
     ]);
   });
 

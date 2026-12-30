@@ -48,6 +48,7 @@ export const positionEquipment = pgTable(
     equipmentId: uuid('equipment_id').notNull(),
   },
   (t) => [
+    index().on(t.companyId),
     primaryKey({ columns: [t.positionId, t.equipmentId] }),
     foreignKey({
       columns: [t.companyId, t.positionId],
@@ -97,6 +98,7 @@ export const deliveryItems = pgTable(
     expiresOn: date('expires_on').notNull(),
   },
   (t) => [
+    index().on(t.companyId, t.deliveryId),
     primaryKey({ columns: [t.deliveryId, t.equipmentId] }),
     foreignKey({
       columns: [t.companyId, t.deliveryId],
@@ -120,6 +122,7 @@ export const deliveryCorrections = pgTable(
     createdAt: createdAt(),
   },
   (t) => [
+    index().on(t.companyId, t.deliveryId),
     foreignKey({
       columns: [t.companyId, t.deliveryId],
       foreignColumns: [deliveries.companyId, deliveries.id],

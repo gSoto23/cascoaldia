@@ -59,7 +59,23 @@ test('una encargada carga 400 personas y firma una entrega', async ({ page, isMo
   await test.step('buscar a una persona y ponerle foto', async () => {
     await page.getByRole('link', { name: 'Usuarios', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Todos 400' })).toBeVisible();
+    // Of a big list only a part arrives, and going back keeps the page.
+    await expect(page.getByText('1 a 50 de 400')).toBeVisible();
+    const names = page.locator('.table .cover');
+    const first = await names.first().innerText();
+    await page.getByRole('button', { name: 'Página siguiente' }).click();
+    await expect(page.getByText('51 a 100 de 400')).toBeVisible();
+    await expect(names).toHaveCount(50);
+    await expect(names.first()).not.toHaveText(first);
+    await expectNoOverflow(page);
+    await names.first().click();
+    await expect(page.getByRole('heading', { name: /^Le falta: inducción/ })).toBeVisible();
+    await page.goBack();
+    await expect(page.getByText('51 a 100 de 400')).toBeVisible();
     await page.getByRole('button', { name: 'Les falta equipo' }).click();
+    // Another filter starts from its beginning.
+    await expect(page.getByText('51 a 100 de 400')).toBeHidden();
+    expect(page.url()).not.toContain('pagina');
     // Without the accent: people search the way they type.
     await page.getByLabel('Buscar').fill('esquivel');
     await expectNoOverflow(page);
@@ -136,6 +152,8 @@ test('una encargada carga 400 personas y firma una entrega', async ({ page, isMo
     await expect(page.getByText('No hay nadie con ese dato.')).toBeVisible();
     await page.getByRole('button', { name: 'Quitar filtros' }).click();
     await expect(page.getByRole('button', { name: 'Mostrar las 400 personas' })).toBeVisible();
+    await page.getByRole('button', { name: 'Mostrar las 400 personas' }).click();
+    await expect(page.getByText('1 a 50 de 400')).toBeVisible();
     // Nothing in the table is cut.
     const table = page.locator('.table');
     expect(await table.evaluate((one) => one.scrollWidth - one.clientWidth)).toBe(0);

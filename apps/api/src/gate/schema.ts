@@ -51,6 +51,7 @@ export const gateEntries = pgTable(
     createdAt: createdAt(),
   },
   (t) => [
+    index().on(t.companyId, t.personId),
     index().on(t.companyId, t.scannedAt),
     foreignKey({
       columns: [t.companyId, t.phoneId],
