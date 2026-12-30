@@ -85,8 +85,8 @@ RadarEPP
 
 const alertMail = (to: string, lines: string[], url: string): Mail => ({
   to,
-  subject: 'Alguien pasó con un aviso de la cámara',
-  text: `Hoy pasó, pero la cámara de la estación no pudo confirmar algo:
+  subject: 'Alguien pasó con un aviso de la estación',
+  text: `Hoy pasó, pero la estación no pudo confirmar algo:
 
 ${lines.map((line) => `- ${line}`).join('\n')}
 

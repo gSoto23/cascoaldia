@@ -42,6 +42,7 @@ export function Settings() {
   const courses = useData(coursesSchema, '/courses');
   const phones = useData(phonesSchema, '/gate-phones');
   const station = useData(stationStateSchema, '/station-settings');
+  const checked = pictureSchema.options.filter((picture) => station.data?.checks[picture]);
   const shown = topics.find(({ key }) => key === (section ?? 'puestos'))?.key;
   if (!shown) return <Navigate to="/ajustes" replace />;
 
@@ -57,7 +58,7 @@ export function Settings() {
       )),
     perfil: 'Dirección para entrar',
     porteria: phones.data && count(phones.data.phones.length, 'celular', 'celulares'),
-    estacion: station.data && `Revisar la cara: ${station.data.face ? 'sí' : 'no'}`,
+    estacion: station.data && count(checked.length, 'equipo por revisar', 'equipos por revisar'),
     administradores: 'Quién entra y qué puede hacer',
     cuenta: `Segundo paso ${me.secondStep ? 'encendido' : 'apagado'}`,
   };
@@ -88,10 +89,13 @@ export function Settings() {
         <Waiting error={phones.error} onRetry={phones.reload} />
       ),
     estacion: () =>
-      station.data ? (
-        <StationForm settings={station.data} reload={station.reload} />
+      station.data && catalog.data ? (
+        <StationForm settings={station.data} catalog={catalog.data} reload={station.reload} />
       ) : (
-        <Waiting error={station.error} onRetry={station.reload} />
+        <Waiting
+          error={station.error ?? catalog.error}
+          onRetry={station.error ? station.reload : catalog.reload}
+        />
       ),
     administradores: () => <AccountManagers />,
     cuenta: () => <AccountSection />,

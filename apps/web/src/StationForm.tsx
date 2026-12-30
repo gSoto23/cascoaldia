@@ -1,105 +1,218 @@
 import {
+  type Catalog,
   type Check,
   checkSchema,
-  type Seen,
-  STATION_SEES,
-  stationSettingsSchema,
+  isSeen,
+  type Picture,
+  pictureSchema,
+  type StationSettings,
   type StationState,
 } from '@radarepp/schema';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { explainError, send } from './api.js';
-import { field, Form } from './Form.js';
+import { pictureNames } from './Settings.js';
 import { Sign } from './signs.js';
 
-const names: Record<Seen, string> = { helmet: 'Casco', vest: 'Chaleco' };
 const actions: Record<Check, string> = {
-  off: 'No revisar',
-  warn: 'Pasa, y me avisan',
-  block: 'No pasa',
+  warn: 'Si falta, me avisan',
+  block: 'Si falta, no pasa',
 };
 
-/** What the camera of the stations checks, inside the settings. */
-export function StationForm(props: { settings: StationState; reload: () => Promise<unknown> }) {
-  const { settings, reload } = props;
+/** One kind of equipment, with what the plant calls it and who has to wear it. */
+interface Kind {
+  picture: Picture;
+  name: string;
+  /** Names of the equipment, when they say more than the kind. */
+  items: string;
+  positions: number;
+}
+
+function kindsOf({ equipment, positions }: Catalog): Kind[] {
+  return pictureSchema.options.map((picture) => {
+    const items = equipment.filter((item) => item.picture === picture);
+    const names = items.map((item) => item.name);
+    const name = picture === 'other' ? 'Otro equipo' : pictureNames[picture];
+    return {
+      picture,
+      name,
+      items: names.join() === name ? '' : names.join(', '),
+      positions: positions.filter(({ equipmentIds }) =>
+        items.some(({ id }) => equipmentIds.includes(id)),
+      ).length,
+    };
+  });
+}
+
+const askedOf = (positions: number) =>
+  positions === 1 ? 'Lo pide 1 puesto' : `Lo piden ${positions} puestos`;
+
+interface Props {
+  settings: StationState;
+  catalog: Catalog;
+  reload: () => Promise<unknown>;
+}
+
+/** What the stations check, inside the settings. Each change is saved right away. */
+export function StationForm({ settings, catalog, reload }: Props) {
+  const { face, faceReady, checks } = settings;
+  const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const kinds = kindsOf(catalog);
+  const checked = kinds.filter(({ picture }) => checks[picture]);
+  const others = kinds.filter(({ picture }) => !checks[picture]);
+  const ready = others.filter(({ positions }) => positions > 0);
+
+  async function save(change: Partial<StationSettings>, done: string) {
+    setBusy(true);
+    setMessage('');
+    setError('');
+    try {
+      await send('/station-settings', { face, checks, ...change }, 'PUT');
+      await reload();
+      setMessage(`${done} Las estaciones lo usan en unos minutos.`);
+    } catch (problem) {
+      setError(explainError(problem));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const choose = (picture: Picture, check: Check | undefined, done: string) =>
+    save({ checks: { ...checks, [picture]: check } }, done);
+
   return (
-    <section>
+    <section className="station-settings">
       <h2>Estación RADAR</h2>
       <p className="muted">
-        La persona escanea su carné y la cámara revisa que traiga el equipo de su puesto.
+        La persona escanea su carné y la estación revisa el equipo que pide su puesto.
       </p>
-      <Form
-        action="Guardar"
-        onSubmit={async (data) => {
-          setMessage('');
-          try {
-            const input = stationSettingsSchema.parse({
-              face: data.has('face'),
-              checks: Object.fromEntries(STATION_SEES.map((item) => [item, field(data, item)])),
-            });
-            await send('/station-settings', input, 'PUT');
-            await reload();
-            setMessage('Guardado. Las estaciones lo usan en unos minutos.');
-            return undefined;
-          } catch (problem) {
-            return explainError(problem);
-          }
-        }}
-      >
-        <h3>Si la cámara no ve el equipo</h3>
-        {STATION_SEES.map((item) => (
-          <fieldset key={item} className="check">
-            <legend>
-              <Sign tone="do" show={item} size={34} /> {names[item]}
-            </legend>
-            {checkSchema.options.map((action) => (
-              <label key={action}>
-                <input
-                  type="radio"
-                  name={item}
-                  value={action}
-                  defaultChecked={action === settings.checks[item]}
-                />
-                {actions[action]}
-              </label>
-            ))}
-          </fieldset>
+
+      <h3>Qué revisa</h3>
+      <ul className="list" aria-label="Lo que revisa">
+        {checked.map(({ picture, name, items, positions }) => (
+          <li key={picture} className="line">
+            <Sign tone="do" show={picture} size={46} />
+            <span className="grow">
+              <b>{name}</b>
+              {items && <small>{items}</small>}
+              <small>
+                <How picture={picture} />
+              </small>
+              {positions === 0 && (
+                <small className="bad">Ningún puesto lo pide: no se revisa</small>
+              )}
+            </span>
+            <span className="choice">
+              <select
+                aria-label={`Si falta: ${name.toLowerCase()}`}
+                value={checks[picture]}
+                disabled={busy}
+                onChange={(event) =>
+                  void choose(picture, checkSchema.parse(event.target.value), 'Guardado.')
+                }
+              >
+                {checkSchema.options.map((check) => (
+                  <option key={check} value={check}>
+                    {actions[check]}
+                  </option>
+                ))}
+              </select>
+              <button
+                className="link"
+                aria-label={`Quitar ${name.toLowerCase()}`}
+                disabled={busy}
+                onClick={() =>
+                  void choose(picture, undefined, `Ya no revisa: ${name.toLowerCase()}.`)
+                }
+              >
+                Quitar
+              </button>
+            </span>
+          </li>
         ))}
-        <small>
-          Por ahora la cámara reconoce solo casco y chaleco. El resto lo revisa el guarda.
-        </small>
-        <label className="line">
-          <span className="grow">
-            Confirmar la cara
-            <small>
-              {settings.faceReady
-                ? 'Compara a la persona con la foto de su carné, solo si lo aceptó en su perfil. Usa Amazon y necesita internet.'
-                : 'Todavía no está disponible.'}
-            </small>
-          </span>
-          <input
-            name="face"
-            type="checkbox"
-            defaultChecked={settings.face && settings.faceReady}
-            disabled={!settings.faceReady}
-          />
-        </label>
-      </Form>
+        {checked.length === 0 && (
+          <li className="line bad">No revisa ningún equipo. Solo la inducción y las entregas.</li>
+        )}
+        <li>
+          <label className="line">
+            <Sign tone="do" show="person" size={46} />
+            <span className="grow">
+              <b>La cara</b>
+              <small>
+                {faceReady
+                  ? 'La compara con la foto del carné, solo de quien lo aceptó en su perfil. Usa Amazon y necesita internet. Si no coincide, no pasa sin el guarda.'
+                  : 'Todavía no está disponible.'}
+              </small>
+            </span>
+            <input
+              type="checkbox"
+              aria-label="Confirmar la cara"
+              checked={face && faceReady}
+              disabled={busy || !faceReady}
+              onChange={(event) => void save({ face: event.target.checked }, 'Guardado.')}
+            />
+          </label>
+        </li>
+      </ul>
       <p role="status">{message}</p>
-      <h3>Conectar una estación</h3>
-      <p className="muted">
-        Creá un código, abrí <b>/estacion</b> en la dirección de tu cuenta desde la estación, y
-        escaneá ese código.
+      <p className="error" role="alert">
+        {error}
       </p>
+
+      <h3>También puede revisar</h3>
+      <ul className="list" aria-label="Para agregar">
+        {ready.map(({ picture, name, items, positions }) => (
+          <li key={picture} className="line">
+            <Sign tone="do" show={picture} size={46} />
+            <span className="grow">
+              <b>{name}</b>
+              {items && <small>{items}</small>}
+              <small>
+                <How picture={picture} />. {askedOf(positions)}
+              </small>
+            </span>
+            <button
+              className="pill gray small"
+              aria-label={`Agregar ${name.toLowerCase()}`}
+              disabled={busy}
+              onClick={() => void choose(picture, 'warn', `Agregado: ${name.toLowerCase()}.`)}
+            >
+              Agregar
+            </button>
+          </li>
+        ))}
+        {ready.length === 0 && (
+          <li className="line">Nada más: ya revisa todo el equipo de tus puestos.</li>
+        )}
+      </ul>
+      <p className="muted">
+        ¿Falta algo? Creá el equipo en <Link to="/ajustes/equipo">Equipo de protección</Link> y
+        marcalo en los <Link to="/ajustes/puestos">puestos</Link> que lo usan.
+      </p>
+
+      <h3>Conectar una estación</h3>
+      <ol className="how-to">
+        <li>Creá un código.</li>
+        <li>
+          En la estación, abrí la dirección de tu cuenta con <b>/estacion</b> al final.
+        </li>
+        <li>Escaneá el código con la estación.</li>
+      </ol>
       <Link className="pill gray small" to="/ajustes/porteria/nuevo">
         Crear el código
       </Link>
-      <h3>Sin internet en la entrada</h3>
+
+      <h3>Si no hay internet</h3>
       <p className="muted">
-        Conectá la estación al wifi de un celular que comparta sus datos. Si se cae la señal, sigue
-        trabajando con la última lista, y el guarda confirma la cara.
+        La estación sigue con la última lista, hasta por 24 horas. El guarda confirma la cara.
+        También podés conectarla al wifi de un celular que comparta sus datos.
       </p>
     </section>
   );
 }
+
+/** The camera does not recognize everything, and the manager has to know it. */
+const How = ({ picture }: { picture: Picture }) =>
+  isSeen(picture) ? 'Lo ve la cámara' : 'Lo confirma la persona en la pantalla';

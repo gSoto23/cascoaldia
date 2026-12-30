@@ -6,7 +6,7 @@ import { stationSettings } from './schema.js';
 /** The face stays off until the manager turns it on. */
 const DEFAULTS: StationSettings = { face: false, checks: { helmet: 'warn', vest: 'warn' } };
 
-/** What the camera of the stations checks in each company. */
+/** What the stations check in each company. */
 @Injectable()
 export class StationService {
   constructor(@Inject(Database) private readonly database: Database) {}
