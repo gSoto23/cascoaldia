@@ -67,5 +67,20 @@ test('lo urgente sale primero, y el filtro que está puesto se ve', async ({ pag
   await expect(page.getByRole('button', { name: /^Contratistas/ })).toBeHidden();
   await expect(page.getByRole('link', { name: 'Carnés' })).toBeInViewport();
   await expectNoOverflow(page);
+
+  // These people were created without a signature file.
+  await page.route('**/api/deliveries/*/signature', (route) => route.fulfill({ status: 204 }));
+
+  // The record says the same, and its main button does what is pending.
+  await page.getByRole('link', { name: 'Pablo Inventado' }).click();
+  await expect(
+    page.getByRole('heading', { name: /^Se le vence: inducción en \d+ días$/ }),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Hacer la inducción' })).toBeInViewport();
+  await expectNoOverflow(page);
+  await page.goto('/personal');
+  await page.getByRole('link', { name: 'Berta Inventada' }).click();
+  await expect(page.getByRole('heading', { name: /^Se le vence: casco en/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Hacer la inducción' })).toBeHidden();
   expect(problems).toEqual([]);
 });

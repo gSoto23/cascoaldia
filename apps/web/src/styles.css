@@ -1498,6 +1498,14 @@ select {
   line-height: 1.2;
 }
 
+.verdict h2 {
+  text-wrap: balance;
+}
+
+.unbroken {
+  white-space: nowrap;
+}
+
 .verdict svg {
   flex: none;
 }
@@ -2878,10 +2886,16 @@ body:has(.decision) {
     padding-left: 28px;
   }
 
+  /* A phone reads the answer before the drawing. */
   .answer {
+    order: 1;
     align-content: center;
     gap: 24px;
     padding: 40px 56px 40px 24px;
+  }
+
+  .answer .gray {
+    background: #fff;
   }
 
   .answer h2 {

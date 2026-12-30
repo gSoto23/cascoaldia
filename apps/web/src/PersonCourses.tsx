@@ -28,7 +28,6 @@ export function PersonCourses({ detail, courses, onChange }: Props) {
   const { person, today, exams } = detail;
   const { inductionExpiresOn: expiresOn } = person;
   const [message, setMessage] = useState('');
-  const path = `/people/${person.id}/induction-link`;
   const others = courses.filter(
     ({ id, published }) => published && !person.courses.some((one) => one.id === id),
   );
@@ -94,22 +93,9 @@ export function PersonCourses({ detail, courses, onChange }: Props) {
         </label>
       )}
       {pending && (
-        <button
-          className="link"
-          onClick={() => {
-            createLink(path, '/perfil').then(
-              (address) => {
-                lend(`/personal/${person.id}`);
-                location.href = address;
-              },
-              (problem: unknown) => {
-                setMessage(explainError(problem));
-              },
-            );
-          }}
-        >
+        <LearnHere personId={person.id} className="link">
           Hacer lo pendiente en este celular
-        </button>
+        </LearnHere>
       )}
       <p className="error" role="alert">
         {message}
@@ -129,6 +115,42 @@ export function PersonCourses({ detail, courses, onChange }: Props) {
         </article>
       ))}
     </section>
+  );
+}
+
+interface LearnProps {
+  personId: string;
+  className: string;
+  children: string;
+}
+
+/** Lends this phone to the person, to do what is pending. */
+export function LearnHere({ personId, className, children }: LearnProps) {
+  const [message, setMessage] = useState('');
+  return (
+    <>
+      <button
+        className={className}
+        onClick={() => {
+          createLink(`/people/${personId}/induction-link`, '/perfil').then(
+            (address) => {
+              lend(`/personal/${personId}`);
+              location.href = address;
+            },
+            (problem: unknown) => {
+              setMessage(explainError(problem));
+            },
+          );
+        }}
+      >
+        {children}
+      </button>
+      {message && (
+        <p className="error" role="alert">
+          {message}
+        </p>
+      )}
+    </>
   );
 }
 

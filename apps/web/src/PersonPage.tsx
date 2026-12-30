@@ -16,11 +16,18 @@ import { QrCode } from './Badge.js';
 import { Confirm } from './Confirm.js';
 import { needsInduction, stoppedBy } from './standing.js';
 import { stoppingCourses } from './courses.js';
-import { written } from './dates.js';
+import { daysUntil, written } from './dates.js';
 import { Download } from './Download.js';
-import { ExpirationSign, ExpirationText, isMissing, overall, withNames } from './expiration.js';
+import {
+  expiration,
+  ExpirationSign,
+  ExpirationText,
+  isMissing,
+  overall,
+  withNames,
+} from './expiration.js';
 import { field, Form } from './Form.js';
-import { PersonCourses } from './PersonCourses.js';
+import { LearnHere, PersonCourses } from './PersonCourses.js';
 import { Photo, shrinkPhoto } from './Photo.js';
 import { ShareLink } from './ShareLink.js';
 import { Back, Shell, Waiting } from './Shell.js';
@@ -32,6 +39,12 @@ const fromTheTop: Picture[] = ['helmet', 'glasses', 'earplugs', 'vest', 'gloves'
 
 const listed = (items: { name: string }[]) =>
   new Intl.ListFormat('es').format(items.map((item) => item.name.toLowerCase()));
+
+function whenExpires(day: string, today: string): string {
+  const days = daysUntil(day, today);
+  if (days === 0) return 'hoy';
+  return days === 1 ? 'mañana' : `en ${days} días`;
+}
 
 export function PersonPage() {
   const { id = '' } = useParams();
@@ -76,7 +89,22 @@ export function PersonPage() {
     ...stoppingCourses(person, today),
     ...lacking,
   ];
+  const soon = [
+    { name: 'Inducción', expiresOn: person.inductionExpiresOn },
+    ...person.courses,
+    ...items,
+  ].filter((item) => expiration(item.expiresOn, today) === 'soon');
   const verdict = readVerdict();
+
+  // The main button does what is pending. Equipment goes first: it is what gets handed over.
+  const equipmentFirst = state === 'missing' || state === 'soon';
+  const learning = equipmentFirst ? undefined : whatToLearn();
+
+  function whatToLearn(): string | undefined {
+    if (expiration(person.inductionExpiresOn, today) !== 'good') return 'Hacer la inducción';
+    const course = stoppingCourses(person, today).length > 0;
+    return course || soon.length > 0 ? 'Hacer el curso' : undefined;
+  }
 
   function readVerdict(): { text: string; sign: Pick<SignProps, 'tone' | 'show'> } {
     if (stopped) return { text: stopped, sign: { tone: 'stop', show: 'cross' } };
@@ -86,6 +114,15 @@ export function PersonPage() {
     if (state === 'unknown') {
       return {
         text: 'Su puesto no tiene equipo elegido',
+        sign: { tone: 'warn', show: 'exclamation' },
+      };
+    }
+    if (soon.length > 0) {
+      const days = soon.map(({ name, expiresOn }) => ({
+        name: `${name} ${whenExpires(expiresOn ?? today, today)}`,
+      }));
+      return {
+        text: `Se le vence: ${listed(days)}`,
         sign: { tone: 'warn', show: 'exclamation' },
       };
     }
@@ -120,13 +157,18 @@ export function PersonPage() {
     <Shell wide>
       <header className="row heading">
         <Back to="/personal" />
+        {person.photoId && <Photo person={person} size={56} eager />}
         <span className="grow">
           <h1 className="name">{person.name}</h1>
           <p className="muted">
             {contractor
               ? `${person.position.name}, contratista`
               : `${person.position.name}, talla ${person.size ?? ''}`}
-            {person.idNumber && `, cédula ${writtenIdNumber(person.idNumber)}`}
+            {person.idNumber && (
+              <>
+                , <span className="unbroken">cédula {writtenIdNumber(person.idNumber)}</span>
+              </>
+            )}
           </p>
         </span>
         <Link className="pill gray small" to={`/personal/${id}/editar`}>
@@ -134,6 +176,33 @@ export function PersonPage() {
         </Link>
       </header>
       <div className="person">
+        <section className="stack answer">
+          <div className="row verdict">
+            <Sign {...verdict.sign} size={52} />
+            <h2>{verdict.text}</h2>
+          </div>
+          {stopped && pending.length > 0 && <p>También le falta: {listed(pending)}.</p>}
+          {learning && (
+            <LearnHere personId={id} className="pill main">
+              {learning}
+            </LearnHere>
+          )}
+          {state === 'unknown' ? (
+            <Link
+              className={`pill ${learning ? 'gray' : 'main'}`}
+              to={`/ajustes/puestos/${person.position.id}`}
+            >
+              Elegir el equipo de su puesto
+            </Link>
+          ) : (
+            <Link
+              className={`pill ${equipmentFirst ? 'main' : 'gray'}`}
+              to={contractor ? `/personal/${id}/revisar` : `/entregar/${id}`}
+            >
+              {contractor ? 'Revisar su equipo' : 'Entregar equipo'}
+            </Link>
+          )}
+        </section>
         <div className="stage">
           <Worker outfit={outfit} />
           <ul>
@@ -153,25 +222,6 @@ export function PersonPage() {
             ))}
           </ul>
         </div>
-        <section className="stack answer">
-          <div className="row verdict">
-            <Sign {...verdict.sign} size={52} />
-            <h2>{verdict.text}</h2>
-          </div>
-          {stopped && pending.length > 0 && <p>También le falta: {listed(pending)}.</p>}
-          {state === 'unknown' ? (
-            <Link className="pill main" to={`/ajustes/puestos/${person.position.id}`}>
-              Elegir el equipo de su puesto
-            </Link>
-          ) : (
-            <Link
-              className="pill main"
-              to={contractor ? `/personal/${id}/revisar` : `/entregar/${id}`}
-            >
-              {contractor ? 'Revisar su equipo' : 'Entregar equipo'}
-            </Link>
-          )}
-        </section>
       </div>
       <div className="columns">
         {contractor && (
