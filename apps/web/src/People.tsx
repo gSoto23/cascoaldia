@@ -8,9 +8,11 @@ import {
 } from '@radarepp/schema';
 import { Link } from 'react-router';
 import { useData } from './api.js';
+import { Banner } from './Banner.js';
 import { type State, states, useChosenInSight, useFilters } from './filters.js';
 import { PeopleList } from './PeopleList.js';
 import { Shell, Waiting } from './Shell.js';
+import { isReady } from './standing.js';
 
 const chips = {
   '': 'Todos',
@@ -29,7 +31,7 @@ export function People() {
   }
   return (
     <Shell wide>
-      <h1>Usuarios</h1>
+      <Banner title="Usuarios" drawing="people" />
       <Waiting error={error} onRetry={reload} />
     </Shell>
   );
@@ -44,24 +46,32 @@ interface ReadyProps {
 function Ready({ data: { today, people }, catalog, permits }: ReadyProps) {
   const { found, state = '', bar, choose } = useFilters({ people, today, catalog, permits });
   const row = useChosenInSight(state);
+  const ready = people.filter((person) => isReady(person, permits, today)).length;
   const count = (key: keyof typeof chips) =>
     people.filter((person) => !key || states[key](person, today)).length;
 
   return (
     <Shell wide>
-      <div className="row spread title">
-        <h1>Usuarios</h1>
-        {people.length > 0 && (
-          <div className="links">
-            <Link to="/pedidos">Pedidos</Link>
-            <Link to="/personal/carnes">Carnés</Link>
-            <Link to="/personal/carga">Cargar Excel</Link>
-          </div>
-        )}
-        <Link className="pill main small" to="/personal/nueva">
-          Agregar
-        </Link>
-      </div>
+      <Banner
+        title="Usuarios"
+        drawing="people"
+        action={
+          <Link className="pill small" to="/personal/nueva">
+            Agregar
+          </Link>
+        }
+        links={
+          people.length > 0 && (
+            <>
+              <Link to="/pedidos">Pedidos</Link>
+              <Link to="/personal/carnes">Carnés</Link>
+              <Link to="/personal/carga">Cargar Excel</Link>
+            </>
+          )
+        }
+      >
+        {people.length > 0 ? `${ready} de ${people.length} al día` : 'Tu lista está vacía'}
+      </Banner>
       {people.length === 0 ? (
         <div className="part stack">
           <p>Todavía no hay nadie. Cargá tu lista desde Excel o agregá a la primera persona.</p>

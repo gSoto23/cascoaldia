@@ -88,6 +88,7 @@ fieldset {
 /* Lime with the reflective tape of a vest behind the drawing. */
 .scene.check,
 .hero,
+.banner,
 .pitch {
   background:
     repeating-linear-gradient(115deg, var(--silver) 0 7px, #eef2f1 7px 14px) 0 62% / 100% 46px
@@ -759,6 +760,95 @@ textarea {
   display: inline-grid;
 }
 
+/* The same family, lower, so the list stays in sight. */
+.banner {
+  position: relative;
+  display: grid;
+  align-content: center;
+  gap: 14px;
+  min-height: 172px;
+  margin: -20px -16px 0;
+  padding: 20px 16px 38px;
+  overflow: hidden;
+  background-position:
+    0 100%,
+    0 0;
+  background-size:
+    100% 18px,
+    auto;
+}
+
+.banner > div:not(.drawing) {
+  position: relative;
+  z-index: 1;
+}
+
+.banner p {
+  max-width: 190px;
+  min-height: 1.5em;
+  margin-top: 4px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.banner .pill {
+  width: auto;
+}
+
+.banner .links a {
+  color: var(--ink);
+}
+
+.drawing {
+  position: absolute;
+  top: 16px;
+  right: -26px;
+  bottom: 0;
+  display: flex;
+}
+
+/* Taller than the banner, so the feet stay outside. */
+.drawing .worker {
+  flex: none;
+  align-self: start;
+  width: 124px;
+}
+
+.drawing.people .worker + .worker {
+  margin-left: -58px;
+}
+
+/* The one in the middle is in front. */
+.drawing.people .worker:nth-child(2) {
+  position: relative;
+  z-index: 1;
+  margin-top: -8px;
+}
+
+.drawing.people .worker:nth-child(3) {
+  display: none;
+}
+
+.drawing svg:not(.worker) {
+  flex: none;
+  align-self: end;
+  width: 92px;
+  margin: 0 28px 0 -40px;
+}
+
+.drawing.entries svg:not(.worker) {
+  width: 124px;
+  margin: 0 20px 0 -44px;
+}
+
+/* No room for two next to the words. */
+@media (width < 380px) {
+  .drawing.people .worker:first-child,
+  .drawing:not(.people) .worker {
+    display: none;
+  }
+}
+
 .progress {
   position: relative;
   z-index: 1;
@@ -1382,16 +1472,6 @@ select {
 
 .chips.slide button {
   flex: none;
-}
-
-/* The other things to do in the page, under the title on a phone. */
-.title {
-  flex-wrap: wrap;
-}
-
-.title .links {
-  order: 1;
-  width: 100%;
 }
 
 .chips button {
@@ -2641,7 +2721,7 @@ fieldset legend {
     padding-inline: 40px;
   }
 
-  .page:has(> .hero) {
+  .page:has(> .hero, > .banner) {
     padding-top: 0;
   }
 
@@ -2891,6 +2971,50 @@ fieldset legend {
     width: 230px;
   }
 
+  .banner {
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 48px;
+    min-height: 164px;
+    margin: 0 calc(50% - 50vw);
+    padding: 20px max(40px, calc(50vw - 620px)) 38px;
+  }
+
+  .banner .links {
+    display: flex;
+  }
+
+  .banner h1 {
+    font-size: 54px;
+  }
+
+  .banner p {
+    max-width: none;
+  }
+
+  .drawing {
+    right: max(40px, calc(50vw - 620px));
+  }
+
+  .drawing .worker {
+    width: 150px;
+  }
+
+  .drawing.people .worker + .worker {
+    display: block;
+    margin-left: -48px;
+  }
+
+  .drawing svg:not(.worker) {
+    width: 126px;
+    margin: 0;
+  }
+
+  .drawing.entries svg:not(.worker) {
+    width: 170px;
+    margin: 0;
+  }
+
   .progress {
     gap: 6px;
     width: min(760px, 70%);
@@ -2933,13 +3057,6 @@ fieldset legend {
   .chips.slide {
     margin: 0;
     padding: 0;
-  }
-
-  .title .links {
-    order: 0;
-    width: auto;
-    margin-left: auto;
-    padding-right: 12px;
   }
 
   .filters > button {
