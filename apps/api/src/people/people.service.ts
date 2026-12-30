@@ -38,6 +38,9 @@ const photoKeys = (companyId: string, photoId: string) => ({
   small: `${companyId}/photos/${photoId}-small.webp`,
 });
 
+/** Like a person sorts them: Óscar goes with the O, and not after the Z. */
+const byName = sql`${people.name} collate "es-x-icu"`;
+
 @Injectable()
 export class PeopleService {
   constructor(
@@ -172,7 +175,7 @@ export class PeopleService {
   /** Everyone with a history, also those who left. */
   everyone(companyId: string): Promise<ReportPeople> {
     return this.database.withCompany(companyId, async (tx) => {
-      const found = await tx.select().from(people).orderBy(people.name);
+      const found = await tx.select().from(people).orderBy(byName);
       const names = new Map((await this.equipment.positions(tx)).map((p) => [p.id, p.name]));
       return {
         people: found.map(({ id, name, positionId, idNumber, active }) => ({
@@ -353,7 +356,7 @@ export class PeopleService {
   }
 
   private async read(tx: Transaction, where?: SQL, id?: string): Promise<People['people']> {
-    const found = await tx.select().from(people).where(where).orderBy(people.name);
+    const found = await tx.select().from(people).where(where).orderBy(byName);
     const positions = new Map((await this.equipment.positions(tx)).map((p) => [p.id, p]));
     const expirations = await this.equipment.expirations(tx, id);
     const inductions = await this.induction.expirations(tx, id);

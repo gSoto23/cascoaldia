@@ -11,12 +11,12 @@ import {
   permitsSchema,
   type Person,
 } from '@radarepp/schema';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Link } from 'react-router';
 import { useData } from './api.js';
 import { hasPendingCourse, stoppingCourses } from './courses.js';
 import { expiresSoon, nextExpiration } from './expiration.js';
-import { type State, states, useFilters } from './filters.js';
+import { type State, states, useChosenInSight, useFilters } from './filters.js';
 import { PeopleList } from './PeopleList.js';
 import { longDay } from './dates.js';
 import { Shell, Waiting } from './Shell.js';
@@ -54,10 +54,7 @@ export function Today() {
         !ready.includes(person) || expiresSoon(person, today) || hasPendingCourse(person, today),
     )
     .map((person) => ({ person, urgency: urgency(person) }))
-    .sort(
-      (a, b) =>
-        a.urgency.localeCompare(b.urgency) || a.person.name.localeCompare(b.person.name, 'es'),
-    )
+    .sort((a, b) => a.urgency.localeCompare(b.urgency))
     .map(({ person }) => person);
   const unknown = people.filter((person) => states.unknown(person, today)).length;
   const stopped = contractors.filter((one) => standing(one.requirements, today) === 'stop').length;
@@ -188,13 +185,7 @@ function Pending({ people, today, catalog, permits, others }: PendingProps) {
     </Task>
   );
   const shown = all ? found : found.slice(0, FIRST);
-
-  // The row slides on a phone: the task that filters the table stays in sight.
-  const row = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const current = row.current?.querySelector('[aria-current="true"]');
-    current?.scrollIntoView({ block: 'nearest', inline: 'center' });
-  }, [state]);
+  const row = useChosenInSight(state);
 
   return (
     <>

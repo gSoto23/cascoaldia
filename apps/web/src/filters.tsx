@@ -1,5 +1,5 @@
 import type { Catalog, Permits, Person } from '@radarepp/schema';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { hasPendingCourse } from './courses.js';
 import { expiresSoon, isMissing, overall } from './expiration.js';
@@ -21,6 +21,16 @@ export const states = {
 export type State = keyof typeof states;
 
 export const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+/** The row slides on a phone: the one that filters the table stays in sight. */
+export function useChosenInSight(state?: string) {
+  const row = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const chosen = row.current?.querySelector('[aria-current="true"], [aria-pressed="true"]');
+    chosen?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }, [state]);
+  return row;
+}
 
 interface Input {
   people: Person[];
