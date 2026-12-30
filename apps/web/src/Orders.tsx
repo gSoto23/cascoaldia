@@ -12,6 +12,7 @@ import {
 import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useWarehouse } from './Account.js';
+import { Banner } from './Banner.js';
 import { explainError, send, useData } from './api.js';
 import { Confirm } from './Confirm.js';
 import { written } from './dates.js';
@@ -31,20 +32,24 @@ export function Orders() {
   const asked = Number(params.get('dias') ?? 30);
   const days = ORDER_DAYS.find((one) => one === asked) ?? 30;
   const { data, error, reload } = useData(ordersSchema, `/orders?days=${days}`);
+  const pending = data?.needs.filter(({ sizes }) => added(sizes, 'needed') > 0).length ?? 0;
 
   return (
     <Shell wide>
-      <header className="row">
-        {!warehouse && <Back to="/personal" />}
-        <h1>Pedidos</h1>
-      </header>
+      <Banner title="Pedidos" drawing="orders" back={warehouse ? undefined : '/personal'}>
+        {data &&
+          (pending > 0
+            ? `${pending} ${pending === 1 ? 'tipo' : 'tipos'} por pedir`
+            : 'Nada por pedir')}
+      </Banner>
       {data ? (
         <div className="with-aside">
           <section>
             <Replacements asked={data.replacements} onChange={reload} />
             <h2>Qué hace falta</h2>
             <p className="muted">
-              Lo que no tiene tu gente, y lo que se le vence. Cambiá las cantidades si querés.
+              Lo que no tiene tu gente, y lo que se le vence en ese tiempo. Podés cambiar las
+              cantidades.
             </p>
             <div className="chips" role="group" aria-label="Hasta cuándo">
               {ORDER_DAYS.map((one) => (
@@ -55,7 +60,7 @@ export function Orders() {
                     setParams({ dias: String(one) }, { replace: true });
                   }}
                 >
-                  {one === 0 ? 'Hoy' : `En ${one} días`}
+                  {one === 0 ? 'Hoy' : `${one} días`}
                 </button>
               ))}
             </div>
@@ -174,86 +179,124 @@ function Replacements({ asked, onChange }: ReplacementsProps) {
   );
 }
 
+type Need = Data['needs'][number];
+
+const added = (sizes: Need['sizes'], what: 'needed' | 'ordered') =>
+  sizes.reduce((sum, one) => sum + one[what], 0);
+
+/** Nothing else to order, unless someone wants more. */
+const isCovered = ({ sizes }: Need) => added(sizes, 'needed') === 0 && added(sizes, 'ordered') > 0;
+
 function Needs({ needs, days }: { needs: Data['needs']; days: Days }) {
   const navigate = useNavigate();
   // Trying again after losing the answer sends the same one.
   const [id] = useState(() => crypto.randomUUID());
+  const covered = needs.filter(isCovered);
+  const pending = needs.filter((one) => !isCovered(one));
 
-  if (needs.length === 0) {
+  async function order(data: FormData) {
+    const items = needs.flatMap(({ equipmentId, sizes }) =>
+      sizes.flatMap(({ size }) => {
+        const quantity = Number(data.get(`${equipmentId} ${size}`));
+        return quantity > 0 ? [{ equipmentId, size, quantity }] : [];
+      }),
+    );
+    if (items.length === 0) return 'Poné al menos una cantidad.';
+    try {
+      await send('/orders', { id, days, items } satisfies OrderInput);
+      await navigate(`/pedidos/${id}`);
+      return undefined;
+    } catch (problem) {
+      return explainError(problem);
+    }
+  }
+
+  if (pending.length > 0) {
     return (
-      <p className="line">
-        <Sign tone="go" show="check" size={36} />
-        <span className="grow">
-          {days === 0
-            ? 'A nadie le falta equipo hoy.'
-            : `Nada se vence en los próximos ${days} días.`}
-        </span>
-      </p>
+      <Form action="Hacer el pedido" onSubmit={order}>
+        <NeedList needs={pending} days={days} />
+        {covered.length > 0 && (
+          <details>
+            <summary>Ya está pedido: {kindsOf(covered.length)}</summary>
+            <NeedList needs={covered} days={days} />
+          </details>
+        )}
+      </Form>
     );
   }
   return (
-    <Form
-      action="Hacer el pedido"
-      onSubmit={async (data) => {
-        const items = needs.flatMap(({ equipmentId, sizes }) =>
-          sizes.flatMap(({ size }) => {
-            const quantity = Number(data.get(`${equipmentId} ${size}`));
-            return quantity > 0 ? [{ equipmentId, size, quantity }] : [];
-          }),
+    <>
+      <p className="line">
+        <Sign tone="go" show="check" size={46} />
+        <b className="grow">{allCovered(covered, days)}</b>
+      </p>
+      {covered.length > 0 && (
+        <details>
+          <summary>Pedir más de lo mismo</summary>
+          <Form action="Hacer el pedido" onSubmit={order}>
+            <NeedList needs={covered} days={days} />
+          </Form>
+        </details>
+      )}
+    </>
+  );
+}
+
+const kindsOf = (count: number) => `${count} ${count === 1 ? 'tipo de equipo' : 'tipos de equipo'}`;
+
+function allCovered(covered: Need[], days: Days) {
+  if (covered.some(({ unsized }) => unsized > 0)) {
+    return 'Ya está pedido, menos lo de quien no tiene su talla.';
+  }
+  if (covered.length > 0) return 'Todo lo que hace falta ya está pedido.';
+  return days === 0
+    ? 'A nadie le falta equipo hoy.'
+    : `Nada se vence en los próximos ${days} días.`;
+}
+
+function NeedList({ needs, days }: { needs: Need[]; days: Days }) {
+  return (
+    <ul className="list">
+      {needs.map(({ equipmentId, name, picture, sized, unsized, sizes }) => {
+        const needed = added(sizes, 'needed');
+        const ordered = added(sizes, 'ordered');
+        return (
+          <li key={equipmentId} className="line need">
+            <Sign tone="do" show={picture} size={46} />
+            <span className="grow">
+              <b>{name}</b>
+              <small>
+                {needed > 0 && people(needed)}
+                {needed > 0 && ordered > 0 && '. '}
+                {ordered > 0 && `Ya pedido para ${people(ordered)}`}
+              </small>
+              {unsized > 0 && <small className="bad">Falta la talla de {people(unsized)}</small>}
+            </span>
+            <span className="sizes">
+              {/* Without the size, there is nothing to order. */}
+              {sizes
+                .filter((one) => one.size || !sized)
+                .map((one) => (
+                  <label key={one.size}>
+                    {one.size && <span aria-hidden="true">{one.size}</span>}
+                    <input
+                      // Another number of days starts from its own quantities.
+                      key={`${days} ${one.needed}`}
+                      name={`${equipmentId} ${one.size}`}
+                      type="number"
+                      inputMode="numeric"
+                      min={0}
+                      max={9999}
+                      defaultValue={one.needed}
+                      aria-label={one.size ? `${name}, talla ${one.size}` : name}
+                    />
+                  </label>
+                ))}
+            </span>
+          </li>
         );
-        if (items.length === 0) return 'Poné al menos una cantidad.';
-        try {
-          await send('/orders', { id, days, items } satisfies OrderInput);
-          await navigate(`/pedidos/${id}`);
-          return undefined;
-        } catch (problem) {
-          return explainError(problem);
-        }
-      }}
-    >
-      <ul className="list">
-        {needs.map(({ equipmentId, name, picture, sized, unsized, sizes }) => {
-          const needed = sizes.reduce((sum, one) => sum + one.needed, 0);
-          const ordered = sizes.reduce((sum, one) => sum + one.ordered, 0);
-          return (
-            <li key={equipmentId} className="line need">
-              <Sign tone="do" show={picture} size={46} />
-              <span className="grow">
-                <b>{name}</b>
-                <small>
-                  {needed > 0 && people(needed)}
-                  {needed > 0 && ordered > 0 && '. '}
-                  {ordered > 0 && `Ya pedido para ${people(ordered)}`}
-                </small>
-                {unsized > 0 && <small className="bad">Falta la talla de {people(unsized)}</small>}
-              </span>
-              <span className="sizes">
-                {/* Without the size, there is nothing to order. */}
-                {sizes
-                  .filter((one) => one.size || !sized)
-                  .map((one) => (
-                    <label key={one.size}>
-                      {one.size && <span aria-hidden="true">{one.size}</span>}
-                      <input
-                        // Another number of days starts from its own quantities.
-                        key={`${days} ${one.needed}`}
-                        name={`${equipmentId} ${one.size}`}
-                        type="number"
-                        inputMode="numeric"
-                        min={0}
-                        max={9999}
-                        defaultValue={one.needed}
-                        aria-label={one.size ? `${name}, talla ${one.size}` : name}
-                        required
-                      />
-                    </label>
-                  ))}
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-    </Form>
+      })}
+    </ul>
   );
 }
 

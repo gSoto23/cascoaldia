@@ -22,7 +22,8 @@ test('una encargada entra, enciende el segundo paso y lo apaga', async ({ page }
 
   await page.getByRole('link', { name: 'Ajustes' }).click();
   await page.getByRole('link', { name: 'Tu cuenta' }).click();
-  await expect(page.getByText('Planta Inventada').filter({ visible: true })).toBeVisible();
+  const account = page.getByRole('main').getByText('Planta Inventada, Salud ocupacional');
+  await expect(account).toBeVisible();
   const uri = await setUpSecondStep(page, password);
   await expect(page.getByText('Segundo paso: encendido')).toBeVisible();
   await page.getByRole('button', { name: 'Cerrar sesión' }).click();

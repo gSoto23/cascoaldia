@@ -1,5 +1,6 @@
 import {
   contractorsSchema,
+  plain,
   type ReportKind,
   reportKindSchema,
   reportPeopleSchema,
@@ -8,7 +9,8 @@ import { useState } from 'react';
 import { useData, useSettled } from './api.js';
 import { today as now } from './dates.js';
 import { Download } from './Download.js';
-import { Back, Shell, Waiting } from './Shell.js';
+import { Banner } from './Banner.js';
+import { Shell, Waiting } from './Shell.js';
 import { Icon } from './signs.js';
 
 const kinds: Record<ReportKind, string> = {
@@ -22,36 +24,88 @@ export function Reports() {
   const { data: companies, error, reload } = useData(contractorsSchema, '/contractors');
   return (
     <Shell wide>
-      <header className="row">
-        <Back to="/ingresos" />
-        <h1>Reportes</h1>
-      </header>
+      <Banner title="Reportes" drawing="reports" back="/ingresos">
+        En PDF o en Excel
+      </Banner>
       {companies ? (
         <div className="topics-list">
           <Between />
           <OnePerson />
-          <section className="split">
-            <div>
-              <h2>Un contratista</h2>
-              <p className="muted">Sus documentos, su gente y los ingresos.</p>
-            </div>
-            <ul className="list">
-              {companies.contractors.map(({ id, name }) => (
-                <li key={id} className="line result">
-                  <b className="grow">{name}</b>
-                  <Download path={`contractors/${id}`} label={`Historial de ${name}`} />
-                </li>
-              ))}
-              {companies.contractors.length === 0 && (
-                <li className="line">Todavía no hay contratistas.</li>
-              )}
-            </ul>
-          </section>
+          <OneContractor contractors={companies.contractors} />
         </div>
       ) : (
         <Waiting error={error} onRetry={reload} />
       )}
     </Shell>
+  );
+}
+
+const FEW = 8;
+
+/** A few fit in sight. Many are searched, like the people. */
+function OneContractor({ contractors }: { contractors: { id: string; name: string }[] }) {
+  const [search, setSearch] = useState('');
+  const found = contractors.filter(({ name }) => plain(name).includes(plain(search.trim())));
+  return (
+    <section className="split">
+      <div>
+        <h2>Un contratista</h2>
+        <p className="muted">Sus documentos, su gente y los ingresos.</p>
+      </div>
+      <div>
+        {contractors.length > FEW && (
+          <SearchBox
+            label="Buscar un contratista"
+            placeholder="Nombre de la empresa"
+            value={search}
+            onChange={setSearch}
+          />
+        )}
+        <ul className="list">
+          {found.slice(0, FEW).map(({ id, name }) => (
+            <li key={id} className="line result">
+              <b className="grow">{name}</b>
+              <Download path={`contractors/${id}`} label={`Historial de ${name}`} />
+            </li>
+          ))}
+          {found.length > FEW && (
+            <li className="line">Hay {found.length}. Buscá la empresa por su nombre.</li>
+          )}
+          {found.length === 0 && (
+            <li className="line">
+              {contractors.length > 0
+                ? 'No hay ninguna con ese nombre.'
+                : 'Todavía no hay contratistas.'}
+            </li>
+          )}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+interface SearchBoxProps {
+  label: string;
+  placeholder: string;
+  value: string;
+  onChange: (value: string) => void;
+}
+
+function SearchBox({ label, placeholder, value, onChange }: SearchBoxProps) {
+  return (
+    <label className="search">
+      <Icon name="search" size={20} />
+      <input
+        type="search"
+        aria-label={label}
+        autoComplete="off"
+        placeholder={placeholder}
+        value={value}
+        onChange={(event) => {
+          onChange(event.target.value);
+        }}
+      />
+    </label>
   );
 }
 
@@ -70,19 +124,12 @@ function OnePerson() {
         <p className="muted">Su historial completo. También aparece quien ya no trabaja aquí.</p>
       </div>
       <div>
-        <label className="search">
-          <Icon name="search" size={20} />
-          <input
-            type="search"
-            aria-label="Buscar"
-            autoComplete="off"
-            placeholder="Nombre o cédula"
-            value={search}
-            onChange={(event) => {
-              setSearch(event.target.value);
-            }}
-          />
-        </label>
+        <SearchBox
+          label="Buscar"
+          placeholder="Nombre o cédula"
+          value={search}
+          onChange={setSearch}
+        />
         <ul className="list">
           {people.map(({ id, name, position, active }) => (
             <li key={id} className="line result">

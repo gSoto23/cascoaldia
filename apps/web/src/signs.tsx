@@ -316,6 +316,21 @@ const pictures = {
       strokeLinejoin="round"
     />
   ),
+  badge: (color: string, hole: string) => (
+    <>
+      <rect x="20" y="20" width="60" height="70" rx="9" fill={color} />
+      <path d="M40 10h20v16H40z" fill={color} />
+      <circle cx="50" cy="48" r="10" fill={hole} />
+      <path d="M33 76c0-20 34-20 34 0z" fill={hole} />
+    </>
+  ),
+  phone: (color: string, hole: string) => (
+    <>
+      <rect x="26" y="8" width="48" height="84" rx="11" fill={color} />
+      <path d="M34 22h32v48H34z" fill={hole} />
+      <circle cx="50" cy="81" r="4.5" fill={hole} />
+    </>
+  ),
   home: (color: string) => <path d="M50 12L12 46h11v40h20V62h14v24h20V46h11z" fill={color} />,
   barrier: (color: string, hole: string) => (
     <>

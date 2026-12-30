@@ -90,6 +90,28 @@ test('una encargada saca el historial de una persona y el de un contratista', as
     await expect(page.getByText('No hay nadie con ese dato.')).toBeVisible();
   });
 
+  await test.step('con muchos contratistas, se buscan por su nombre', async () => {
+    for (const one of ['Álamo', 'Bruma', 'Ceiba', 'Duna', 'Espiga', 'Faro', 'Gaviota', 'Higuera']) {
+      const added = await page.request.post(company.at('/api/contractors'), {
+        data: {
+          name: `${one} Inventada`,
+          legalId: '',
+          contactName: 'Persona Inventada',
+          contactEmail: 'contacto@inventada.test',
+          contactPhone: '',
+          requirements: ['work_risk'],
+        },
+      });
+      expect(added.ok()).toBe(true);
+    }
+    await page.reload();
+    const search = page.getByRole('searchbox', { name: 'Buscar un contratista' });
+    await search.fill('ALAMO');
+    await expect(page.getByRole('button', { name: /^Historial de .* en PDF$/ })).toHaveCount(1);
+    await expect(page.getByText('Álamo Inventada')).toBeVisible();
+    await expectNoOverflow(page);
+  });
+
   await test.step('entre dos fechas', async () => {
     await page.getByRole('button', { name: 'Entregas firmadas', exact: true }).click();
     await page.getByLabel('Desde').fill('2026-01-01');
@@ -136,5 +158,19 @@ test('una encargada pide lo que hace falta, y no se lo piden dos veces', async (
   await expect(page.getByText('Lo que hace falta volvió a la lista.')).toBeVisible();
   await page.getByRole('link', { name: 'Volver' }).click();
   await expect(page.getByLabel('Casco')).toHaveValue('2');
+
+  // With everything ordered there is nothing to fill in, but more can be ordered.
+  await page.getByRole('button', { name: 'Hacer el pedido' }).click();
+  await expect(page.getByRole('heading', { name: /^Pedido del/ })).toBeVisible();
+  await page.getByRole('link', { name: 'Volver' }).click();
+  await expect(page.getByText('Todo lo que hace falta ya está pedido.')).toBeVisible();
+  await expect(page.getByText('Nada por pedir')).toBeVisible();
+  await expect(page.getByLabel('Casco')).toBeHidden();
+  await page.getByText('Pedir más de lo mismo').click();
+  await page.getByLabel('Casco').fill('3');
+  await expectNoOverflow(page);
+  await page.getByRole('button', { name: 'Hacer el pedido' }).click();
+  await expect(page.getByRole('heading', { name: /^Pedido del/ })).toBeVisible();
+  await expect(page.getByRole('listitem').filter({ hasText: 'Casco' })).toHaveText('Casco3');
   expect(problems).toEqual([]);
 });
