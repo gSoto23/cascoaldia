@@ -454,7 +454,7 @@ describe('the station', () => {
       stationSettingsSchema.parse(await (await plant.manager.send('/api/station-settings')).json());
     expect(await read()).toEqual({ face: false, checks: { helmet: 'warn', vest: 'warn' } });
 
-    const choice = { face: true, checks: { helmet: 'block', vest: 'off' } } as const;
+    const choice = { face: true, checks: { helmet: 'block', gloves: 'warn' } } as const;
     for (const input of [choice, choice]) {
       const saved = await plant.manager.send('/api/station-settings', input, 'PUT');
       expect(saved.status).toBe(204);
@@ -466,8 +466,12 @@ describe('the station', () => {
     expect(list.people.some(({ face }) => face)).toBe(false);
     expect(list.people[0]?.equipment[0]?.picture).toBe('helmet');
 
-    const wrong = { ...choice, checks: { helmet: 'maybe', vest: 'off' } };
-    expect((await plant.manager.send('/api/station-settings', wrong, 'PUT')).status).toBe(400);
+    const wrong = { ...choice, checks: { helmet: 'maybe' } };
+    const unknown = { ...choice, checks: { hat: 'warn' } };
+    for (const input of [wrong, unknown]) {
+      const answer = await plant.manager.send('/api/station-settings', input, 'PUT');
+      expect(answer.status).toBe(400);
+    }
     // Neither the phone of a guard nor another plant.
     expect((await phone.send('/api/station-settings')).status).toBe(401);
     const other = await newPlant();
@@ -490,7 +494,7 @@ describe('the station', () => {
       const mails = await readMail(inject('mailUrl'), plant.email);
       const text = JSON.stringify(mails);
       expect(text).toContain('Hoy no pasó en la portería');
-      expect(text).toContain('la cámara de la estación no pudo confirmar');
+      expect(text).toContain('la estación no pudo confirmar');
       expect(text).not.toContain('Beto Dos');
       // What was missing stays inside.
       expect(text).not.toContain('Casco');

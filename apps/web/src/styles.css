@@ -3348,32 +3348,98 @@ fieldset legend {
   height: clamp(132px, 20vw, 220px);
 }
 
-.check legend {
+.gate.station.asking {
+  grid-template-rows: auto 1fr;
+}
+
+/* The camera stays ready, but there is nothing to look at yet. */
+.station.asking .view {
+  position: absolute;
+  visibility: hidden;
+}
+
+.asking > .question {
+  display: grid;
+  align-content: space-evenly;
+  gap: 24px;
+}
+
+.question .wanted {
+  gap: 32px 24px;
+}
+
+.question li {
+  flex: 0 1 300px;
+  align-content: start;
+}
+
+.question svg {
+  width: clamp(96px, 20vw, 200px);
+  height: auto;
+}
+
+.question li button {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.question .buttons {
+  display: grid;
+  gap: 24px;
+}
+
+.question .pill {
+  min-height: clamp(80px, 9dvh, 170px);
+  font-size: clamp(24px, 5vw, 52px);
+}
+
+/* What the stations check */
+.station-settings h3 {
+  margin: 34px 0 8px;
+}
+
+.station-settings p a:not(.pill) {
+  color: var(--blue);
+}
+
+.station-settings .choice {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 16px;
 }
 
-form .check {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 32px;
-}
-
-form .check label {
+.station-settings .choice select {
   width: auto;
 }
 
-.check label {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 48px;
+.how-to + .pill {
+  width: fit-content;
 }
 
-.check input {
-  width: 22px;
-  height: 22px;
-  min-height: 0;
-  margin: 0;
+.how-to {
+  margin: 0 0 14px;
+  padding-left: 22px;
+}
+
+.how-to li {
+  padding: 4px 0;
+}
+
+@media (width < 700px) {
+  .station-settings .list > .line:has(.choice) {
+    flex-wrap: wrap;
+  }
+
+  .station-settings .choice {
+    flex-basis: 100%;
+    justify-content: space-between;
+  }
 }

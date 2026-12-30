@@ -35,6 +35,7 @@ const reasons: Record<EntryReason['code'], string> = {
   other_person: 'No es la persona del carné.',
   not_confirmed: 'El administrador no lo confirmó.',
   equipment_not_seen: 'La cámara no vio',
+  equipment_not_confirmed: 'No confirmó que trae',
   face_not_matched: 'La cámara no confirmó que fuera la persona del carné.',
   face_not_checked: 'No se pudo confirmar la cara: falta internet o Amazon no respondió.',
   camera_failed: 'La cámara no pudo revisar.',

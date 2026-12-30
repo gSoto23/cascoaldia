@@ -5,14 +5,15 @@ import {
   type EntryInput,
   type EntryReason,
   type GatePerson,
-  isOfCamera,
+  isOfStation,
+  isSeen,
   LIST_HOURS,
   passedWithAlert,
+  type Picture,
   reasonText,
   type Seen,
-  STATION_SEES,
 } from '@radarepp/schema';
-import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
+import { type RefObject, useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { field, Form } from '../Form.js';
 import { Sign } from '../signs.js';
 import { hoursOf, KeptPhoto } from './Checking.js';
@@ -34,6 +35,8 @@ interface Props {
 /** Seconds to step back and be seen, and then to show what is missing. */
 const STILL = 10;
 const SHOW = 10;
+/** Seconds to answer for what the camera does not recognize. */
+const ANSWER = 20;
 /** Seconds each answer stays on the screen. */
 const STAYS = { go: 4, warn: 8, stop: 20 };
 const SAME_BADGE = 5000;
@@ -41,7 +44,7 @@ const SAME_BADGE = 5000;
 const FACE_TRIES = 5;
 const FACE_EVERY = 3000;
 
-type Target = Seen | 'face';
+type Target = Picture | 'face';
 
 /** Something to look for, and what happens without it. */
 interface Item {
@@ -56,34 +59,37 @@ interface Scan {
 }
 type Step =
   | { at: 'ready' }
-  | { at: 'looking'; scan: Scan & { person: GatePerson }; items: Item[] }
+  | { at: 'asking'; scan: Scan & { person: GatePerson }; items: Item[]; next: Item[] }
+  | { at: 'looking'; scan: Scan & { person: GatePerson }; items: Item[]; unsure: Item[] }
   | { at: 'done'; scan: Scan; saved: boolean };
 
 const wait = (time: number) => new Promise((resolve) => setTimeout(resolve, time));
-
-const isSeen = (picture: string): picture is Seen =>
-  (STATION_SEES as readonly string[]).includes(picture);
 
 /** The plant chooses for the equipment. A face that does not match always needs the guard. */
 function itemsOf(person: GatePerson, list: List): Item[] {
   const items: Item[] = [];
   for (const { name, picture } of person.equipment) {
-    if (!isSeen(picture) || list.checks[picture] === 'off') continue;
-    if (items.some(({ target }) => target === picture)) continue;
-    items.push({ target: picture, name, check: list.checks[picture] });
+    const check = list.checks[picture];
+    if (!check) continue;
+    // To the camera two helmets are the same. A person answers for each thing.
+    if (items.some((one) => one.target === picture && (isSeen(picture) || one.name === name)))
+      continue;
+    items.push({ target: picture, name, check });
   }
   if (person.face) items.push({ target: 'face', name: 'Tu cara', check: 'block' });
   return items;
 }
 
-/** Scans a badge, looks at the person, and says if they pass. Nobody touches it. */
+const isLooked = ({ target }: Item) => target === 'face' || isSeen(target);
+
+/** Scans a badge, looks at the person, and says if they pass. */
 export function Station({ connection, list, onHold, onChange }: Props) {
   const [step, setStep] = useState<Step>({ at: 'ready' });
   const video = useRef<HTMLVideoElement>(null);
   const seen = useRef({ code: '', until: 0 });
 
   async function scan(code: string) {
-    if (!list || step.at === 'looking') return;
+    if (!list || step.at === 'asking' || step.at === 'looking') return;
     const badge = await fingerprint(code);
     const person = list.people.find((one) => one.badge === badge);
     const at = new Date(Date.now() + list.behind);
@@ -100,9 +106,17 @@ export function Station({ connection, list, onHold, onChange }: Props) {
       listMadeAt: list.madeAt,
     };
     const items = person && entry.passed ? itemsOf(person, list) : [];
-    if (person && items.length > 0) {
-      setStep({ at: 'looking', scan: { entry, person }, items });
-    } else await decideOn({ entry, person });
+    if (!person || items.length === 0) {
+      await decideOn({ entry, person });
+      return;
+    }
+    const { asked = [], looked = [] } = Object.groupBy(items, (item) =>
+      isLooked(item) ? 'looked' : 'asked',
+    );
+    const next = { entry, person };
+    // First what is answered on the screen, before stepping back.
+    if (asked.length > 0) setStep({ at: 'asking', scan: next, items: asked, next: looked });
+    else setStep({ at: 'looking', scan: next, items: looked, unsure: [] });
   }
 
   async function decideOn(next: Scan) {
@@ -114,15 +128,18 @@ export function Station({ connection, list, onHold, onChange }: Props) {
     setStep({ at: 'done', scan: next, saved });
   }
 
-  /** What was not seen decides, and stays written. */
-  function finishLooking(scan: Scan, missing: Item[], { camera, face }: Answered) {
+  /** What was not confirmed or not seen decides, and stays written. */
+  function finish(scan: Scan, unsure: Item[], missing: Item[], { camera, face }: Answered) {
     const equipment = missing.filter(({ target }) => target !== 'face');
     const reasons: EntryReason[] = camera
       ? equipment.map(({ name }) => ({ code: 'equipment_not_seen', name }))
       : equipment.slice(0, 1).map(() => ({ code: 'camera_failed' }));
+    reasons.unshift(
+      ...unsure.map(({ name }) => ({ code: 'equipment_not_confirmed' as const, name })),
+    );
     if (missing.length > equipment.length)
       reasons.push({ code: face ? 'face_not_matched' : 'face_not_checked' });
-    const passed = missing.every(({ check }) => check !== 'block');
+    const passed = [...unsure, ...missing].every(({ check }) => check !== 'block');
     void decideOn({ ...scan, entry: { ...scan.entry, passed, reasons } });
   }
 
@@ -159,6 +176,17 @@ export function Station({ connection, list, onHold, onChange }: Props) {
             {list ? connection.phone : 'Falta la lista. Necesita internet un momento.'}
           </p>
         </header>
+      ) : step.at === 'asking' ? (
+        <Asking
+          key={step.scan.entry.id}
+          person={step.scan.person}
+          items={step.items}
+          onDone={(unsure) => {
+            const { scan, next } = step;
+            if (next.length > 0) setStep({ at: 'looking', scan, items: next, unsure });
+            else finish(scan, unsure, [], { camera: true, face: true });
+          }}
+        />
       ) : (
         <Looking
           key={step.scan.entry.id}
@@ -167,7 +195,7 @@ export function Station({ connection, list, onHold, onChange }: Props) {
           video={video}
           token={connection.token}
           onDone={(missing, answered) => {
-            finishLooking(step.scan, missing, answered);
+            finish(step.scan, step.unsure, missing, answered);
           }}
         />
       )}
@@ -185,6 +213,114 @@ export function Station({ connection, list, onHold, onChange }: Props) {
     </main>
   );
 }
+
+interface AskingProps {
+  person: GatePerson;
+  items: Item[];
+  /** What the person does not have, or everything when nobody answered. */
+  onDone: (unsure: Item[]) => void;
+}
+
+/** The person answers for what the camera does not recognize. */
+function Asking({ person, items, onDone }: AskingProps) {
+  const [choosing, setChoosing] = useState(false);
+  const [lacks, setLacks] = useState<ReadonlySet<Item>>(new Set());
+  const [left, setLeft] = useState(ANSWER);
+
+  const giveUp = useEffectEvent(() => {
+    onDone(items);
+  });
+  useEffect(() => {
+    const until = Date.now() + ANSWER * 1000;
+    const clock = setInterval(() => {
+      const seconds = Math.max(0, Math.ceil((until - Date.now()) / 1000));
+      setLeft(seconds);
+      if (seconds > 0) return;
+      clearInterval(clock);
+      giveUp();
+    }, 250);
+    return () => {
+      clearInterval(clock);
+    };
+  }, []);
+
+  return (
+    <>
+      <header aria-live="polite">
+        <h1>
+          {choosing ? 'Tocá lo que te falta' : `${person.name.split(' ')[0] ?? ''}, ¿traés esto?`}
+        </h1>
+        <p>Quedan {left} segundos</p>
+      </header>
+      <div className="question">
+        <ul className="wanted">
+          {items.map((item) => {
+            const lacking = lacks.has(item);
+            const content = (
+              <>
+                <Sign tone={lacking ? 'stop' : 'do'} show={signOf(item)} size={96} />
+                {item.name}
+              </>
+            );
+            return (
+              <li key={item.name}>
+                {choosing ? (
+                  <button
+                    aria-pressed={lacking}
+                    onClick={() => {
+                      const next = new Set(lacks);
+                      if (!next.delete(item)) next.add(item);
+                      setLacks(next);
+                    }}
+                  >
+                    {content}
+                  </button>
+                ) : (
+                  content
+                )}
+              </li>
+            );
+          })}
+        </ul>
+        <div className="buttons">
+          {choosing ? (
+            <button
+              className="pill main"
+              disabled={lacks.size === 0}
+              onClick={() => {
+                onDone([...lacks]);
+              }}
+            >
+              Seguir
+            </button>
+          ) : (
+            <>
+              <button
+                className="pill main"
+                onClick={() => {
+                  onDone([]);
+                }}
+              >
+                {items.length === 1 ? 'Sí' : 'Sí, traigo todo'}
+              </button>
+              <button
+                className="pill gray"
+                onClick={() => {
+                  if (items.length === 1) onDone(items);
+                  else setChoosing(true);
+                }}
+              >
+                {items.length === 1 ? 'No' : 'Me falta algo'}
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}
+
+const signOf = ({ target }: Item) => (target === 'face' ? 'person' : target);
 
 /** Who ever answered. Otherwise the fault is of the station, not of the person. */
 interface Answered {
@@ -291,15 +427,15 @@ function Looking({ person, items, video, token, onDone }: LookingProps) {
         <p>{show ? `Quedan ${left} segundos` : 'Retrocedé a la marca y quedate quieto'}</p>
       </header>
       <ul className="wanted">
-        {items.map(({ target, name }) => (
-          <li key={target} className={found.has(target) ? 'found' : ''}>
+        {items.map((item) => (
+          <li key={item.target} className={found.has(item.target) ? 'found' : ''}>
             <Sign
-              tone={found.has(target) ? 'go' : 'do'}
-              show={found.has(target) ? 'check' : target === 'face' ? 'person' : target}
+              tone={found.has(item.target) ? 'go' : 'do'}
+              show={found.has(item.target) ? 'check' : signOf(item)}
               size={64}
-              label={found.has(target) ? 'Listo' : 'Falta'}
+              label={found.has(item.target) ? 'Listo' : 'Falta'}
             />
-            {name}
+            {item.name}
           </li>
         ))}
       </ul>
@@ -326,8 +462,8 @@ function Answer(props: {
   const [guard, setGuard] = useState(false);
   const allowed = entry.reasons.some(({ code }) => code === 'let_through');
   const tone = !entry.passed ? 'stop' : passedWithAlert(entry) && !allowed ? 'warn' : 'go';
-  // Only against the camera. Without induction or with an old list, the guard uses the phone.
-  const mayLet = !entry.passed && entry.reasons.every(isOfCamera);
+  // Only against the station. Without induction or with an old list, the guard uses the phone.
+  const mayLet = !entry.passed && entry.reasons.every(isOfStation);
 
   useEffect(() => {
     if (guard) return;

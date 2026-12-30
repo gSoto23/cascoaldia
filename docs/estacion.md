@@ -15,10 +15,13 @@ Con `SITE=https://stage.radarepp.com npm start -w apps/station` usa el sitio pub
 ## Qué hace
 
 1. La persona escanea su carné con el lector o con la cámara. Primero corre la regla de ingreso de siempre.
-2. Si pasa, la cámara busca el casco, el chaleco y la cara, según lo que diga Ajustes. El equipo cuenta como visto cuando sale en dos fotos seguidas.
-3. A los 10 segundos pide mostrar lo que falta, y espera 10 más.
-4. Si algo no se vio, la persona pasa con un aviso o no pasa. Lo decide el administrador para cada equipo.
-5. Cuando no pasa por la cámara, el guarda puede dejarla pasar con su nombre y el PIN. Queda escrito en Ingresos.
+2. Si pasa, la pantalla pregunta por el equipo que la cámara no reconoce, como guantes o lentes. La persona contesta antes de retroceder. Si no contesta en 20 segundos, cuenta como que le falta.
+3. Después la cámara busca el casco, el chaleco y la cara. El equipo cuenta como visto cuando sale en dos fotos seguidas.
+4. A los 10 segundos pide mostrar lo que falta, y espera 10 más.
+5. Si algo no se vio o no se confirmó, la persona pasa con un aviso o no pasa. Lo decide el administrador para cada tipo de equipo.
+6. Cuando no pasa por la estación, el guarda puede dejarla pasar con su nombre y el PIN. Queda escrito en Ingresos.
+
+Qué se revisa se escoge en Ajustes, entre el equipo que piden los puestos. A cada persona se le revisa solo lo de su puesto. En Ingresos se distingue lo que la cámara no vio de lo que la persona no confirmó. Una respuesta en la pantalla no es una revisión: el guarda tiene que poder ver la estación.
 
 Si el programa no responde, se trata como si no hubiera visto nada, con el motivo «La cámara no pudo revisar».
 

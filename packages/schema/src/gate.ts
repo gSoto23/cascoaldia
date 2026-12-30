@@ -1,7 +1,7 @@
 import { REASONS } from '@radarepp/rules';
 import { z } from 'zod';
 import { permitSchema } from './contractors.js';
-import { daySchema, pictureSchema } from './equipment.js';
+import { daySchema, type Picture, pictureSchema } from './equipment.js';
 
 /** How long the code that connects a phone works. */
 export const PAIRING_MINUTES = 15;
@@ -33,18 +33,22 @@ export const connectionSchema = z.object({
 });
 export type Connection = z.infer<typeof connectionSchema>;
 
-/** What the camera of a station can recognize today. The guard looks at the rest. */
+/** What the camera of a station can recognize today. The person answers for the rest. */
 export const STATION_SEES = ['helmet', 'vest'] as const;
 export type Seen = (typeof STATION_SEES)[number];
 
-/** What happens when the camera does not see it: nothing, an alert, or the person does not pass. */
-export const checkSchema = z.enum(['off', 'warn', 'block']);
+export const isSeen = (picture: Picture): picture is Seen =>
+  (STATION_SEES as readonly string[]).includes(picture);
+
+/** What happens without it: an alert, or the person does not pass. */
+export const checkSchema = z.enum(['warn', 'block']);
 export type Check = z.infer<typeof checkSchema>;
 
 export const stationSettingsSchema = z.object({
   /** Compares the face with the photo of the badge, only of who accepted it. */
   face: z.boolean(),
-  checks: z.object({ helmet: checkSchema, vest: checkSchema }),
+  /** By kind of equipment. What is not here is not checked. */
+  checks: z.partialRecord(pictureSchema, checkSchema),
 });
 export type StationSettings = z.infer<typeof stationSettingsSchema>;
 
@@ -84,9 +88,10 @@ export const gateListSchema = z.object({
 export type GateList = z.infer<typeof gateListSchema>;
 export type GatePerson = GateList['people'][number];
 
-/** What the camera of a station finds. Someone may pass with one of these. */
-export const CAMERA_REASONS = [
+/** What a station finds. Someone may pass with one of these. */
+export const STATION_REASONS = [
   'equipment_not_seen',
+  'equipment_not_confirmed',
   'face_not_matched',
   'face_not_checked',
   'camera_failed',
@@ -96,11 +101,11 @@ export const CAMERA_REASONS = [
 export const entryReasonSchema = z.object({
   code: z.enum([
     ...REASONS,
-    ...CAMERA_REASONS,
+    ...STATION_REASONS,
     'unknown_badge',
     'other_person',
     'not_confirmed',
-    /** The guard decided against the camera. The name is of the guard. */
+    /** The guard decided against the station. The name is of the guard. */
     'let_through',
   ]),
   name: z.string().max(80).optional(),
@@ -125,12 +130,12 @@ export const entriesInputSchema = z.object({
 });
 export type EntriesInput = z.infer<typeof entriesInputSchema>;
 
-export const isOfCamera = ({ code }: EntryReason) =>
-  (CAMERA_REASONS as readonly string[]).includes(code);
+export const isOfStation = ({ code }: EntryReason) =>
+  (STATION_REASONS as readonly string[]).includes(code);
 
-/** Someone passed, but the camera missed something. */
+/** Someone passed, but the station missed something. */
 export const passedWithAlert = ({ passed, reasons }: Pick<EntryInput, 'passed' | 'reasons'>) =>
-  passed && reasons.some(isOfCamera);
+  passed && reasons.some(isOfStation);
 
 /** After this, a list may be wrong and the guard has to ask. */
 export const LIST_HOURS = 24;

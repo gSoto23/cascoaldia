@@ -78,7 +78,7 @@ export const gateNotices = pgTable(
   (t) => [primaryKey({ columns: [t.companyId, t.day, t.subjectId, t.passed] })],
 ).enableRLS();
 
-/** What the camera of the stations checks. Without a row, what `StationService` says. */
+/** What the stations check. Without a row, what `StationService` says. */
 export const stationSettings = pgTable('station_settings', {
   companyId: companyId().primaryKey(),
   face: boolean().notNull(),
