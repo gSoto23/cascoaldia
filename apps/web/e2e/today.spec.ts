@@ -46,5 +46,26 @@ test('lo urgente sale primero, y el filtro que está puesto se ve', async ({ pag
   await expect(people).toHaveText(['Berta Inventada', 'Ana Inventada']);
   await expect(page.getByRole('link', { name: 'Por vencer' })).toBeInViewport({ ratio: 1 });
   await expectNoOverflow(page);
+
+  // On a phone a sign and a line say what the columns say on a computer.
+  await company.person('Pablo Inventado', { induction: inDays(9), helmet: LATER });
+  await page.goto('/personal');
+  await expect(people).toHaveText([
+    'Ana Inventada',
+    'Berta Inventada',
+    'Elsa Inventada',
+    'Óscar Inventado',
+    'Pablo Inventado',
+    'Wálter Inventado',
+  ]);
+  if (isMobile) {
+    const pablo = page.getByRole('listitem').filter({ hasText: 'Pablo' });
+    await expect(pablo.getByLabel('Tiene algo por vencer')).toBeVisible();
+    await expect(pablo.getByText(/^Inducción: \d+ días$/).first()).toBeVisible();
+  }
+  await expect(page.getByRole('button', { name: 'Todos 6' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Contratistas/ })).toBeHidden();
+  await expect(page.getByRole('link', { name: 'Carnés' })).toBeInViewport();
+  await expectNoOverflow(page);
   expect(problems).toEqual([]);
 });

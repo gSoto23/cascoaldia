@@ -8,7 +8,7 @@ import {
 } from '@radarepp/schema';
 import { Link } from 'react-router';
 import { useData } from './api.js';
-import { type State, states, useFilters } from './filters.js';
+import { type State, states, useChosenInSight, useFilters } from './filters.js';
 import { PeopleList } from './PeopleList.js';
 import { Shell, Waiting } from './Shell.js';
 
@@ -43,11 +43,21 @@ interface ReadyProps {
 
 function Ready({ data: { today, people }, catalog, permits }: ReadyProps) {
   const { found, state = '', bar, choose } = useFilters({ people, today, catalog, permits });
+  const row = useChosenInSight(state);
+  const count = (key: keyof typeof chips) =>
+    people.filter((person) => !key || states[key](person, today)).length;
 
   return (
     <Shell wide>
-      <div className="row spread">
+      <div className="row spread title">
         <h1>Personal</h1>
+        {people.length > 0 && (
+          <div className="links">
+            <Link to="/pedidos">Pedidos</Link>
+            <Link to="/personal/carnes">Carnés</Link>
+            <Link to="/personal/carga">Cargar Excel</Link>
+          </div>
+        )}
         <Link className="pill main small" to="/personal/nueva">
           Agregar
         </Link>
@@ -61,26 +71,23 @@ function Ready({ data: { today, people }, catalog, permits }: ReadyProps) {
         </div>
       ) : (
         <>
-          <div className="chips" role="group" aria-label="Filtrar">
-            {(Object.keys(chips) as (keyof typeof chips)[]).map((key) => (
-              <button
-                key={key}
-                aria-pressed={state === key}
-                onClick={() => {
-                  choose('ver', key);
-                }}
-              >
-                {chips[key]} {people.filter((person) => !key || states[key](person, today)).length}
-              </button>
-            ))}
+          <div className="chips slide" ref={row} role="group" aria-label="Filtrar">
+            {(Object.keys(chips) as (keyof typeof chips)[])
+              .filter((key) => state === key || count(key) > 0)
+              .map((key) => (
+                <button
+                  key={key}
+                  aria-pressed={state === key}
+                  onClick={() => {
+                    choose('ver', key);
+                  }}
+                >
+                  {chips[key]} {count(key)}
+                </button>
+              ))}
           </div>
           {bar}
           <PeopleList people={found} today={today} catalog={catalog} permits={permits} />
-          <div className="links">
-            <Link to="/pedidos">Pedidos de equipo</Link>
-            <Link to="/personal/carga">Cargar desde Excel</Link>
-            <Link to="/personal/carnes">Imprimir los carnés</Link>
-          </div>
         </>
       )}
     </Shell>

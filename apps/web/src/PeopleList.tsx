@@ -3,7 +3,14 @@ import type { CSSProperties } from 'react';
 import { Link } from 'react-router';
 import { CourseSign, isPending, stoppingCourses, worstCourse } from './courses.js';
 import { daysUntil } from './dates.js';
-import { ExpirationSign, expiration, isMissing, overall, withNames } from './expiration.js';
+import {
+  ExpirationSign,
+  expiration,
+  expiresSoon,
+  isMissing,
+  overall,
+  withNames,
+} from './expiration.js';
 import { Photo } from './Photo.js';
 import { Icon, Sign } from './signs.js';
 import { needsInduction, stoppedBy } from './standing.js';
@@ -63,6 +70,11 @@ export function PeopleList({ people, today, catalog, permits, pending }: ListPro
                   <small>
                     {[person.position.name, contractorsOf(own)].filter(Boolean).join(', ')}
                   </small>
+                  {!pending && (
+                    <span className="note phone-only">
+                      <Summary person={person} today={today} permits={own} catalog={catalog} />
+                    </span>
+                  )}
                 </span>
               </span>
               <span className="cell">
@@ -163,6 +175,9 @@ function OverallSign({ person, today, permits }: SignProps) {
   if (state !== 'missing' && course) {
     return <Sign tone="stop" show="cross" size={36} label={`Le falta el curso ${course.name}`} />;
   }
+  if (state !== 'unknown' && expiresSoon(person, today)) {
+    return <Sign tone="warn" show="exclamation" size={40} label="Tiene algo por vencer" />;
+  }
   switch (state) {
     case 'unknown':
       return (
@@ -172,9 +187,7 @@ function OverallSign({ person, today, permits }: SignProps) {
       const count = person.equipment.filter((item) => isMissing(item, today)).length;
       return <Sign tone="stop" show="cross" size={36} label={`Le falta equipo: ${count}`} />;
     }
-    case 'soon':
-      return <Sign tone="warn" show="exclamation" size={40} label="Tiene equipo por vencer" />;
-    case 'good':
+    default:
       return <Sign tone="go" show="check" size={32} label="Al día" />;
   }
 }
