@@ -1,10 +1,9 @@
 import { pairingSchema } from '@radarepp/schema';
-import { chromium, expect, type Page, test } from '@playwright/test';
-import { readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { encode } from 'uqr';
+import { expect, type Page, test } from '@playwright/test';
+import { readFileSync, rmSync } from 'node:fs';
 import { cases, DAY } from '../../../packages/rules/test/cases.js';
 import { readMail } from '../../api/test/mailbox.js';
-import { enterPassword, expectNoOverflow, newCompany, watch } from './manager.js';
+import { enterPassword, expectNoOverflow, newCompany, seeing, video, watch } from './manager.js';
 
 let company: Awaited<ReturnType<typeof newCompany>>;
 
@@ -217,29 +216,6 @@ test('la portería trabaja en modo avión, y al volver la señal envía todo una
   expect(problems).toEqual([]);
 });
 
-/** A video of a badge, for a browser that has no camera. */
-function video(path: string, code: string) {
-  const [width, height, scale] = [640, 480, 8];
-  const { data } = encode(code, { border: 4 });
-  const left = (width - data.length * scale) / 2;
-  const top = (height - data.length * scale) / 2;
-  const light = Buffer.alloc(width * height, 235);
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const dark = data[Math.floor((y - top) / scale)]?.[Math.floor((x - left) / scale)];
-      if (dark) light[y * width + x] = 16;
-    }
-  }
-  const frame = [Buffer.from('FRAME\n'), light, Buffer.alloc((width * height) / 2, 128)];
-  writeFileSync(
-    path,
-    Buffer.concat([
-      Buffer.from(`YUV4MPEG2 W${width} H${height} F10:1 Ip A1:1 C420jpeg\n`),
-      ...Array.from({ length: 10 }, () => frame).flat(),
-    ]),
-  );
-}
-
 test('la cámara lee el carné', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'Solo Chromium acepta un video en lugar de la cámara');
   const ana = await company.person('Ana Inventada', { induction: LATER, helmet: LATER });
@@ -248,14 +224,7 @@ test('la cámara lee el carné', async ({ page, browserName }) => {
   const path = test.info().outputPath('carne.y4m');
   video(path, ana.badge);
   const { baseURL } = test.info().project.use;
-  const camera = await chromium.launch({
-    channel: 'chromium',
-    args: [
-      '--use-fake-ui-for-media-stream',
-      '--use-fake-device-for-media-stream',
-      `--use-file-for-fake-video-capture=${path}`,
-    ],
-  });
+  const camera = await seeing(path);
   try {
     const phone = await camera.newPage(baseURL ? { baseURL } : {});
     const problems = watch(phone);

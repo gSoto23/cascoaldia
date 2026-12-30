@@ -16,7 +16,7 @@ import { QrCode } from './Badge.js';
 import { Confirm } from './Confirm.js';
 import { needsInduction, stoppedBy } from './standing.js';
 import { stoppingCourses } from './courses.js';
-import { daysUntil, written } from './dates.js';
+import { whenExpires, written } from './dates.js';
 import { Download } from './Download.js';
 import {
   expiration,
@@ -39,12 +39,6 @@ const fromTheTop: Picture[] = ['helmet', 'glasses', 'earplugs', 'vest', 'gloves'
 
 const listed = (items: { name: string }[]) =>
   new Intl.ListFormat('es').format(items.map((item) => item.name.toLowerCase()));
-
-function whenExpires(day: string, today: string): string {
-  const days = daysUntil(day, today);
-  if (days === 0) return 'hoy';
-  return days === 1 ? 'mañana' : `en ${days} días`;
-}
 
 export function PersonPage() {
   const { id = '' } = useParams();

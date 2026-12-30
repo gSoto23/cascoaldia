@@ -32,6 +32,29 @@ export function useChosenInSight(state?: string) {
   return row;
 }
 
+interface SearchProps {
+  value: string;
+  onChange: (text: string) => void;
+}
+
+export function Search({ value, onChange }: SearchProps) {
+  return (
+    <label className="search">
+      <Icon name="search" size={20} />
+      <input
+        type="search"
+        aria-label="Buscar"
+        placeholder="Nombre, puesto o cédula"
+        autoComplete="off"
+        value={value}
+        onChange={(event) => {
+          onChange(event.target.value);
+        }}
+      />
+    </label>
+  );
+}
+
 interface Input {
   people: Person[];
   today: string;
@@ -71,19 +94,7 @@ export function useFilters({ people, today, catalog, permits }: Input) {
 
   const bar = (
     <div className={`filters ${open ? 'open' : ''}`} role="search">
-      <label className="search">
-        <Icon name="search" size={20} />
-        <input
-          type="search"
-          aria-label="Buscar"
-          placeholder="Nombre, puesto o cédula"
-          autoComplete="off"
-          value={search}
-          onChange={(event) => {
-            setSearch(event.target.value);
-          }}
-        />
-      </label>
+      <Search value={search} onChange={setSearch} />
       <button
         className="phone-only"
         aria-expanded={open}
