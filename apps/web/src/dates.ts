@@ -7,6 +7,13 @@ const day = (value: string) => Date.parse(`${value}T00:00:00Z`);
 
 export const daysUntil = (value: string, today: string) => (day(value) - day(today)) / 86_400_000;
 
+/** Goes after "vence". */
+export function whenExpires(day: string, today: string): string {
+  const days = daysUntil(day, today);
+  if (days === 0) return 'hoy';
+  return days === 1 ? 'mañana' : `en ${days} días`;
+}
+
 export const addDays = (value: string, days: number) =>
   new Date(day(value) + days * 86_400_000).toISOString().slice(0, 10);
 

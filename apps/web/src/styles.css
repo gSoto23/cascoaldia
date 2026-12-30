@@ -278,6 +278,10 @@ small {
   gap: 13px;
 }
 
+.row > svg {
+  flex: none;
+}
+
 .spread {
   justify-content: space-between;
 }
@@ -1597,6 +1601,7 @@ select {
 }
 
 .tag {
+  flex: none;
   padding: 8px 16px;
   border-radius: 12px;
   background: #fff;
@@ -1798,6 +1803,7 @@ body:has(.gate) {
 }
 
 .camera.off {
+  color: #fff;
   display: grid;
   align-content: center;
   gap: 18px;

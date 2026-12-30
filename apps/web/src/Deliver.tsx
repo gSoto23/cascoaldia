@@ -7,18 +7,43 @@ import {
   personDetailSchema,
 } from '@radarepp/schema';
 import { useCallback, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { explainError, send, useData } from './api.js';
-import { ExpirationText, isMissing, withNames } from './expiration.js';
+import { whenExpires } from './dates.js';
+import { expiration, ExpirationText, isMissing, withNames } from './expiration.js';
+import { plain, Search } from './filters.js';
+import { Camera, useReader } from './gate/Scanner.js';
+import { idNumberText } from './IdNumber.js';
 import { Photo } from './Photo.js';
 import { Back, Shell, Waiting } from './Shell.js';
 import { Icon, Screen, Sign } from './signs.js';
 import { Signature } from './Signature.js';
 
-/** First the people who are missing something. */
+type Named = ReturnType<typeof withNames>[number];
+const expiresSoon = (item: Named, today: string) => expiration(item.expiresOn, today) === 'soon';
+
+/** What a badge holds. A person who types fast in the search is not a reader. */
+const BADGE = /^[\w-]{22}$/;
+
+/** First the people who are missing something, and then those who are about to. */
 export function ChoosePerson() {
+  const navigate = useNavigate();
+  const [search, setSearch] = useState('');
+  const [scanning, setScanning] = useState(false);
+  const [scanned, setScanned] = useState<Person | 'unknown'>();
   const { data, error, reload } = useData(peopleSchema, '/people');
   const { data: catalog } = useData(catalogSchema, '/catalog');
+
+  function find(code: string) {
+    if (!data) return;
+    setSearch('');
+    const person = data.people.find((one) => one.badgeCode === code);
+    if (person?.kind === 'plant') void navigate(`/entregar/${person.id}`);
+    else setScanned(person ?? 'unknown');
+  }
+  useReader((code) => {
+    if (BADGE.test(code)) find(code);
+  });
 
   if (!data || !catalog) {
     return (
@@ -31,9 +56,27 @@ export function ChoosePerson() {
 
   const { today } = data;
   // Contractors bring their own.
-  const people = data.people.filter((person) => person.kind === 'plant');
+  const people = data.people.filter(
+    (person) =>
+      person.kind === 'plant' &&
+      plain(`${person.name} ${person.position.name} ${idNumberText(person.idNumber)}`).includes(
+        plain(search.trim()),
+      ),
+  );
   const missing = (person: Person) =>
     withNames(person, catalog).filter((item) => isMissing(item, today));
+  const soon = (person: Person) =>
+    withNames(person, catalog).filter((item) => expiresSoon(item, today));
+  const detail = (person: Person) => {
+    if (person.equipment.length === 0) return 'Su puesto no tiene equipo elegido';
+    const lacking = missing(person);
+    if (lacking.length > 0) return lacking.map((item) => item.name).join(', ');
+    return (
+      soon(person)
+        .map((item) => `${item.name}: vence ${whenExpires(item.expiresOn ?? today, today)}`)
+        .join(', ') || 'Equipo al día'
+    );
+  };
   const lines = (group: Person[]) => (
     <ul className="list">
       {group.map((person) => (
@@ -42,13 +85,7 @@ export function ChoosePerson() {
             <Photo person={person} size={46} />
             <span className="grow">
               <b>{person.name}</b>
-              <small>
-                {person.equipment.length === 0
-                  ? 'Su puesto no tiene equipo elegido'
-                  : missing(person)
-                      .map((item) => item.name)
-                      .join(', ') || 'Equipo al día'}
-              </small>
+              <small>{detail(person)}</small>
             </span>
           </Link>
         </li>
@@ -56,18 +93,56 @@ export function ChoosePerson() {
     </ul>
   );
   const pending = people.filter((person) => missing(person).length > 0);
-  const others = people.filter((person) => missing(person).length === 0);
+  const rest = people.filter((person) => !pending.includes(person));
+  const expiring = rest.filter((person) => soon(person).length > 0);
+  const others = rest.filter((person) => !expiring.includes(person));
 
   return (
     <Shell>
       <h1>¿A quién le entregás?</h1>
-      {pending.length > 0 ? (
-        lines(pending)
-      ) : (
+      {scanning && <Camera onCode={find} />}
+      <button
+        className={`pill ${scanning ? 'gray' : 'main'}`}
+        onClick={() => {
+          setScanning(!scanning);
+          setScanned(undefined);
+        }}
+      >
+        {scanning ? 'Cerrar la cámara' : 'Escanear el carné'}
+      </button>
+      <div role="status">
+        {scanned === 'unknown' && (
+          <p className="row">
+            <Sign tone="warn" show="exclamation" size={40} />
+            Ese carné no es de nadie de la lista. Puede estar anulado.
+          </p>
+        )}
+        {scanned && scanned !== 'unknown' && (
+          <p className="row">
+            <Sign tone="do" show="document" size={40} />
+            <span>
+              {scanned.name} es contratista y trae su equipo.{' '}
+              <Link className="link" to={`/personal/${scanned.id}/revisar`}>
+                Revisar su equipo
+              </Link>
+            </span>
+          </p>
+        )}
+      </div>
+      <Search value={search} onChange={setSearch} />
+      {people.length === 0 && search && <p>No hay nadie con ese dato.</p>}
+      {pending.length > 0 && lines(pending)}
+      {pending.length === 0 && !search && (
         <p className="part row">
           <Sign tone="go" show="check" size={44} />
           Nadie tiene equipo pendiente.
         </p>
+      )}
+      {expiring.length > 0 && (
+        <>
+          <h2>Por vencer</h2>
+          {lines(expiring)}
+        </>
       )}
       {others.length > 0 && (
         <>
@@ -101,14 +176,13 @@ function Steps({ detail: { person, today }, catalog }: { detail: PersonDetail; c
   const [params] = useSearchParams();
   // The same id every time it is sent, so a lost answer never saves it twice.
   const [deliveryId, setDeliveryId] = useState(() => crypto.randomUUID());
-  const [chosen, setChosen] = useState(
-    () =>
-      new Set(
-        needed
-          .filter((item) => isMissing(item, today) || item.id === params.get('equipo'))
-          .map((item) => item.id),
-      ),
-  );
+  const [chosen, setChosen] = useState(() => {
+    const due = needed.filter((item) => isMissing(item, today) || item.id === params.get('equipo'));
+    // What is about to expire is marked only when it is all there is: the signature says it was
+    // received.
+    const marked = due.length > 0 ? due : needed.filter((item) => expiresSoon(item, today));
+    return new Set(marked.map((item) => item.id));
+  });
   const [step, setStep] = useState<number | 'choose' | 'done'>('choose');
   const [signature, setSignature] = useState<string>();
   const [message, setMessage] = useState('');
@@ -147,7 +221,7 @@ function Steps({ detail: { person, today }, catalog }: { detail: PersonDetail; c
     return (
       <Shell>
         <div className="row">
-          <Back to="/entregar" />
+          <Leave />
           <Who person={person} />
         </div>
         <h1>¿Qué se le entrega?</h1>
@@ -249,7 +323,7 @@ function Steps({ detail: { person, today }, catalog }: { detail: PersonDetail; c
       )}
       <div className="row spread">
         <h1>{item.name}</h1>
-        {person.size && <span className="tag">Talla {person.size}</span>}
+        {item.sized && person.size && <span className="tag">Talla {person.size}</span>}
       </div>
       {item.doTip && (
         <p className="row tip">
@@ -285,6 +359,27 @@ function Steps({ detail: { person, today }, catalog }: { detail: PersonDetail; c
         </>
       )}
     </Screen>
+  );
+}
+
+/** To the screen this one was opened from: the list, the record or Hoy. */
+function Leave() {
+  const navigate = useNavigate();
+  const { key } = useLocation();
+  return (
+    <Link
+      className="round"
+      to="/entregar"
+      aria-label="Volver"
+      onClick={(event) => {
+        // The first screen of the tab has nowhere to go back to.
+        if (key === 'default') return;
+        event.preventDefault();
+        void navigate(-1);
+      }}
+    >
+      <Icon name="back" />
+    </Link>
   );
 }
 

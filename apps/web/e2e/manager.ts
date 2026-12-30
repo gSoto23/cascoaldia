@@ -1,8 +1,10 @@
 import type { Requirement } from '@radarepp/schema';
-import { expect, type Page } from '@playwright/test';
+import { chromium, expect, type Page } from '@playwright/test';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { randomBytes, randomUUID } from 'node:crypto';
+import { writeFileSync } from 'node:fs';
 import pg from 'pg';
+import { encode } from 'uqr';
 import { createManager } from '../../api/src/db/seed.js';
 import { exampleCourse } from '../../api/src/db/seed-course.js';
 import { totp } from '../../api/test/totp.js';
@@ -218,3 +220,37 @@ export async function sign(page: Page) {
   }
   await page.mouse.up();
 }
+
+/** A video of a badge, for a browser that has no camera. */
+export function video(path: string, code: string) {
+  const [width, height, scale] = [640, 480, 8];
+  const { data } = encode(code, { border: 4 });
+  const left = (width - data.length * scale) / 2;
+  const top = (height - data.length * scale) / 2;
+  const light = Buffer.alloc(width * height, 235);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const dark = data[Math.floor((y - top) / scale)]?.[Math.floor((x - left) / scale)];
+      if (dark) light[y * width + x] = 16;
+    }
+  }
+  const frame = [Buffer.from('FRAME\n'), light, Buffer.alloc((width * height) / 2, 128)];
+  writeFileSync(
+    path,
+    Buffer.concat([
+      Buffer.from(`YUV4MPEG2 W${width} H${height} F10:1 Ip A1:1 C420jpeg\n`),
+      ...Array.from({ length: 10 }, () => frame).flat(),
+    ]),
+  );
+}
+
+/** A browser that shows that video as its camera. */
+export const seeing = (path: string) =>
+  chromium.launch({
+    channel: 'chromium',
+    args: [
+      '--use-fake-ui-for-media-stream',
+      '--use-fake-device-for-media-stream',
+      `--use-file-for-fake-video-capture=${path}`,
+    ],
+  });
