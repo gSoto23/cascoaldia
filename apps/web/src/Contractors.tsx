@@ -8,6 +8,7 @@ import {
 import type { CSSProperties } from 'react';
 import { Link } from 'react-router';
 import { useData } from './api.js';
+import { Banner } from './Banner.js';
 import { ExpirationSign } from './expiration.js';
 import { standing } from './standing.js';
 import { Shell, Waiting } from './Shell.js';
@@ -25,14 +26,25 @@ const people = (count: number) => `${count} ${count === 1 ? 'persona' : 'persona
 
 export function Contractors() {
   const { data, error, reload } = useData(contractorsSchema, '/contractors');
+  const ready = data?.contractors.filter(
+    ({ requirements }) => standing(requirements, data.today) !== 'stop',
+  ).length;
   return (
     <Shell wide>
-      <div className="row spread">
-        <h1>Contratistas</h1>
-        <Link className="pill main small" to="/contratistas/nueva">
-          Agregar
-        </Link>
-      </div>
+      <Banner
+        title="Contratistas"
+        drawing="contractors"
+        action={
+          <Link className="pill small" to="/contratistas/nueva">
+            Agregar
+          </Link>
+        }
+      >
+        {data &&
+          (data.contractors.length > 0
+            ? `${ready} de ${data.contractors.length} al día`
+            : 'Todavía no hay ninguno')}
+      </Banner>
       {!data ? (
         <Waiting error={error} onRetry={reload} />
       ) : data.contractors.length === 0 ? (

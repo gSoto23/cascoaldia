@@ -1,6 +1,7 @@
 import { type Entries as Log, entriesSchema, passedWithAlert, reasonText } from '@radarepp/schema';
 import { Link, useSearchParams } from 'react-router';
 import { useData } from './api.js';
+import { Banner } from './Banner.js';
 import { addDays, longDay } from './dates.js';
 import { Shell, Waiting } from './Shell.js';
 import { Icon, Sign } from './signs.js';
@@ -36,18 +37,20 @@ export function Entries() {
 
   return (
     <Shell wide>
-      <div className="row spread">
-        <h1>Ingresos</h1>
-        <Link className="pill gray small" to="/reportes">
-          Reportes
-        </Link>
-      </div>
+      <Banner
+        title="Ingresos"
+        drawing="entries"
+        action={
+          <Link className="pill small" to="/reportes">
+            Reportes
+          </Link>
+        }
+      >
+        {data &&
+          (data.day === data.today ? `Hoy, ${longDay(data.day).toLowerCase()}` : longDay(data.day))}
+      </Banner>
       {data ? (
         <>
-          <p className="muted">
-            {data.day === data.today && 'Hoy, '}
-            {data.day === data.today ? longDay(data.day).toLowerCase() : longDay(data.day)}
-          </p>
           <div className="log">
             <div className="day">
               <button
