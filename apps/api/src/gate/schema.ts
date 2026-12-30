@@ -1,4 +1,4 @@
-import type { EntryReason } from '@radarepp/schema';
+import type { EntryReason, StationSettings } from '@radarepp/schema';
 import {
   boolean,
   date,
@@ -71,7 +71,16 @@ export const gateNotices = pgTable(
     day: date().notNull(),
     /** The id of a person, or of the contractor that stops all of its people. */
     subjectId: uuid('subject_id').notNull(),
+    /** It is another notice when the same person passed with something missing. */
+    passed: boolean().notNull().default(false),
     createdAt: createdAt(),
   },
-  (t) => [primaryKey({ columns: [t.companyId, t.day, t.subjectId] })],
+  (t) => [primaryKey({ columns: [t.companyId, t.day, t.subjectId, t.passed] })],
 ).enableRLS();
+
+/** What the camera of the stations checks. Without a row, what `StationService` says. */
+export const stationSettings = pgTable('station_settings', {
+  companyId: companyId().primaryKey(),
+  face: boolean().notNull(),
+  checks: jsonb().$type<StationSettings['checks']>().notNull(),
+}).enableRLS();

@@ -157,6 +157,17 @@ const rows: Record<string, (company: string) => Record<string, unknown>> = {
     person_id: sameId(company),
     version: '1',
   }),
+  face_permissions: (company) => ({
+    company_id: company,
+    id: sameId(company),
+    person_id: sameId(company),
+    version: '1',
+  }),
+  station_settings: (company) => ({
+    company_id: company,
+    face: false,
+    checks: '{}',
+  }),
   gate_phones: (company) => ({
     company_id: company,
     id: sameId(company),
@@ -363,6 +374,7 @@ test('a link or a correction cannot point to something of another company', asyn
     ['worker_pins', { person_id: other }],
     ['worker_phones', { id: other, person_id: other, token_hash: other }],
     ['worker_terms', { person_id: other }],
+    ['face_permissions', { id: randomUUID(), person_id: other }],
   ] as const) {
     const attempt = asCompanyA(() => insert(app, table, { ...rows[table]?.(A), ...change }));
     await expect(attempt).rejects.toMatchObject({ code: '23503' });

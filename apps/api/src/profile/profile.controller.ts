@@ -18,6 +18,8 @@ import {
   type ExamInput,
   examInputSchema,
   type ExamResult,
+  type FaceInput,
+  faceInputSchema,
   newPinSchema,
   type Profile,
   type ProfileSignIn,
@@ -121,6 +123,15 @@ export class ProfileController {
     @Body(new Validate(emergencySchema)) input: Emergency,
   ): Promise<void> {
     return this.profiles.setEmergency(phone, input);
+  }
+
+  @Put('face')
+  @HttpCode(204)
+  allowFace(
+    @CurrentWorkerPhone() phone: WorkerPhone,
+    @Body(new Validate(faceInputSchema)) { allowed }: FaceInput,
+  ): Promise<void> {
+    return this.profiles.allowFace(phone, allowed);
   }
 
   @Post('exams')

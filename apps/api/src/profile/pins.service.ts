@@ -1,11 +1,11 @@
 import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
-import { PHONE_DAYS, TERMS_VERSION } from '@radarepp/schema';
-import { and, eq, gt, lt, sql } from 'drizzle-orm';
+import { FACE_VERSION, PHONE_DAYS, TERMS_VERSION } from '@radarepp/schema';
+import { and, eq, gt, isNull, lt, sql } from 'drizzle-orm';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { Database, type Transaction } from '../db/database.js';
 import { ENV, type Env } from '../env.js';
 import { newToken, readToken } from '../link-token.js';
-import { workerPhones, workerPins, workerTerms } from './schema.js';
+import { facePermissions, workerPhones, workerPins, workerTerms } from './schema.js';
 
 /** After these, only a new link opens the profile. A phone that is already in goes on. */
 const MAX_FAILURES = 5;
@@ -97,6 +97,23 @@ export class PinsService {
       and(eq(workerTerms.personId, personId), eq(workerTerms.version, TERMS_VERSION)),
     );
     return found > 0;
+  }
+
+  async allowFace(tx: Transaction, personId: string, allowed: boolean): Promise<void> {
+    await tx
+      .update(facePermissions)
+      .set({ withdrawnAt: new Date() })
+      .where(and(eq(facePermissions.personId, personId), isNull(facePermissions.withdrawnAt)));
+    if (allowed) await tx.insert(facePermissions).values({ personId, version: FACE_VERSION });
+  }
+
+  /** Who lets the station compare their face, with the text of today. */
+  async facesAllowed(tx: Transaction): Promise<Set<string>> {
+    const found = await tx
+      .select({ personId: facePermissions.personId })
+      .from(facePermissions)
+      .where(and(eq(facePermissions.version, FACE_VERSION), isNull(facePermissions.withdrawnAt)));
+    return new Set(found.map(({ personId }) => personId));
   }
 
   private hash(personId: string, pin: string): string {

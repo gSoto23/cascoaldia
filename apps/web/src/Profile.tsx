@@ -1,5 +1,6 @@
 import {
   invitedSchema,
+  FACE_VERSION,
   phoneTokenSchema,
   type Profile as Data,
   profileSchema,
@@ -193,6 +194,41 @@ function SignIn({ note, onDone }: { note: string; onDone: (token: string) => voi
       </p>
       <BackToRecord />
     </Entry>
+  );
+}
+
+/** Its own yes, apart from the terms: saying no changes nothing else. */
+function FaceSection(props: { plant: string; allowed: boolean; onChange: () => Promise<void> }) {
+  const { plant, allowed, onChange } = props;
+  return (
+    <section className="part stack">
+      <h2>Tu cara en la entrada</h2>
+      {allowed ? (
+        <p>Aceptaste que la estación compare tu cara con la foto de tu carné.</p>
+      ) : (
+        <>
+          <p>
+            Si aceptás, la estación de {plant} compara tu cara con la foto de tu carné para
+            confirmar que sos vos. La imagen se borra al terminar y no se usa para nada más.
+          </p>
+          <p>Es opcional. Si no aceptás, igual entrás: el guarda confirma que sos vos.</p>
+        </>
+      )}
+      <Form
+        action={allowed ? 'Dejar de usar mi cara' : 'Acepto que comparen mi cara'}
+        onSubmit={async () => {
+          try {
+            await send('/profile/face', { allowed: !allowed, version: FACE_VERSION }, 'PUT');
+            await onChange();
+            return undefined;
+          } catch (problem) {
+            return explainError(problem);
+          }
+        }}
+      >
+        <small>Texto provisional: falta la aprobación legal.</small>
+      </Form>
+    </section>
   );
 }
 
@@ -413,6 +449,8 @@ function Own({ onSignOut }: { onSignOut: (why: string) => void }) {
           Actualizar mis datos
         </button>
       </section>
+
+      {own.face !== null && <FaceSection plant={plant} allowed={own.face} onChange={reload} />}
 
       <section className="part">
         <button

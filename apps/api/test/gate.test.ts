@@ -9,6 +9,7 @@ import {
   MAX_ENTRIES,
   pairingSchema,
   phonesSchema,
+  stationSettingsSchema,
 } from '@radarepp/schema';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { drizzle } from 'drizzle-orm/node-postgres';
@@ -203,6 +204,7 @@ describe('the list', () => {
       'courses',
       'detail',
       'equipment',
+      'face',
       'id',
       'inductionExpiresOn',
       'name',
@@ -438,5 +440,60 @@ describe('notices', () => {
     const all = await mail(plant.email);
     expect(all).toHaveLength(1);
     expect(all[0]).toContain('Taller Inventado');
+  });
+});
+
+describe('the station', () => {
+  const record = (phone: Browser, entries: EntryInput[]) =>
+    phone.send('/api/gate-access/entries', { entries });
+
+  test('asks for an alert until the manager chooses, and each phone gets the choice', async () => {
+    const plant = await newPlant();
+    const phone = await plant.connect();
+    const read = async () =>
+      stationSettingsSchema.parse(await (await plant.manager.send('/api/station-settings')).json());
+    expect(await read()).toEqual({ face: false, checks: { helmet: 'warn', vest: 'warn' } });
+
+    const choice = { face: true, checks: { helmet: 'block', vest: 'off' } } as const;
+    for (const input of [choice, choice]) {
+      const saved = await plant.manager.send('/api/station-settings', input, 'PUT');
+      expect(saved.status).toBe(204);
+    }
+    expect(await read()).toEqual(choice);
+    const list = await plant.list(phone);
+    expect(list.checks).toEqual(choice.checks);
+    // Nobody accepted it.
+    expect(list.people.some(({ face }) => face)).toBe(false);
+    expect(list.people[0]?.equipment[0]?.picture).toBe('helmet');
+
+    const wrong = { ...choice, checks: { helmet: 'maybe', vest: 'off' } };
+    expect((await plant.manager.send('/api/station-settings', wrong, 'PUT')).status).toBe(400);
+    // Neither the phone of a guard nor another plant.
+    expect((await phone.send('/api/station-settings')).status).toBe(401);
+    const other = await newPlant();
+    const theirs = await (await other.manager.send('/api/station-settings')).json();
+    expect(theirs).toMatchObject({ face: false });
+  });
+
+  test('tells who passed with something missing apart from who did not pass', async () => {
+    const plant = await newPlant();
+    const phone = await plant.connect();
+    const unseen = { code: 'equipment_not_seen', name: 'Casco' } as const;
+    const entries = [
+      plant.entry({ reasons: [unseen] }),
+      plant.entry({ reasons: [unseen] }),
+      plant.entry({ passed: false, reasons: [unseen] }),
+      plant.entry({ personId: plant.beto }),
+    ];
+    expect((await record(phone, entries)).status).toBe(204);
+    await vi.waitFor(async () => {
+      const mails = await readMail(inject('mailUrl'), plant.email);
+      const text = JSON.stringify(mails);
+      expect(text).toContain('Hoy no pasó en la portería');
+      expect(text).toContain('la cámara de la estación no pudo confirmar');
+      expect(text).not.toContain('Beto Dos');
+      // What was missing stays inside.
+      expect(text).not.toContain('Casco');
+    });
   });
 });

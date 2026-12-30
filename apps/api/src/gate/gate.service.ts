@@ -4,6 +4,7 @@ import {
   type EntryInput,
   type GateList,
   LIST_HOURS,
+  passedWithAlert,
   type Range,
 } from '@radarepp/schema';
 import { and, desc, eq, inArray, type SQL, sql } from 'drizzle-orm';
@@ -12,10 +13,12 @@ import { ContractorsService } from '../contractors/contractors.service.js';
 import { Database, type Transaction } from '../db/database.js';
 import { EquipmentService } from '../equipment/equipment.service.js';
 import { PeopleService } from '../people/people.service.js';
+import { PinsService } from '../profile/pins.service.js';
 import { today } from '../today.js';
 import { NoticesService } from './notices.service.js';
 import type { Phone } from './phones.service.js';
 import { gateEntries, gatePhones } from './schema.js';
+import { StationService } from './station.service.js';
 
 const fingerprint = (code: string) => createHash('sha256').update(code).digest('hex');
 
@@ -27,21 +30,28 @@ export class GateService {
     @Inject(EquipmentService) private readonly equipment: EquipmentService,
     @Inject(ContractorsService) private readonly contractors: ContractorsService,
     @Inject(NoticesService) private readonly notices: NoticesService,
+    @Inject(StationService) private readonly stations: StationService,
+    @Inject(PinsService) private readonly pins: PinsService,
   ) {}
 
   /** Written field by field: a phone can get lost. */
   async list(companyId: string): Promise<GateList> {
     // Before reading, so the list never looks newer than it is.
     const madeAt = new Date().toISOString();
-    const [{ people }, { equipment }, { permits }] = await Promise.all([
+    const [{ people }, { equipment }, { permits }, { station, faces }] = await Promise.all([
       this.people.list(companyId),
       this.equipment.catalog(companyId),
       this.contractors.permits(companyId),
+      this.database.withCompany(companyId, async (tx) => ({
+        station: await this.stations.read(tx),
+        faces: await this.pins.facesAllowed(tx),
+      })),
     ]);
-    const names = new Map(equipment.map((item) => [item.id, item.name]));
+    const items = new Map(equipment.map((item) => [item.id, item]));
     const permitsOf = Map.groupBy(permits, (permit) => permit.personId);
     return {
       madeAt,
+      checks: station.checks,
       people: people.map((person) => {
         const own = permitsOf.get(person.id) ?? [];
         const contractor = person.kind === 'contractor';
@@ -59,9 +69,11 @@ export class GateService {
             .filter((course) => course.required)
             .map(({ name, expiresOn }) => ({ name, expiresOn })),
           equipment: person.equipment.map(({ id, expiresOn }) => ({
-            name: names.get(id) ?? '',
+            name: items.get(id)?.name ?? '',
+            picture: items.get(id)?.picture ?? 'other',
             expiresOn,
           })),
+          face: station.face && faces.has(person.id),
           permits: contractor
             ? own.map(({ startsOn, endsOn, papers, onPayroll }) => ({
                 startsOn,
@@ -103,10 +115,13 @@ export class GateService {
         .onConflictDoNothing()
         .returning();
     });
-    this.notices.stopped(
-      companyId,
-      saved.filter((entry) => !entry.passed),
-    );
+    for (const passed of [false, true]) {
+      this.notices.tell(
+        companyId,
+        passed,
+        saved.filter((entry) => (passed ? passedWithAlert(entry) : !entry.passed)),
+      );
+    }
   }
 
   entries(companyId: string, day = today()): Promise<Entries> {

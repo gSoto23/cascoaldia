@@ -22,6 +22,7 @@ const screens: Record<string, ReactNode> = {
   '/terminos': <TermsOfUse />,
   '/privacidad': <PrivacyPolicy />,
   '/porteria': <Gate />,
+  '/estacion': <Gate station />,
 };
 
 const root = document.getElementById('root');

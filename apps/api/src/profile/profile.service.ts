@@ -16,6 +16,7 @@ import type {
 } from '@radarepp/schema';
 import { AccessService } from '../access/access.service.js';
 import { Database, type Transaction } from '../db/database.js';
+import { StationService } from '../gate/station.service.js';
 import { type WorkerHolder, WorkerService } from '../induction/worker.service.js';
 import { OrdersService } from '../orders/orders.service.js';
 import { PeopleService } from '../people/people.service.js';
@@ -38,6 +39,7 @@ export class ProfileService {
     @Inject(WorkerService) private readonly workers: WorkerService,
     @Inject(OrdersService) private readonly orders: OrdersService,
     @Inject(AccessService) private readonly access: AccessService,
+    @Inject(StationService) private readonly stations: StationService,
   ) {}
 
   invited({ companyId, personId }: WorkerHolder) {
@@ -75,6 +77,7 @@ export class ProfileService {
       const who = await this.who(tx, personId);
       if (!(await this.pins.accepted(tx, personId))) return { ...who, own: null };
       const person = await this.people.record(tx, personId);
+      const { face } = await this.stations.read(tx);
       return {
         ...who,
         own: {
@@ -91,6 +94,7 @@ export class ProfileService {
               : person.photoId
                 ? 'approved'
                 : 'none',
+          face: face ? (await this.pins.facesAllowed(tx)).has(personId) : null,
         },
       };
     });
@@ -108,6 +112,15 @@ export class ProfileService {
   async setEmergency(phone: WorkerPhone, emergency: Emergency): Promise<void> {
     await this.requireTerms(phone);
     await this.people.setEmergency(phone.companyId, phone.personId, emergency);
+  }
+
+  /** Taking it back always works. Giving it, only where the plant uses it. */
+  async allowFace(phone: WorkerPhone, allowed: boolean): Promise<void> {
+    await this.requireTerms(phone);
+    await this.database.withCompany(phone.companyId, async (tx) => {
+      if (allowed && !(await this.stations.read(tx)).face) throw new ForbiddenException();
+      await this.pins.allowFace(tx, phone.personId, allowed);
+    });
   }
 
   async askReplacement(phone: WorkerPhone, input: ReplacementInput): Promise<void> {

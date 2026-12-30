@@ -555,3 +555,19 @@ Pasos y recursos: [stage.md](stage.md).
 | Volver atrás | Cada versión tiene su carpeta. Si la nueva no responde, sigue la anterior | La base no vuelve, así que cada migración sirve con las dos versiones |
 | Copia externa | Cifrada con una llave que no está en AWS. Se enciende antes del primer dato real | Quien entre al servidor puede cifrar, pero no abrir copias viejas |
 | Ensayo | La publicación completa corre en GitHub en cada cambio | Encontró que el servidor se caía si la base cortaba una conexión |
+
+### Fase 7: prototipo de la estación
+
+Cambia la sección «Cámara: el plus de venta». Los detalles están en `docs/estacion.md`.
+
+| Tema | Decisión | Por qué |
+| --- | --- | --- |
+| Estación RADAR | Un puesto fijo en la entrada, con lector, pantalla y cámara. Concepto de Gerardo, del 29 de diciembre de 2026 | La persona se revisa sola y el guarda atiende las excepciones |
+| Si falta equipo | El administrador elige para cada uno: no revisar, avisar o no dejar pasar. Empieza en avisar. Decidido por Gerardo | Reemplaza «nunca rechaza sola». El guarda siempre puede dejar pasar, y queda su nombre |
+| Cara | Opcional en Ajustes y apagada al principio. Además, cada persona la acepta en su perfil | Decidido por Gerardo. El permiso queda escrito aparte de los términos |
+| Dónde se revisa | En la estación misma, sin mandar la imagen | Funciona sin internet. Reemplaza «sin internet no hay cámara» |
+| Amazon | Solo para comparar en el prototipo, y con la exclusión de IA activada | Falta medir los dos caminos con caras reales antes de escoger |
+| Sin conexión en el lugar | Wifi de un celular que comparta datos | Idea de Gerardo. La lista se renueva sola cuando hay señal |
+| Programa de la estación | `apps/station`, un programa que corre solo en esa computadora y no se publica en el servidor | El navegador muestra las pantallas; el reconocimiento va más rápido fuera de él |
+
+Dependencia nueva: `onnxruntime-node` corre los modelos en el procesador de la estación.
