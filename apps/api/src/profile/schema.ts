@@ -1,4 +1,13 @@
-import { foreignKey, integer, pgTable, primaryKey, text, uuid } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import {
+  foreignKey,
+  integer,
+  pgTable,
+  primaryKey,
+  text,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
 import { companyId } from '../access/schema.js';
 import { createdAt, id, time } from '../db/columns.js';
 import { people } from '../people/schema.js';
@@ -52,6 +61,28 @@ export const workerTerms = pgTable(
   },
   (t) => [
     primaryKey({ columns: [t.personId, t.version] }),
+    foreignKey({
+      columns: [t.companyId, t.personId],
+      foreignColumns: [people.companyId, people.id],
+    }).onDelete('cascade'),
+  ],
+).enableRLS();
+
+/** Who lets the station compare their face, and since when. Withdrawing it keeps the proof. */
+export const facePermissions = pgTable(
+  'face_permissions',
+  {
+    id: id(),
+    companyId: companyId(),
+    personId: uuid('person_id').notNull(),
+    version: text().notNull(),
+    acceptedAt: time('accepted_at').notNull().defaultNow(),
+    withdrawnAt: time('withdrawn_at'),
+  },
+  (t) => [
+    uniqueIndex('face_permissions_current')
+      .on(t.companyId, t.personId)
+      .where(sql`${t.withdrawnAt} is null`),
     foreignKey({
       columns: [t.companyId, t.personId],
       foreignColumns: [people.companyId, people.id],

@@ -349,7 +349,7 @@ Con una sola foto en la entrada, la cámara confirma que la persona es la del ca
 - **Confirmar en vez de buscar.** El carné dice quién es, y la cámara compara una cara con una foto. Buscar entre todas se equivoca más y obliga a guardar un índice de caras.
 - **Exigencia inicial de 95%.** Es el valor que usa Amazon en su [ejemplo de verificación de identidad](https://docs.aws.amazon.com/ai/responsible-ai/rekognition-face-matching/overview.html). Se ajusta con pruebas reales, con casco y lentes puestos.
 - **Sin internet no hay cámara.** La portería sigue con el carné y el guarda compara la foto.
-- **Las fotos no entrenan a Amazon.** Hay que activar la opción de exclusión en la cuenta de AWS antes de la primera prueba.
+- **Las fotos no entrenan a Amazon.** Hay que activar la opción de exclusión en la cuenta de AWS antes de producción. En el prototipo se prueba sin ella, solo con quien esté de acuerdo.
 - **Licencias revisadas.** Los modelos de caras de InsightFace [no permiten uso comercial sin licencia](https://raw.githubusercontent.com/deepinsight/insightface/HEAD/README.md). Para el equipo, algunas versiones de RF-DETR [sí lo permiten](https://roboflow.com/blog/apache-2-rf-detr-vs-agpl).
 - **Legal.** PRODHAB trató los datos biométricos como sensibles en la [resolución 029-2026](https://iapp.org/news/a/datos-biom-tricos-y-autodeterminaci-n-informativa-en-la-resoluci-n-n-029-2026-rf-de-la-prodhab), según el análisis publicado. Con trabajadores reales entra solo con aprobación del abogado, permiso escrito y el carné como alternativa sin castigo.
 
@@ -555,3 +555,21 @@ Pasos y recursos: [stage.md](stage.md).
 | Volver atrás | Cada versión tiene su carpeta. Si la nueva no responde, sigue la anterior | La base no vuelve, así que cada migración sirve con las dos versiones |
 | Copia externa | Cifrada con una llave que no está en AWS. Se enciende antes del primer dato real | Quien entre al servidor puede cifrar, pero no abrir copias viejas |
 | Ensayo | La publicación completa corre en GitHub en cada cambio | Encontró que el servidor se caía si la base cortaba una conexión |
+
+### Fase 7: prototipo de la estación
+
+Cambia la sección «Cámara: el plus de venta». Los detalles están en `docs/estacion.md`.
+
+| Tema | Decisión | Por qué |
+| --- | --- | --- |
+| Estación RADAR | Un puesto fijo en la entrada, con lector, pantalla y cámara. Concepto de Gerardo, del 29 de diciembre de 2026 | La persona se revisa sola y el guarda atiende las excepciones |
+| Si falta equipo | El administrador elige para cada uno: no revisar, avisar o no dejar pasar. Empieza en avisar. Decidido por Gerardo | Reemplaza «nunca rechaza sola». El guarda siempre puede dejar pasar, y queda su nombre |
+| Cara | Opcional en Ajustes y apagada al principio. Además, cada persona la acepta en su perfil | Decidido por Gerardo. El permiso queda escrito aparte de los términos |
+| Dónde se revisa | En la estación misma, sin mandar la imagen | Funciona sin internet. Reemplaza «sin internet no hay cámara» |
+| Amazon | Solo para comparar en el prototipo. La exclusión de IA se activa antes de producción, decidido por Gerardo | Falta medir los dos caminos con caras reales antes de escoger |
+| Dos fotos seguidas | Lo que se ve en una sola no cuenta | Una foto equivocada dejaría pasar a alguien sin su equipo |
+| Términos | Dicen que la imagen puede ir a Amazon. Decidido por Gerardo. El permiso de la cara sigue aparte, para que sea opcional | Aceptar los términos es obligatorio para abrir el perfil |
+| Sin conexión en el lugar | Wifi de un celular que comparta datos | Idea de Gerardo. La lista se renueva sola cuando hay señal |
+| Programa de la estación | `apps/station`, un programa que corre solo en esa computadora y no se publica en el servidor | El navegador muestra las pantallas; el reconocimiento va más rápido fuera de él |
+
+Dependencia nueva: `onnxruntime-node` corre los modelos en el procesador de la estación.

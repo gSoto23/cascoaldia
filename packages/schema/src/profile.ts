@@ -4,7 +4,15 @@ import { ownEquipmentSchema } from './orders.js';
 import { emergencySchema, idNumberSchema } from './people.js';
 
 /** Changes with the text. Everyone is asked again. */
-export const TERMS_VERSION = '1-provisional';
+export const TERMS_VERSION = '2-provisional';
+
+/** Of the text that asks to use the face. With another text, everyone is asked again. */
+export const FACE_VERSION = '2-provisional';
+export const faceInputSchema = z.object({
+  allowed: z.boolean(),
+  version: z.literal(FACE_VERSION),
+});
+export type FaceInput = z.infer<typeof faceInputSchema>;
 
 export const pinSchema = z.string().regex(/^\d{4}$/);
 export const newPinSchema = z.object({ pin: pinSchema });
@@ -35,6 +43,8 @@ export const profileSchema = invitedSchema.extend({
       equipment: z.array(ownEquipmentSchema),
       photoId: z.uuid().nullable(),
       photo: z.enum(['none', 'waiting', 'refused', 'approved']),
+      /** If this person lets the station compare the face. Null when the plant does not use it. */
+      face: z.boolean().nullable(),
     })
     .nullable(),
 });

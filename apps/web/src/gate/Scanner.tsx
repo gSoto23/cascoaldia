@@ -1,13 +1,22 @@
 import decodeQR from 'qr/decode.js';
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { type RefObject, useEffect, useEffectEvent, useRef, useState } from 'react';
 
 /** Side of the square that is read. Enough for a badge at arm's length, and quick on any phone. */
 const SIDE = 480;
 const EVERY = 120;
 
+interface CameraProps {
+  onCode: (code: string) => void;
+  /** For who also needs the whole picture. */
+  picture?: RefObject<HTMLVideoElement | null>;
+}
+
 /** Reads the QR codes the camera sees, from the center of the picture. */
-export function Camera({ onCode }: { onCode: (code: string) => void }) {
-  const video = useRef<HTMLVideoElement>(null);
+export function Camera({ onCode, picture }: CameraProps) {
+  const own = useRef<HTMLVideoElement>(null);
+  const video = picture ?? own;
+  /** From two meters, a face needs every point the camera has. */
+  const width = picture ? 1920 : 1280;
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const found = useEffectEvent(onCode);
@@ -35,7 +44,7 @@ export function Camera({ onCode }: { onCode: (code: string) => void }) {
     async function start() {
       try {
         const opened = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
+          video: { facingMode: 'environment', width: { ideal: width } },
         });
         if (closed) {
           for (const track of opened.getTracks()) track.stop();
@@ -62,7 +71,7 @@ export function Camera({ onCode }: { onCode: (code: string) => void }) {
       window.clearTimeout(timer);
       for (const track of stream?.getTracks() ?? []) track.stop();
     };
-  }, [attempt]);
+  }, [attempt, video, width]);
 
   if (failed) {
     return (

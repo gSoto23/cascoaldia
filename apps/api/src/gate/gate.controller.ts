@@ -8,6 +8,7 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Put,
   Query,
 } from '@nestjs/common';
 import {
@@ -17,12 +18,15 @@ import {
   type PhoneInput,
   phoneInputSchema,
   type Phones,
+  type StationSettings,
+  stationSettingsSchema,
 } from '@radarepp/schema';
 import { CurrentManager } from '../access/access.guard.js';
 import type { Manager } from '../access/access.service.js';
 import { Validate } from '../validate.js';
 import { GateService } from './gate.service.js';
 import { PhonesService } from './phones.service.js';
+import { StationService } from './station.service.js';
 
 @Controller('gate-phones')
 export class GatePhonesController {
@@ -62,5 +66,24 @@ export class EntriesController {
     @Query('day', new Validate(daySchema.optional())) day?: string,
   ): Promise<Entries> {
     return this.gate.entries(companyId, day);
+  }
+}
+
+@Controller('station-settings')
+export class StationSettingsController {
+  constructor(@Inject(StationService) private readonly stations: StationService) {}
+
+  @Get()
+  read(@CurrentManager() { companyId }: Manager): Promise<StationSettings> {
+    return this.stations.settings(companyId);
+  }
+
+  @Put()
+  @HttpCode(204)
+  save(
+    @CurrentManager() { companyId }: Manager,
+    @Body(new Validate(stationSettingsSchema)) input: StationSettings,
+  ): Promise<void> {
+    return this.stations.save(companyId, input);
   }
 }

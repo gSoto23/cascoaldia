@@ -1,4 +1,6 @@
 node_modules/
+# Their licenses and sizes are in docs/estacion.md.
+apps/station/models/
 dist/
 *.tsbuildinfo
 .env

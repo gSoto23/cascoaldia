@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+env:
+  # The station has no graphics card: its library does not need to bring those files.
+  ONNXRUNTIME_NODE_INSTALL: skip
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true

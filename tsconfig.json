@@ -4,6 +4,7 @@
     { "path": "packages/rules/test" },
     { "path": "apps/api" },
     { "path": "apps/api/test" },
+    { "path": "apps/station" },
     { "path": "apps/web" },
     { "path": "apps/web/e2e" }
   ]

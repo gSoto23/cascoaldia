@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="es-CR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Prueba de la estación</title>
+    <style>
+      body {
+        max-width: 900px;
+        margin: 0 auto;
+        padding: 24px 16px;
+        color: #12261f;
+        font:
+          18px/1.45 system-ui,
+          sans-serif;
+      }
+      .pictures {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 16px;
+      }
+      video,
+      canvas {
+        width: 100%;
+        border-radius: 16px;
+        background: #12261f;
+      }
+      select {
+        min-height: 48px;
+        padding: 0 12px;
+        font: inherit;
+      }
+      button {
+        min-height: 48px;
+        margin: 6px 6px 6px 0;
+        padding: 0 20px;
+        border: 0;
+        border-radius: 24px;
+        background: #d3f91d;
+        color: inherit;
+        font: inherit;
+        font-weight: 700;
+      }
+      button:disabled {
+        opacity: 0.45;
+      }
+      li {
+        margin: 8px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Prueba de la estación</h1>
+    <p>Las fotos quedan solo en esta página y se pierden al cerrarla.</p>
+    <div class="pictures">
+      <div>
+        <video id="video" muted playsinline aria-label="Cámara"></video>
+        <button id="take">Tomar la foto del carné</button>
+      </div>
+      <div>
+        <canvas id="photo" aria-label="Foto del carné"></canvas>
+      </div>
+    </div>
+    <h2>Equipo</h2>
+    <p>
+      Alejate a unos 2 metros, que se vean la cabeza y el cuerpo. Decí primero qué llevás puesto:
+      así se sabe si acertó. La foto se toma 5 segundos después de tocar el botón.
+    </p>
+    <select id="wearing" aria-label="Qué llevás puesto">
+      <option>Sin casco ni chaleco</option>
+      <option>Con casco</option>
+      <option>Con chaleco</option>
+      <option>Con casco y chaleco</option>
+      <option>Con gorra o capucha</option>
+    </select>
+    <button id="equipment">Buscar casco y chaleco</button>
+    <canvas id="seen" aria-label="Lo que vio la cámara" hidden></canvas>
+    <h2>Cara</h2>
+    <p>
+      Tomá la foto, alejate a 2 metros y compará. Probá también con otra persona que esté de
+      acuerdo.
+    </p>
+    <button id="inside" disabled>Comparar aquí adentro</button>
+    <button id="amazon" disabled>Comparar con Amazon</button>
+    <p>
+      El botón de Amazon le manda las dos fotos, y Amazon puede guardarlas. Usalo solo con tu cara o
+      con la de alguien que esté de acuerdo.
+    </p>
+    <ol id="results" aria-live="polite"></ol>
+    <script>
+      const get = (id) => document.getElementById(id);
+      const [video, photo] = [get('video'), get('photo')];
+      const say = (text) => {
+        const line = document.createElement('li');
+        line.textContent = text;
+        get('results').prepend(line);
+      };
+      const toFile = (canvas) =>
+        new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.9));
+      const draw = (canvas) => {
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        canvas.getContext('2d').drawImage(video, 0, 0);
+        return canvas;
+      };
+      async function ask(path, withPhoto, more = '') {
+        const taken = draw(document.createElement('canvas'));
+        const picture = await toFile(taken);
+        const badge = withPhoto ? await toFile(photo) : new Blob();
+        const response = await fetch(`${path}?photo=${badge.size}${more}`, {
+          method: 'POST',
+          body: new Blob([badge, picture]),
+        });
+        if (!response.ok) throw new Error();
+        return { ...(await response.json()), taken };
+      }
+      const on = (id, work) =>
+        get(id).addEventListener('click', async () => {
+          get(id).disabled = true;
+          try {
+            await work();
+          } catch {
+            say('No se pudo revisar. Mirá el mensaje en la terminal.');
+          }
+          get(id).disabled = false;
+        });
+
+      on('take', () => {
+        draw(photo);
+        get('inside').disabled = get('amazon').disabled = false;
+      });
+      const mark = (pen, [left, top, right, bottom], color, text, y) => {
+        pen.strokeStyle = pen.fillStyle = color;
+        pen.lineWidth = 6;
+        pen.strokeRect(left, top, right - left, bottom - top);
+        pen.font = 'bold 40px system-ui';
+        pen.fillText(text, left + 10, y);
+      };
+      on('equipment', async () => {
+        const wearing = get('wearing').value;
+        const name = get('equipment').textContent;
+        for (let left = 5; left > 0; left--) {
+          get('equipment').textContent = `Foto en ${left}`;
+          await new Promise((resolve) => setTimeout(resolve, 1000));
+        }
+        get('equipment').textContent = name;
+        const start = performance.now();
+        const { equipment, details, taken } = await ask('/station/look');
+        const time = Math.round(performance.now() - start);
+        const seen = get('seen');
+        seen.hidden = false;
+        seen.width = taken.width;
+        seen.height = taken.height;
+        const pen = seen.getContext('2d');
+        pen.drawImage(taken, 0, 0);
+        if (!details) return say(`${wearing}. No encontró a ninguna persona. ${time} ms.`);
+        mark(pen, details.person, '#d3f91d', 'Persona', details.person[3] - 16);
+        mark(pen, details.head, '#ffc21a', 'Cabeza', Math.max(44, details.head[1] - 12));
+        const has = (item) => (equipment.includes(item) ? 'sí' : 'no');
+        const sure = (value) => Math.round(value * 100);
+        say(
+          `${wearing}. Casco: ${has('helmet')} (${sure(details.helmet)} de 100, mínimo ${sure(details.limit)}). Chaleco: ${has('vest')}. ${time} ms.`,
+        );
+      });
+      on('inside', async () => {
+        const { alike, limit, milliseconds } = await ask('/station/compare', true);
+        if (alike === null) return say('Adentro: no se ve una cara en las dos fotos.');
+        const same = alike >= limit ? 'es la misma persona' : 'no es la misma persona';
+        say(
+          `Adentro: ${same}. Parecido ${alike.toFixed(2)}, mínimo ${limit}. ${Math.round(milliseconds)} ms.`,
+        );
+      });
+      on('amazon', async () => {
+        const { alike, milliseconds } = await ask('/station/compare', true, '&way=amazon');
+        if (alike === null) return say('Amazon: no encontró una cara que comparar.');
+        say(`Amazon: parecido ${alike.toFixed(1)} de 100. ${Math.round(milliseconds)} ms.`);
+      });
+      navigator.mediaDevices
+        .getUserMedia({ video: { width: { ideal: 1920 } } })
+        .then((stream) => {
+          video.srcObject = stream;
+          return video.play();
+        })
+        .catch(() => say('No se pudo abrir la cámara. Dale permiso en el navegador.'));
+    </script>
+  </body>
+</html>

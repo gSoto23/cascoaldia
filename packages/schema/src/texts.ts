@@ -34,10 +34,18 @@ const reasons: Record<EntryReason['code'], string> = {
   unknown_badge: 'Este carné no está en la lista.',
   other_person: 'No es la persona del carné.',
   not_confirmed: 'El administrador no lo confirmó.',
+  equipment_not_seen: 'La cámara no vio',
+  face_not_matched: 'La cámara no confirmó que fuera la persona del carné.',
+  camera_failed: 'La cámara no pudo revisar.',
+  let_through: 'El guarda dejó pasar.',
 };
 
 export const reasonText = ({ code, name }: EntryReason) =>
-  name ? `${reasons[code]}: ${name.toLowerCase()}.` : reasons[code];
+  code === 'let_through' && name
+    ? `Lo dejó pasar ${name}.`
+    : name
+      ? `${reasons[code]}: ${name.toLowerCase()}.`
+      : reasons[code];
 
 /** Who runs RadarEPP. It is public: the terms and the privacy policy say it. */
 export const operator = {

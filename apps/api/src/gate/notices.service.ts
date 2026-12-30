@@ -13,7 +13,7 @@ type Entry = typeof gateEntries.$inferSelect;
 
 const papers: readonly string[] = PAPERS;
 
-/** Tells the managers who did not pass: once a day for each person, or for each contractor. */
+/** Tells the managers who did not pass, and who passed without all the equipment in sight: once a day for each person, or for each contractor. */
 @Injectable()
 export class NoticesService {
   private readonly logger = new Logger(NoticesService.name);
@@ -27,14 +27,14 @@ export class NoticesService {
   ) {}
 
   /** The phone does not wait for the mail, and a failure there never loses an entry. */
-  stopped(companyId: string, entries: Entry[]): void {
+  tell(companyId: string, passed: boolean, entries: Entry[]): void {
     if (entries.length === 0) return;
-    this.send(companyId, entries).catch((error: unknown) => {
+    this.send(companyId, passed, entries).catch((error: unknown) => {
       this.logger.error('The notice of the gate was not sent', error);
     });
   }
 
-  private async send(companyId: string, entries: Entry[]): Promise<void> {
+  private async send(companyId: string, passed: boolean, entries: Entry[]): Promise<void> {
     const { permits } = await this.contractors.permits(companyId);
     const lines = await this.database.withCompany(companyId, async (tx) => {
       const names = await this.people.names(
@@ -54,7 +54,7 @@ export class NoticesService {
       if (subjects.size === 0) return [];
       const added = await tx
         .insert(gateNotices)
-        .values([...subjects.keys()].map((subjectId) => ({ day: today(), subjectId })))
+        .values([...subjects.keys()].map((subjectId) => ({ day: today(), subjectId, passed })))
         .onConflictDoNothing()
         .returning({ subjectId: gateNotices.subjectId });
       return added.map(({ subjectId }) => subjects.get(subjectId) ?? '');
@@ -62,7 +62,7 @@ export class NoticesService {
     if (lines.length === 0) return;
     const address = await this.access.addressOf(companyId);
     for (const to of await this.access.managerEmails(companyId)) {
-      await this.mail.send(stoppedMail(to, lines, address));
+      await this.mail.send((passed ? alertMail : stoppedMail)(to, lines, address));
     }
   }
 }
@@ -78,6 +78,21 @@ ${lines.map((line) => `- ${line}`).join('\n')}
 Mirá el motivo en ${url}/ingresos
 
 Este aviso llega una vez al día por cada persona o contratista.
+
+RadarEPP
+`,
+});
+
+const alertMail = (to: string, lines: string[], url: string): Mail => ({
+  to,
+  subject: 'Alguien pasó con un aviso de la cámara',
+  text: `Hoy pasó, pero la cámara de la estación no pudo confirmar algo:
+
+${lines.map((line) => `- ${line}`).join('\n')}
+
+Mirá qué fue en ${url}/ingresos
+
+Este aviso llega una vez al día por cada persona.
 
 RadarEPP
 `,

@@ -1,4 +1,4 @@
-import { type Entries as Log, entriesSchema, reasonText } from '@radarepp/schema';
+import { type Entries as Log, entriesSchema, passedWithAlert, reasonText } from '@radarepp/schema';
 import { Link, useSearchParams } from 'react-router';
 import { useData } from './api.js';
 import { addDays, longDay } from './dates.js';
@@ -105,10 +105,18 @@ export function Entries() {
                 <li key={entry.id}>
                   <time dateTime={entry.scannedAt}>{hour(entry.scannedAt)}</time>
                   <Sign
-                    tone={entry.passed ? 'go' : 'stop'}
-                    show={entry.passed ? 'check' : 'cross'}
+                    tone={entry.passed ? (passedWithAlert(entry) ? 'warn' : 'go') : 'stop'}
+                    show={
+                      entry.passed ? (passedWithAlert(entry) ? 'exclamation' : 'check') : 'cross'
+                    }
                     size={34}
-                    label={entry.passed ? 'Pasó' : 'No pasó'}
+                    label={
+                      entry.passed
+                        ? passedWithAlert(entry)
+                          ? 'Pasó con aviso'
+                          : 'Pasó'
+                        : 'No pasó'
+                    }
                   />
                   {entry.person ? (
                     <Link className="scanned" to={`/personal/${entry.person.id}`}>

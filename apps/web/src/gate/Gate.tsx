@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { field, Form } from '../Form.js';
 import { Screen } from '../signs.js';
 import { Checking } from './Checking.js';
+import { Station } from './Station.js';
 import { savePin, tryPin } from './pin.js';
 import { Camera } from './Scanner.js';
 import { entries, recall } from './store.js';
@@ -33,8 +34,8 @@ const recallAll = async (): Promise<Kept> => {
   return { connection, hasPin: pin !== undefined, list, waiting: waiting.length };
 };
 
-/** The phone of a guard. It has no account, and works without signal. */
-export function Gate() {
+/** The phone of a guard, or a station. It has no account, and works without signal. */
+export function Gate({ station = false }: { station?: boolean }) {
   const [kept, setKept] = useState<Kept>();
   const [online, setOnline] = useState(navigator.onLine);
   const [open, setOpen] = useState(false);
@@ -45,23 +46,30 @@ export function Gate() {
   /** The entry on the screen, which may still change. */
   const held = useRef<string>(undefined);
 
-  const refresh = useCallback(async (now = false) => {
-    try {
-      if (await sync(held.current, now)) setOnline(true);
-    } catch (error) {
-      setOnline(false);
-      if (error instanceof Refused) {
-        setOpen(false);
-        setMessage('El administrador desconectó este celular.');
-      }
-    }
-    setKept(await recallAll());
+  const hold = useCallback((id: string | undefined) => {
+    held.current = id;
   }, []);
+
+  const refresh = useCallback(
+    async (now = false) => {
+      try {
+        if (await sync(held.current, now)) setOnline(true);
+      } catch (error) {
+        setOnline(false);
+        if (error instanceof Refused) {
+          setOpen(false);
+          setMessage(`El administrador desconectó ${station ? 'esta estación' : 'este celular'}.`);
+        }
+      }
+      setKept(await recallAll());
+    },
+    [station],
+  );
 
   useEffect(() => {
     void recallAll().then(setKept);
-    prepareToInstall();
-  }, []);
+    prepareToInstall(station);
+  }, [station]);
 
   // Also while it is locked, so nothing waits for someone to write the PIN.
   const connected = Boolean(kept?.connection);
@@ -112,6 +120,7 @@ export function Gate() {
       <Connect
         code={code}
         current={connection}
+        station={station}
         message={message}
         onCode={setCode}
         onCancel={() => {
@@ -133,6 +142,7 @@ export function Gate() {
     return (
       <NewPin
         plant={connection.plant}
+        station={station}
         onDone={async () => {
           setKept(await recallAll());
           setOpen(true);
@@ -140,6 +150,14 @@ export function Gate() {
       />
     );
   }
+  const shared = {
+    connection,
+    list,
+    onHold: hold,
+    onChange: refresh,
+  };
+  // After a power cut it goes on by itself. The PIN is only for the guard who lets someone through.
+  if (station) return <Station {...shared} />;
   if (!open) {
     return (
       <Locked
@@ -153,29 +171,20 @@ export function Gate() {
       />
     );
   }
-  return (
-    <Checking
-      connection={connection}
-      list={list}
-      waiting={waiting}
-      online={online}
-      onHold={(id) => {
-        held.current = id;
-      }}
-      onChange={refresh}
-    />
-  );
+  return <Checking {...shared} waiting={waiting} online={online} />;
 }
 
 /** Lets the phone open it without signal, and add it to its apps. */
-function prepareToInstall() {
-  const manifest = document.createElement('link');
-  manifest.rel = 'manifest';
-  manifest.href = `${base}/porteria.webmanifest`;
-  document.head.append(manifest);
+function prepareToInstall(station: boolean) {
+  if (!station) {
+    const manifest = document.createElement('link');
+    manifest.rel = 'manifest';
+    manifest.href = `${base}/porteria.webmanifest`;
+    document.head.append(manifest);
+  }
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker
-      .register('/sw.js', { scope: `${base}/porteria` })
+      .register('/sw.js', { scope: `${base}/${station ? 'estacion' : 'porteria'}` })
       .catch((error: unknown) => {
         console.warn('Without a service worker, it opens only with signal', error);
       });
@@ -186,6 +195,7 @@ interface ConnectProps {
   /** From the address or from the camera. Empty until there is one. */
   code: string;
   current: Connection | undefined;
+  station: boolean;
   message: string;
   onCode: (code: string) => void;
   onCancel: () => void;
@@ -193,7 +203,7 @@ interface ConnectProps {
 }
 
 /** Waits for a touch, so an app that only previews the link does not use it up. */
-function Connect({ code, current, message, onCode, onCancel, onDone }: ConnectProps) {
+function Connect({ code, current, station, message, onCode, onCancel, onDone }: ConnectProps) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -219,9 +229,10 @@ function Connect({ code, current, message, onCode, onCancel, onDone }: ConnectPr
   if (code) {
     return (
       <Screen scene="helmet">
-        <h1>Conectar este celular</h1>
+        <h1>Conectar {station ? 'esta estación' : 'este celular'}</h1>
         <p className="big">
-          Va a servir para revisar carnés en la portería, aunque no haya señal.
+          Va a servir para revisar {station ? 'carnés y equipo' : 'carnés en la portería'}, aunque
+          no haya señal.
           {current && ` Ya está conectado como ${current.phone}: se cambia por el nuevo.`}
         </p>
         <p className="error" role="alert">
@@ -246,7 +257,7 @@ function Connect({ code, current, message, onCode, onCancel, onDone }: ConnectPr
   return (
     <main className="gate">
       <header>
-        <h1>Conectá este celular</h1>
+        <h1>Conectá {station ? 'esta estación' : 'este celular'}</h1>
         <p role="status">{message || 'Escaneá el código que te muestra el administrador.'}</p>
       </header>
       <Camera
@@ -264,7 +275,7 @@ function Connect({ code, current, message, onCode, onCancel, onDone }: ConnectPr
   );
 }
 
-const pinField = {
+export const pinField = {
   type: 'password',
   inputMode: 'numeric',
   autoComplete: 'off',
@@ -274,13 +285,20 @@ const pinField = {
   required: true,
 } as const;
 
-function NewPin({ plant, onDone }: { plant: string; onDone: () => Promise<void> }) {
+interface NewPinProps {
+  plant: string;
+  station: boolean;
+  onDone: () => Promise<void>;
+}
+
+function NewPin({ plant, station, onDone }: NewPinProps) {
   return (
     <Screen scene="lock">
       <h1>Elegí un PIN</h1>
       <p>
-        Listo: este celular quedó conectado con {plant}. El PIN lo abre cada día, y si el celular
-        pasa media hora sin usarse.
+        {station
+          ? `Listo: la estación quedó conectada con ${plant}. El guarda usa el PIN para dejar pasar a alguien que la cámara no confirmó.`
+          : `Listo: este celular quedó conectado con ${plant}. El PIN lo abre cada día, y si el celular pasa media hora sin usarse.`}
       </p>
       <Form
         action="Guardar el PIN"

@@ -6,6 +6,7 @@ import {
   phonesSchema,
   type Picture,
   pictureSchema,
+  stationSettingsSchema,
 } from '@radarepp/schema';
 import { type ReactNode, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
@@ -15,6 +16,7 @@ import { CourseList } from './CourseSettings.js';
 import { QrCode } from './Badge.js';
 import { field, Form } from './Form.js';
 import { Phones } from './Phones.js';
+import { StationForm } from './StationForm.js';
 import { AccountManagers } from './Managers.js';
 import { Back, FormPage, Shell, Waiting } from './Shell.js';
 import { Icon, Sign } from './signs.js';
@@ -26,6 +28,7 @@ const topics = [
   { key: 'induccion', name: 'Inducción y cursos', icon: 'document' },
   { key: 'perfil', name: 'Perfil de los usuarios', icon: 'person' },
   { key: 'porteria', name: 'Celulares de portería', icon: 'barrier' },
+  { key: 'estacion', name: 'Estación RADAR', icon: 'person' },
   { key: 'administradores', name: 'Administradores', icon: 'person' },
   { key: 'cuenta', name: 'Tu cuenta', icon: 'lock' },
 ] as const;
@@ -38,6 +41,7 @@ export function Settings() {
   const catalog = useData(catalogSchema, '/catalog');
   const courses = useData(coursesSchema, '/courses');
   const phones = useData(phonesSchema, '/gate-phones');
+  const station = useData(stationSettingsSchema, '/station-settings');
   const shown = topics.find(({ key }) => key === (section ?? 'puestos'))?.key;
   if (!shown) return <Navigate to="/ajustes" replace />;
 
@@ -53,6 +57,7 @@ export function Settings() {
       )),
     perfil: 'Dirección para entrar',
     porteria: phones.data && count(phones.data.phones.length, 'celular', 'celulares'),
+    estacion: station.data && `Revisar la cara: ${station.data.face ? 'sí' : 'no'}`,
     administradores: 'Quién entra y qué puede hacer',
     cuenta: `Segundo paso ${me.secondStep ? 'encendido' : 'apagado'}`,
   };
@@ -81,6 +86,12 @@ export function Settings() {
         <Phones data={phones.data} reload={phones.reload} />
       ) : (
         <Waiting error={phones.error} onRetry={phones.reload} />
+      ),
+    estacion: () =>
+      station.data ? (
+        <StationForm settings={station.data} reload={station.reload} />
+      ) : (
+        <Waiting error={station.error} onRetry={station.reload} />
       ),
     administradores: () => <AccountManagers />,
     cuenta: () => <AccountSection />,

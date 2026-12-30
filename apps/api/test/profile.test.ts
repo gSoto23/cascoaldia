@@ -7,6 +7,7 @@ import {
   personDetailSchema,
   phoneTokenSchema,
   profileSchema,
+  FACE_VERSION,
   TERMS_VERSION,
 } from '@radarepp/schema';
 import { randomUUID } from 'node:crypto';
@@ -308,4 +309,36 @@ test('nobody asks for a replacement before accepting the terms', async () => {
   const own = await plant.enter({ terms: false });
   const input = { equipmentId: plant.helmet, reason: 'broken' };
   expect((await own.send('/api/profile/replacements', input)).status).toBe(403);
+});
+
+test('the face is used only when the plant and the person say yes, and it can be taken back', async () => {
+  const { id, browser, enter } = await start();
+  const own = await enter();
+  const answer = (allowed: boolean, version: string = FACE_VERSION) =>
+    own.send('/api/profile/face', { allowed, version }, 'PUT');
+  const face = async () => (await read(own)).own?.face;
+
+  expect(await face()).toBeNull();
+  expect((await answer(true)).status).toBe(403);
+
+  const settings = { face: true, checks: { helmet: 'warn', vest: 'warn' } };
+  await browser.send('/api/station-settings', settings, 'PUT');
+  expect(await face()).toBe(false);
+  expect((await answer(true, 'otra')).status).toBe(400);
+  expect((await answer(true)).status).toBe(204);
+  expect(await face()).toBe(true);
+  expect((await answer(false)).status).toBe(204);
+  expect(await face()).toBe(false);
+  expect((await answer(true)).status).toBe(204);
+
+  // Both times stay written, and the plant can still turn it off for everyone.
+  const { rows } = await owner.query<{ withdrawn: boolean }>(
+    `select withdrawn_at is not null as withdrawn from face_permissions
+     where company_id = $1 order by accepted_at`,
+    [id],
+  );
+  expect(rows).toEqual([{ withdrawn: true }, { withdrawn: false }]);
+  await browser.send('/api/station-settings', { ...settings, face: false }, 'PUT');
+  expect(await face()).toBeNull();
+  expect((await answer(false)).status).toBe(204);
 });

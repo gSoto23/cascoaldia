@@ -21,12 +21,17 @@ import { ENV, type Env } from './env.js';
 import { EquipmentController } from './equipment/equipment.controller.js';
 import { EquipmentService } from './equipment/equipment.service.js';
 import { FilesService } from './files/files.service.js';
-import { EntriesController, GatePhonesController } from './gate/gate.controller.js';
+import {
+  EntriesController,
+  GatePhonesController,
+  StationSettingsController,
+} from './gate/gate.controller.js';
 import { GateAccessController, GateConnectController } from './gate/gate-access.controller.js';
 import { GateGuard } from './gate/gate.guard.js';
 import { GateService } from './gate/gate.service.js';
 import { NoticesService } from './gate/notices.service.js';
 import { PhonesService } from './gate/phones.service.js';
+import { StationService } from './gate/station.service.js';
 import { HealthController } from './health.controller.js';
 import { CoursesService } from './induction/courses.service.js';
 import { InductionController } from './induction/induction.controller.js';
@@ -67,6 +72,7 @@ class AppModule {
         ProfileController,
         GatePhonesController,
         EntriesController,
+        StationSettingsController,
         GateConnectController,
         GateAccessController,
         OrdersController,
@@ -93,6 +99,7 @@ class AppModule {
         ProfileService,
         WorkerPhoneGuard,
         PhonesService,
+        StationService,
         NoticesService,
         GateService,
         GateGuard,

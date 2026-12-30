@@ -143,7 +143,8 @@ export function Checking({ connection, list, waiting, online, onHold, onChange }
   );
 }
 
-const hoursOf = (list: List, at: number) => Math.floor((at - Date.parse(list.madeAt)) / 3_600_000);
+export const hoursOf = (list: List, at: number) =>
+  Math.floor((at - Date.parse(list.madeAt)) / 3_600_000);
 
 function ago(milliseconds: number): string {
   const minutes = Math.max(0, Math.floor(milliseconds / 60_000));
@@ -261,7 +262,7 @@ function Actions({ result, onChange, onFinish, onList }: ActionsProps) {
 }
 
 /** From the phone, not from the server. */
-function KeptPhoto({ person }: { person: GatePerson }) {
+export function KeptPhoto({ person }: { person: GatePerson }) {
   const [source, setSource] = useState('');
   const { photoId } = person;
   useEffect(() => {
