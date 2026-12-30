@@ -55,10 +55,12 @@ export function useFilters({ people, today, catalog, permits }: Input) {
         person.equipment.some((item) => item.id === lacking && isMissing(item, today))) &&
       plain(textOf(person)).includes(plain(search.trim())),
   );
+  // A computer always shows them.
+  const [open, setOpen] = useState(Boolean(position || lacking));
   const active = Boolean(state ?? (position || lacking || search));
 
   const bar = (
-    <div className="filters" role="search">
+    <div className={`filters ${open ? 'open' : ''}`} role="search">
       <label className="search">
         <Icon name="search" size={20} />
         <input
@@ -72,6 +74,15 @@ export function useFilters({ people, today, catalog, permits }: Input) {
           }}
         />
       </label>
+      <button
+        className="phone-only"
+        aria-expanded={open}
+        onClick={() => {
+          setOpen(!open);
+        }}
+      >
+        Filtrar
+      </button>
       <select
         aria-label="Filtrar por puesto"
         value={position}

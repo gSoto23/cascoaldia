@@ -126,14 +126,15 @@ function Solve({ person, today, permits }: SignProps) {
       : link('/contratistas', 'Autorizar', person.name);
   }
   const learning = needsInduction(person, today)
-    ? 'Inducción'
-    : stoppingCourses(person, today).length > 0 && 'Curso';
+    ? 'Ver inducción'
+    : stoppingCourses(person, today).length > 0 && 'Ver curso';
   if (overall(person, today) === 'unknown' && !learning) {
-    return link(`/ajustes/puestos/${person.position.id}`, 'Elegir', person.position.name);
+    return link(`/ajustes/puestos/${person.position.id}`, 'Elegir equipo', person.position.name);
   }
   const state = overall(person, today);
   if (state !== 'missing' && (state !== 'soon' || learning)) {
-    const soon = expiration(person.inductionExpiresOn, today) === 'soon' ? 'Inducción' : 'Curso';
+    const soon =
+      expiration(person.inductionExpiresOn, today) === 'soon' ? 'Ver inducción' : 'Ver curso';
     return link(`/personal/${person.id}`, learning || soon, person.name);
   }
   return person.kind === 'contractor'
@@ -196,7 +197,7 @@ function Summary({ person, today, permits, catalog }: SignProps & { catalog: Cat
       <b className="summary bad">
         <span className="phone-only">Falta {names}</span>
         <span className="computer-only">
-          {missing.length === 1 ? 'Falta 1' : `Faltan ${missing.length}`}
+          {missing.length === 1 ? `Falta ${names}` : `Faltan ${missing.length}`}
         </span>
       </b>
     );

@@ -11,11 +11,11 @@ import {
   permitsSchema,
   type Person,
 } from '@radarepp/schema';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useData } from './api.js';
 import { hasPendingCourse, stoppingCourses } from './courses.js';
-import { expiresSoon } from './expiration.js';
+import { expiresSoon, nextExpiration } from './expiration.js';
 import { type State, states, useFilters } from './filters.js';
 import { PeopleList } from './PeopleList.js';
 import { longDay } from './dates.js';
@@ -46,7 +46,19 @@ export function Today() {
   const { today, people } = data;
   const { contractors } = companies;
   const ready = people.filter((person) => isReady(person, permits.permits, today));
-  const waiting = people.filter((person) => !ready.includes(person));
+  // Who cannot enter comes first, and then what expires sooner.
+  const urgency = (person: Person) => (ready.includes(person) ? nextExpiration(person, today) : '');
+  const pending = people
+    .filter(
+      (person) =>
+        !ready.includes(person) || expiresSoon(person, today) || hasPendingCourse(person, today),
+    )
+    .map((person) => ({ person, urgency: urgency(person) }))
+    .sort(
+      (a, b) =>
+        a.urgency.localeCompare(b.urgency) || a.person.name.localeCompare(b.person.name, 'es'),
+    )
+    .map(({ person }) => person);
   const unknown = people.filter((person) => states.unknown(person, today)).length;
   const stopped = contractors.filter((one) => standing(one.requirements, today) === 'stop').length;
 
@@ -83,12 +95,7 @@ export function Today() {
             Entregar equipo
           </Link>
           <Pending
-            people={people.filter(
-              (person) =>
-                waiting.includes(person) ||
-                expiresSoon(person, today) ||
-                hasPendingCourse(person, today),
-            )}
+            people={pending}
             today={today}
             catalog={catalog}
             permits={permits.permits}
@@ -182,11 +189,18 @@ function Pending({ people, today, catalog, permits, others }: PendingProps) {
   );
   const shown = all ? found : found.slice(0, FIRST);
 
+  // The row slides on a phone: the task that filters the table stays in sight.
+  const row = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const current = row.current?.querySelector('[aria-current="true"]');
+    current?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }, [state]);
+
   return (
     <>
       <section className="tasks" aria-label="Por hacer">
         <h2>Por hacer</h2>
-        <div>
+        <div ref={row}>
           {task('induction', 'stop', 'Sin inducción')}
           {task(
             'course',
