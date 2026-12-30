@@ -209,7 +209,8 @@ function FaceSection(props: { plant: string; allowed: boolean; onChange: () => P
         <>
           <p>
             Si aceptás, la estación de {plant} compara tu cara con la foto de tu carné para
-            confirmar que sos vos. La imagen se borra al terminar y no se usa para nada más.
+            confirmar que sos vos. Para compararlas, las dos pueden enviarse a Amazon Web Services,
+            en Estados Unidos. La estación borra la imagen al terminar y no la usa para nada más.
           </p>
           <p>Es opcional. Si no aceptás, igual entrás: el guarda confirma que sos vos.</p>
         </>

@@ -54,11 +54,17 @@ test('the station looks for the equipment, and the plant decides what happens wi
     const problems = watch(station);
     // The program of the station is not here: this answers for it.
     let sees: string[] = [];
+    /** Only in one of every two pictures. */
+    let blinks = false;
     let works = true;
+    let looks = 0;
     let sent = 0;
     await station.route('**/station/look*', async (route) => {
+      looks++;
       sent = route.request().postDataBuffer()?.length ?? 0;
-      await (works ? route.fulfill({ json: { equipment: sees, face: null } }) : route.abort());
+      await (works
+        ? route.fulfill({ json: { equipment: blinks && looks % 2 ? [] : sees, face: null } })
+        : route.abort());
     });
     await station.goto(company.at(`/estacion#${token}`));
     await station.getByRole('button', { name: 'Conectar' }).click();
@@ -84,8 +90,8 @@ test('the station looks for the equipment, and the plant decides what happens wi
     await station.reload();
     await expect(heading(station, 'Escaneá tu carné')).toBeVisible();
 
-    // Without it, it asks to show it, and lets the person in with an alert.
-    sees = [];
+    // One picture alone does not count: it asks to show it, and lets the person in with an alert.
+    blinks = true;
     await read(station, ana.badge);
     await expect(heading(station, 'Mostrá tu casco')).toBeVisible({ timeout: 15_000 });
     await expectNoOverflow(station);

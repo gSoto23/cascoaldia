@@ -30,7 +30,7 @@ async function look(file: Buffer, photo?: Buffer) {
   const picture = await open(file);
   const alike = photo && (await faces.compare(await open(photo), picture));
   return {
-    equipment: await equipment.look(picture),
+    ...(await equipment.look(picture)),
     face: photo ? alike !== undefined && alike >= SAME : null,
   };
 }

@@ -4,10 +4,10 @@ import { ownEquipmentSchema } from './orders.js';
 import { emergencySchema, idNumberSchema } from './people.js';
 
 /** Changes with the text. Everyone is asked again. */
-export const TERMS_VERSION = '1-provisional';
+export const TERMS_VERSION = '2-provisional';
 
 /** Of the text that asks to use the face. With another text, everyone is asked again. */
-export const FACE_VERSION = '1-provisional';
+export const FACE_VERSION = '2-provisional';
 export const faceInputSchema = z.object({
   allowed: z.boolean(),
   version: z.literal(FACE_VERSION),

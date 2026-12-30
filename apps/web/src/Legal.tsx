@@ -187,7 +187,8 @@ export function PrivacyPolicy() {
       <p>
         No pedimos datos médicos ni huellas. Comparar la cara es opcional: pasa solo si la planta lo
         enciende y la persona lo acepta en su perfil. La estación compara lo que ve la cámara con la
-        foto del carné, borra esa imagen y guarda solo si pudo confirmar a la persona.
+        foto del carné, borra esa imagen y guarda solo si pudo confirmar a la persona. Para
+        compararlas, las dos pueden enviarse a Amazon Web Services, en Estados Unidos.
       </p>
 
       <h2>3. Para qué se usan</h2>

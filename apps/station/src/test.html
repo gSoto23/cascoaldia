@@ -25,6 +25,11 @@
         border-radius: 16px;
         background: #12261f;
       }
+      select {
+        min-height: 48px;
+        padding: 0 12px;
+        font: inherit;
+      }
       button {
         min-height: 48px;
         margin: 6px 6px 6px 0;
@@ -57,7 +62,19 @@
       </div>
     </div>
     <h2>Equipo</h2>
+    <p>
+      Alejate a unos 2 metros, que se vean la cabeza y el cuerpo. Decí primero qué llevás puesto:
+      así se sabe si acertó. La foto se toma 5 segundos después de tocar el botón.
+    </p>
+    <select id="wearing" aria-label="Qué llevás puesto">
+      <option>Sin casco ni chaleco</option>
+      <option>Con casco</option>
+      <option>Con chaleco</option>
+      <option>Con casco y chaleco</option>
+      <option>Con gorra o capucha</option>
+    </select>
     <button id="equipment">Buscar casco y chaleco</button>
+    <canvas id="seen" aria-label="Lo que vio la cámara" hidden></canvas>
     <h2>Cara</h2>
     <p>
       Tomá la foto, alejate a 2 metros y compará. Probá también con otra persona que esté de
@@ -84,14 +101,15 @@
         return canvas;
       };
       async function ask(path, withPhoto, more = '') {
-        const picture = await toFile(draw(document.createElement('canvas')));
+        const taken = draw(document.createElement('canvas'));
+        const picture = await toFile(taken);
         const badge = withPhoto ? await toFile(photo) : new Blob();
         const response = await fetch(`${path}?photo=${badge.size}${more}`, {
           method: 'POST',
           body: new Blob([badge, picture]),
         });
         if (!response.ok) throw new Error();
-        return response.json();
+        return { ...(await response.json()), taken };
       }
       const on = (id, work) =>
         get(id).addEventListener('click', async () => {
@@ -108,12 +126,38 @@
         draw(photo);
         get('inside').disabled = get('amazon').disabled = false;
       });
+      const mark = (pen, [left, top, right, bottom], color, text, y) => {
+        pen.strokeStyle = pen.fillStyle = color;
+        pen.lineWidth = 6;
+        pen.strokeRect(left, top, right - left, bottom - top);
+        pen.font = 'bold 40px system-ui';
+        pen.fillText(text, left + 10, y);
+      };
       on('equipment', async () => {
+        const wearing = get('wearing').value;
+        const name = get('equipment').textContent;
+        for (let left = 5; left > 0; left--) {
+          get('equipment').textContent = `Foto en ${left}`;
+          await new Promise((resolve) => setTimeout(resolve, 1000));
+        }
+        get('equipment').textContent = name;
         const start = performance.now();
-        const { equipment } = await ask('/station/look');
-        const has = (item) => (equipment.includes(item) ? 'sí' : 'no');
+        const { equipment, details, taken } = await ask('/station/look');
         const time = Math.round(performance.now() - start);
-        say(`Casco: ${has('helmet')}. Chaleco: ${has('vest')}. ${time} ms.`);
+        const seen = get('seen');
+        seen.hidden = false;
+        seen.width = taken.width;
+        seen.height = taken.height;
+        const pen = seen.getContext('2d');
+        pen.drawImage(taken, 0, 0);
+        if (!details) return say(`${wearing}. No encontró a ninguna persona. ${time} ms.`);
+        mark(pen, details.person, '#d3f91d', 'Persona', details.person[3] - 16);
+        mark(pen, details.head, '#ffc21a', 'Cabeza', Math.max(44, details.head[1] - 12));
+        const has = (item) => (equipment.includes(item) ? 'sí' : 'no');
+        const sure = (value) => Math.round(value * 100);
+        say(
+          `${wearing}. Casco: ${has('helmet')} (${sure(details.helmet)} de 100, mínimo ${sure(details.limit)}). Chaleco: ${has('vest')}. ${time} ms.`,
+        );
       });
       on('inside', async () => {
         const { alike, limit, milliseconds } = await ask('/station/compare', true);

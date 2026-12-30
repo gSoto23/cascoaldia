@@ -15,7 +15,7 @@ Con `SITE=https://stage.radarepp.com npm start -w apps/station` usa el sitio pub
 ## Qué hace
 
 1. La persona escanea su carné con el lector o con la cámara. Primero corre la regla de ingreso de siempre.
-2. Si pasa, la cámara busca el casco, el chaleco y la cara, según lo que diga Ajustes. Lo que vio una vez ya cuenta.
+2. Si pasa, la cámara busca el casco, el chaleco y la cara, según lo que diga Ajustes. Algo cuenta como visto cuando sale en dos fotos seguidas.
 3. A los 10 segundos pide mostrar lo que falta, y espera 10 más.
 4. Si algo no se vio, la persona pasa con un aviso o no pasa. Lo decide el administrador para cada equipo.
 5. Cuando no pasa por la cámara, el guarda puede dejarla pasar con su nombre y el PIN. Queda escrito en Ingresos.
@@ -28,6 +28,7 @@ Si el programa no responde, se trata como si no hubiera visto nada, con el motiv
 - Después, cada persona decide en su perfil. Puede quitar el permiso cuando quiera, y queda escrito cuándo lo dio y cuándo lo quitó.
 - Se compara solo con la foto de su carné. Quien no acepta igual pasa por la revisión de equipo.
 - La imagen se usa en la memoria de la estación y no se guarda.
+- Los términos y la política de privacidad dicen que la imagen y la foto del carné pueden enviarse a Amazon. Hoy la estación no las envía.
 - El texto del permiso es provisional: falta la aprobación del abogado.
 
 ## Internet

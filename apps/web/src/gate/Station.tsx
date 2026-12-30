@@ -184,7 +184,7 @@ interface LookingProps {
   onDone: (missing: Item[], failed: boolean) => void;
 }
 
-/** Marks each thing as the camera sees it. What was seen once counts. */
+/** Marks each thing when two pictures in a row show it: a single one can be wrong. */
 function Looking({ person, items, video, onDone }: LookingProps) {
   const [found, setFound] = useState<ReadonlySet<Target>>(new Set());
   const [left, setLeft] = useState(STILL + SHOW);
@@ -195,6 +195,7 @@ function Looking({ person, items, video, onDone }: LookingProps) {
 
   useEffect(() => {
     const all = new Set<Target>();
+    let before = new Set<Target>();
     const until = Date.now() + (STILL + SHOW) * 1000;
     let closed = false;
     /** If it ever answered. Otherwise the fault is of the station, not of the person. */
@@ -211,12 +212,14 @@ function Looking({ person, items, video, onDone }: LookingProps) {
         try {
           const picture = video.current && (await takePicture(video.current));
           if (picture) {
-            for (const target of await look(picture, all.has('face') ? undefined : own))
-              all.add(target);
+            const now = await look(picture, all.has('face') ? undefined : own);
+            for (const target of now) if (before.has(target)) all.add(target);
+            before = now;
             answered = true;
             setFound(new Set(all));
           }
         } catch (error) {
+          before = new Set();
           console.warn('The camera could not check', error);
         }
         await new Promise((resolve) => setTimeout(resolve, 300));

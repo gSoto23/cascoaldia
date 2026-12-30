@@ -567,6 +567,8 @@ Cambia la sección «Cámara: el plus de venta». Los detalles están en `docs/e
 | Cara | Opcional en Ajustes y apagada al principio. Además, cada persona la acepta en su perfil | Decidido por Gerardo. El permiso queda escrito aparte de los términos |
 | Dónde se revisa | En la estación misma, sin mandar la imagen | Funciona sin internet. Reemplaza «sin internet no hay cámara» |
 | Amazon | Solo para comparar en el prototipo, y con la exclusión de IA activada | Falta medir los dos caminos con caras reales antes de escoger |
+| Dos fotos seguidas | Lo que se ve en una sola no cuenta | Una foto equivocada dejaría pasar a alguien sin su equipo |
+| Términos | Dicen que la imagen puede ir a Amazon. Decidido por Gerardo. El permiso de la cara sigue aparte, para que sea opcional | Aceptar los términos es obligatorio para abrir el perfil |
 | Sin conexión en el lugar | Wifi de un celular que comparta datos | Idea de Gerardo. La lista se renueva sola cuando hay señal |
 | Programa de la estación | `apps/station`, un programa que corre solo en esa computadora y no se publica en el servidor | El navegador muestra las pantallas; el reconocimiento va más rápido fuera de él |
 
