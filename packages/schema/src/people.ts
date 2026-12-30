@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { daySchema, deliverySchema } from './equipment.js';
+import { daySchema, deliverySchema, sizesSchema } from './equipment.js';
 import { attemptSchema } from './induction.js';
 
 /** A cédula has 9 digits, and a foreigner's document up to 12. Kept without dashes. */
@@ -12,7 +12,6 @@ export const idNumberSchema = z
 export const writtenIdNumber = (id: string) => id.replace(/^(\d)(\d{4})(\d{4})$/, '$1-$2-$3');
 
 const name = z.string().trim().min(3).max(120);
-const size = z.string().trim().min(1).max(10);
 
 /** Who to call if something happens to them. */
 export const emergencySchema = z.object({
@@ -28,12 +27,12 @@ export type Emergency = z.infer<typeof emergencySchema>;
 /** As people read a phone: 8888-0000. */
 export const writtenPhone = (phone: string) => phone.replace(/^(\d{4})(\d{4})$/, '$1-$2');
 
-/** Only the plant's own people have a size: contractors bring their equipment. */
 export const personInputSchema = z.object({
   idNumber: idNumberSchema,
   name,
   positionId: z.uuid(),
-  size: size.nullable(),
+  /** Contractors bring their equipment, and have none. */
+  sizes: sizesSchema,
   /** Empty until the manager or the person writes it. */
   emergency: emergencySchema.nullable(),
 });
@@ -44,8 +43,8 @@ export const importRowSchema = z.object({
   idNumber: idNumberSchema,
   name,
   position: z.string().trim().min(1).max(80),
-  size,
-  /** Optional in the file: empty leaves the one that was there. */
+  /** Optional in the file, like the contact: empty leaves the one that was there. */
+  sizes: sizesSchema,
   emergency: emergencySchema.nullable(),
 });
 export type ImportRow = z.infer<typeof importRowSchema>;
@@ -67,7 +66,7 @@ export const personSchema = z.object({
   /** Empty only for contractors who came before it was asked for. */
   idNumber: z.string().nullable(),
   name: z.string(),
-  size: z.string().nullable(),
+  sizes: sizesSchema,
   emergency: emergencySchema.nullable(),
   badgeCode: z.string(),
   photoId: z.uuid().nullable(),

@@ -9,7 +9,7 @@ export function Terms({ plant }: { plant: string }) {
       </p>
       <h2>Qué se guarda</h2>
       <p>
-        Tu nombre, cédula, foto, puesto y talla, y tu contacto de emergencia. También el equipo que
+        Tu nombre, cédula, foto, puesto y tallas, y tu contacto de emergencia. También el equipo que
         recibís, firmás o pedís cambiar, tus cursos y exámenes, y cada vez que mostrás tu carné en
         la portería.
       </p>

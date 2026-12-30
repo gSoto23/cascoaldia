@@ -5,6 +5,7 @@ import {
   type Person,
   type PersonDetail,
   personDetailSchema,
+  sizeKindOf,
 } from '@radarepp/schema';
 import { useCallback, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
@@ -299,6 +300,8 @@ function Steps({ detail: { person, today }, catalog }: { detail: PersonDetail; c
   const item = items[step];
   if (!item) return null;
   const next = items[step + 1];
+  const kind = sizeKindOf(item);
+  const size = kind && person.sizes[kind];
   return (
     <Screen
       scene={item.picture}
@@ -330,7 +333,7 @@ function Steps({ detail: { person, today }, catalog }: { detail: PersonDetail; c
       )}
       <div className="row spread">
         <h1>{item.name}</h1>
-        {item.sized && person.size && <span className="tag">Talla {person.size}</span>}
+        {size && <span className="tag">Talla {size}</span>}
       </div>
       {item.doTip && (
         <p className="row tip">

@@ -1,12 +1,14 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import type {
-  Catalog,
-  Order,
-  OrderInput,
-  Orders,
-  OwnEquipment,
-  Person,
-  ReplacementInput,
+import {
+  type Catalog,
+  type Order,
+  type OrderInput,
+  type Orders,
+  type OwnEquipment,
+  type Person,
+  type ReplacementInput,
+  sizeKindOf,
+  sizeKindsOf,
 } from '@radarepp/schema';
 import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
 import type { Manager } from '../access/access.service.js';
@@ -53,16 +55,23 @@ export class OrdersService {
     const done = await this.database.withCompany(companyId, (tx) => this.read(tx));
     return {
       replacements: this.askedFor(situation),
-      needs: needs.map(({ equipment, sizes }) => ({
+      needs: needs.map(({ equipment, sizes, unsized }) => ({
         equipmentId: equipment.id,
         name: equipment.name,
         picture: equipment.picture,
+        sized: equipment.sized,
+        unsized: unsized.length,
         sizes: sizes.map(({ size, needed, ordered }) => ({
           size,
           needed: needed.length,
           ordered,
         })),
       })),
+      unsized: situation.people.flatMap(({ id, name }) => {
+        const items = needs.filter(({ unsized }) => unsized.includes(id));
+        const kinds = sizeKindsOf(items.map(({ equipment }) => equipment));
+        return kinds.length > 0 ? [{ id, name, kinds }] : [];
+      }),
       orders: done,
     };
   }
@@ -120,7 +129,7 @@ export class OrdersService {
   async ownEquipment(tx: Transaction, person: Person): Promise<OwnEquipment[]> {
     if (person.kind !== 'plant') return [];
     const { ordered, asked } = await this.pending(tx, person.id);
-    return (await this.equipment.items(tx)).flatMap(({ id, name, picture }) => {
+    return (await this.equipment.items(tx)).flatMap(({ id, name, picture, sized }) => {
       const own = person.equipment.find((one) => one.id === id);
       if (!own) return [];
       const last = asked.get(key(person.id, id));
@@ -131,7 +140,7 @@ export class OrdersService {
           : ordered.has(key(person.id, id))
             ? 'ordered'
             : 'asked';
-      return [{ id, name, picture, expiresOn: own.expiresOn, replacement }];
+      return [{ id, name, picture, sized, expiresOn: own.expiresOn, replacement }];
     });
   }
 
@@ -210,13 +219,20 @@ export class OrdersService {
         })
         .sort((a, b) => a.expiresOn.localeCompare(b.expiresOn));
       if (lacking.length === 0) return [];
-      const groups = Map.groupBy(lacking, (person) => (item.sized ? (person.size ?? '') : ''));
+      const kind = sizeKindOf(item);
+      const isOrdered = (person: Person) => waiting.has(key(person.id, item.id));
+      const unsized = lacking.filter((person) => kind && !person.sizes[kind] && !isOrdered(person));
+      const groups = Map.groupBy(
+        lacking.filter((person) => !unsized.includes(person)),
+        (person) => (kind && person.sizes[kind]) ?? '',
+      );
       return [
         {
           equipment: item,
+          unsized: unsized.map((person) => person.id),
           sizes: [...groups]
             .map(([size, group]) => {
-              const needed = group.filter((person) => !waiting.has(key(person.id, item.id)));
+              const needed = group.filter((person) => !isOrdered(person));
               return {
                 size,
                 needed: needed.map((person) => person.id),

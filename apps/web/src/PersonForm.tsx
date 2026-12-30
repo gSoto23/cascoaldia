@@ -1,4 +1,4 @@
-import { catalogSchema, createdSchema, peopleSchema } from '@radarepp/schema';
+import { catalogSchema, createdSchema, peopleSchema, sizeKindsOf } from '@radarepp/schema';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { explainError, send, useData } from './api.js';
@@ -7,6 +7,7 @@ import { field, Form } from './Form.js';
 import { IdNumberInput } from './IdNumber.js';
 import { Back, FormPage, Shell, Waiting } from './Shell.js';
 import { Sign } from './signs.js';
+import { SizeInputs, sizesOf } from './SizeInputs.js';
 
 /** Adds a person, or changes one when the address has an id. */
 export function PersonForm() {
@@ -22,6 +23,7 @@ export function PersonForm() {
   const chosen = positionId ?? person?.position.id ?? '';
   const position = catalog?.positions.find((one) => one.id === chosen);
   const items = catalog?.equipment.filter(({ id }) => position?.equipmentIds.includes(id)) ?? [];
+  const kinds = contractor ? [] : sizeKindsOf(items);
 
   if (!catalog || !list) {
     return (
@@ -60,7 +62,15 @@ export function PersonForm() {
               name: field(data, 'name'),
               idNumber: field(data, 'idNumber'),
               positionId: field(data, 'positionId'),
-              size: contractor ? null : field(data, 'size'),
+              // The ones of another position stay, in case they come back to it.
+              sizes: {
+                ...Object.fromEntries(
+                  Object.entries(person?.sizes ?? {}).filter(
+                    ([kind]) => !kinds.some((asked) => asked === kind),
+                  ),
+                ),
+                ...sizesOf(data, kinds),
+              },
             };
             try {
               const answer = await send(
@@ -82,33 +92,27 @@ export function PersonForm() {
           </label>
           <div className="pair">
             <IdNumberInput defaultValue={person?.idNumber} />
-            {!contractor && (
-              <label>
-                Talla
-                <input name="size" defaultValue={person?.size ?? ''} maxLength={10} required />
-              </label>
-            )}
-          </div>
-          <label>
-            Puesto
-            <select
-              name="positionId"
-              value={chosen}
-              onChange={(event) => {
-                setPosition(event.target.value);
-              }}
-              required
-            >
-              <option value="" disabled>
-                Elegí uno
-              </option>
-              {catalog.positions.map((position) => (
-                <option key={position.id} value={position.id}>
-                  {position.name}
+            <label>
+              Puesto
+              <select
+                name="positionId"
+                value={chosen}
+                onChange={(event) => {
+                  setPosition(event.target.value);
+                }}
+                required
+              >
+                <option value="" disabled>
+                  Elegí uno
                 </option>
-              ))}
-            </select>
-          </label>
+                {catalog.positions.map((position) => (
+                  <option key={position.id} value={position.id}>
+                    {position.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
           {position && (
             <div className="kit" role="status">
               {items.length > 0 ? (
@@ -128,6 +132,11 @@ export function PersonForm() {
               )}
             </div>
           )}
+          <SizeInputs
+            kinds={kinds}
+            sizes={person?.sizes ?? {}}
+            hint="Solo las de su equipo. Si no sabés una, dejala vacía: la persona la puede poner en su perfil."
+          />
           <EmergencyInputs emergency={person?.emergency} />
         </Form>
       )}

@@ -34,7 +34,7 @@ La aplicación es para el administrador de salud ocupacional. Los demás roles l
 
 ### Funciones
 
-- **Personal:** empleados de planta y contratistas, carga desde Excel, foto, puesto, talla y carné para imprimir o ver en el celular.
+- **Personal:** empleados de planta y contratistas, carga desde Excel, foto, puesto, tallas y carné para imprimir o ver en el celular.
 - **Inducción:** lecciones y examen que edita el administrador, con vigencia. Cada resultado guarda la versión exacta que se contestó.
 - **Equipo:** matriz por puesto, vida útil, entrega con firma, avisos de vencimiento y pedido para copiar o enviar.
 - **Portería:** escaneo con la cámara o con lector USB, Pasa o No pasa con el motivo, bitácora de ingresos y aviso al administrador.
@@ -122,7 +122,7 @@ Todas las empresas comparten una base, y la propia base impide que una vea datos
 | Grupo | Qué guarda |
 | --- | --- |
 | Cuentas y acceso | Cuenta (la empresa cliente), dirección propia, plan, módulos activos, usuarios, celulares de guardas |
-| Personal | Persona, tipo (planta o contratista), puesto, talla, foto, carné |
+| Personal | Persona, tipo (planta o contratista), puesto, tallas, foto, carné |
 | Inducción | Curso, versión, intento, respuestas, vigencia |
 | Equipo | Catálogo, matriz por puesto, entrega, firma, vencimiento, pedido |
 | Portería | Escaneo, resultado, motivos, celular y hora |
@@ -500,7 +500,8 @@ Sin dependencias nuevas.
 | --- | --- | --- |
 | Qué hay que pedir | Lo que le falta o se le vence a cada persona de planta en el plazo elegido: hoy, 30, 60 o 90 días. La cantidad se puede cambiar antes de pedir | Sale de los mismos vencimientos que ya decide la portería. Los contratistas traen su equipo |
 | No pedir dos veces | El pedido recuerda para quién era cada cosa. Esa persona vuelve a la lista cuando recibe el equipo y se le vence, o si el pedido no se hizo | Evita compras repetidas sin llevar inventario, que no está en el alcance |
-| Tallas | Cada equipo dice si se pide por talla. Los zapatos no, porque la persona tiene una sola talla y es la de la ropa | Una talla de zapato equivocada es peor que decir cuántos hacen falta |
+| Tallas | Cinco por persona: ropa, pantalón, calzado, guantes y respirador. Se piden solo las del equipo de su puesto, y las llena el administrador, el Excel o la persona en su perfil | Cada equipo se pide con su propia talla. A quien le falta sale por nombre y no se suma al pedido |
+| Tipos de equipo | 24 con su icono, más «Otro». La lista la tiene que confirmar salud ocupacional | Elegir el tipo ya dice si va por talla y cuál usa |
 | Enviar el pedido | El administrador lo copia, lo comparte o lo manda desde su correo | El sistema no necesita guardar proveedores ni escribirles en nombre de la planta |
 | Historial | Una persona, una empresa contratista o todos entre dos fechas. También de quien ya no viene | El historial se pide justamente cuando alguien ya no está |
 | Límite | 5000 líneas por reporte; con más, pide elegir menos días | El más grande, con firmas, se dibuja en menos de un segundo |

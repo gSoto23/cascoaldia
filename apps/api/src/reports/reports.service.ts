@@ -10,6 +10,7 @@ import {
   reasonText,
   requirementName,
   writtenIdNumber,
+  writtenSizes,
 } from '@radarepp/schema';
 import { AccessService, type Manager } from '../access/access.service.js';
 import { ContractorsService } from '../contractors/contractors.service.js';
@@ -88,6 +89,7 @@ export class ReportsService {
       today(),
     );
 
+    const sizes = writtenSizes(person.sizes);
     return {
       ...heading,
       title: 'Historial',
@@ -99,7 +101,7 @@ export class ReportsService {
         ...(person.idNumber
           ? ([['Cédula', writtenIdNumber(person.idNumber)]] as [string, string][])
           : []),
-        ...(person.size ? ([['Talla', person.size]] as [string, string][]) : []),
+        ...(sizes ? ([['Tallas', sizes]] as [string, string][]) : []),
         [
           'Hoy',
           !person.active

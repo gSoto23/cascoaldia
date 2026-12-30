@@ -316,7 +316,7 @@ describe('people of a contractor', () => {
     const employee = await plant.create('/api/people', {
       name: 'Luis Planta',
       idNumber: '199990500',
-      size: 'M',
+      sizes: {},
       emergency: null,
       positionId: plant.position,
     });
@@ -333,7 +333,7 @@ describe('people of a contractor', () => {
     const { person, deliveries } = personDetailSchema.parse(
       await (await plant.manager.send(`/api/people/${personId}`)).json(),
     );
-    expect(person).toMatchObject({ kind: 'contractor', idNumber: '199990001', size: null });
+    expect(person).toMatchObject({ kind: 'contractor', idNumber: '199990001', sizes: {} });
     expect(person.equipment[0]?.expiresOn).toBe(nextYear());
     expect(deliveries[0]).toMatchObject({ kind: 'checked', deliveredBy: 'Karla Méndez' });
   });
@@ -344,7 +344,7 @@ describe('people of a contractor', () => {
     const employee = {
       idNumber,
       name: 'Luis Planta',
-      size: 'M',
+      sizes: {},
       emergency: null,
       positionId: plant.position,
     };

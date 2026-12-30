@@ -1,10 +1,11 @@
 import { z } from 'zod';
+import { sizesSchema } from './equipment.js';
 import { workerAccessSchema } from './induction.js';
 import { ownEquipmentSchema } from './orders.js';
 import { emergencySchema, idNumberSchema } from './people.js';
 
 /** Changes with the text. Everyone is asked again. */
-export const TERMS_VERSION = '2-provisional';
+export const TERMS_VERSION = '3-provisional';
 
 /** Of the text that asks to use the face. With another text, everyone is asked again. */
 export const FACE_VERSION = '2-provisional';
@@ -39,6 +40,7 @@ export const profileSchema = invitedSchema.extend({
       kind: z.enum(['plant', 'contractor']),
       badgeCode: z.string(),
       emergency: emergencySchema.nullable(),
+      sizes: sizesSchema,
       /** Empty for contractors, who bring their own. */
       equipment: z.array(ownEquipmentSchema),
       photoId: z.uuid().nullable(),

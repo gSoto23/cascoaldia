@@ -11,7 +11,7 @@ import {
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { explainError, send } from './api.js';
-import { pictureNames } from './Settings.js';
+import { pictureNames } from './pictures.js';
 import { Sign } from './signs.js';
 
 const actions: Record<Check, string> = {

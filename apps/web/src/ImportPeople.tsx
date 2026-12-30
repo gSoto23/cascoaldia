@@ -3,6 +3,7 @@ import {
   importResultSchema,
   type ImportRow,
   writtenIdNumber,
+  writtenSizes,
 } from '@radarepp/schema';
 import { type ChangeEvent, useState } from 'react';
 import { Link } from 'react-router';
@@ -89,8 +90,9 @@ export function ImportPeople() {
               <span className="grow">
                 <b>{row.name}</b>
                 <small>
-                  {row.position}, talla {row.size}, cédula {writtenIdNumber(row.idNumber)}
+                  {row.position}, cédula {writtenIdNumber(row.idNumber)}
                 </small>
+                <small>{writtenSizes(row.sizes) || 'Sin tallas'}</small>
               </span>
             </li>
           ))}
@@ -125,9 +127,13 @@ export function ImportPeople() {
       <Back to="/personal" />
       <h1>Cargar desde Excel</h1>
       <p>
-        La primera fila lleva estos títulos: <b>Cédula</b>, <b>Nombre completo</b>, <b>Puesto</b> y{' '}
-        <b>Talla</b>. La cédula puede ir con guiones o sin ellos. Si los tenés, agregá{' '}
-        <b>Contacto de emergencia</b> y <b>Teléfono de emergencia</b>.
+        La primera fila lleva estos títulos: <b>Cédula</b>, <b>Nombre completo</b> y <b>Puesto</b>.
+        La cédula puede ir con guiones o sin ellos.
+      </p>
+      <p>
+        Si los tenés, agregá la talla de <b>Ropa</b>, <b>Pantalón</b>, <b>Calzado</b>,{' '}
+        <b>Guantes</b> y <b>Respirador</b>, el <b>Contacto de emergencia</b> y el{' '}
+        <b>Teléfono de emergencia</b>. Lo que dejés vacío no borra lo que ya estaba.
       </p>
       <p>Si alguien ya está, se actualizan sus datos y conserva su carné y sus entregas.</p>
       {state.problems.length > 0 && (
