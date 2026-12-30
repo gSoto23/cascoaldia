@@ -4,7 +4,6 @@ import { PAPERS } from '@radarepp/rules';
 import { AccessService } from '../access/access.service.js';
 import { ContractorsService } from '../contractors/contractors.service.js';
 import { Database } from '../db/database.js';
-import { ENV, type Env } from '../env.js';
 import { type Mail, MailService } from '../mail.service.js';
 import { PeopleService } from '../people/people.service.js';
 import { today } from '../today.js';
@@ -20,7 +19,6 @@ export class NoticesService {
   private readonly logger = new Logger(NoticesService.name);
 
   constructor(
-    @Inject(ENV) private readonly env: Env,
     @Inject(Database) private readonly database: Database,
     @Inject(AccessService) private readonly access: AccessService,
     @Inject(PeopleService) private readonly people: PeopleService,
@@ -62,8 +60,9 @@ export class NoticesService {
       return added.map(({ subjectId }) => subjects.get(subjectId) ?? '');
     });
     if (lines.length === 0) return;
+    const address = await this.access.addressOf(companyId);
     for (const to of await this.access.managerEmails(companyId)) {
-      await this.mail.send(stoppedMail(to, lines, this.env.APP_URL));
+      await this.mail.send(stoppedMail(to, lines, address));
     }
   }
 }
@@ -78,7 +77,7 @@ ${lines.map((line) => `- ${line}`).join('\n')}
 
 Mirá el motivo en ${url}/ingresos
 
-Este aviso llega una vez al día por cada persona o empresa.
+Este aviso llega una vez al día por cada persona o contratista.
 
 RadarEPP
 `,

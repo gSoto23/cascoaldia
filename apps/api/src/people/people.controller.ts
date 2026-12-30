@@ -24,7 +24,7 @@ import {
   personInputSchema,
 } from '@radarepp/schema';
 import type { Request } from 'express';
-import { CurrentManager } from '../access/access.guard.js';
+import { AlsoForWarehouse, CurrentManager } from '../access/access.guard.js';
 import type { Manager } from '../access/access.service.js';
 import { readFile } from '../files/body.js';
 import { Validate } from '../validate.js';
@@ -34,9 +34,10 @@ import { PeopleService } from './people.service.js';
 export class PeopleController {
   constructor(@Inject(PeopleService) private readonly people: PeopleService) {}
 
+  @AlsoForWarehouse()
   @Get()
-  list(@CurrentManager() { companyId }: Manager): Promise<People> {
-    return this.people.list(companyId);
+  list(@CurrentManager() manager: Manager): Promise<People> {
+    return this.people.listFor(manager);
   }
 
   @Post()
@@ -56,12 +57,13 @@ export class PeopleController {
     return this.people.import(companyId, rows);
   }
 
+  @AlsoForWarehouse()
   @Get(':id')
   detail(
-    @CurrentManager() { companyId }: Manager,
+    @CurrentManager() manager: Manager,
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<PersonDetail> {
-    return this.people.detail(companyId, id);
+    return this.people.detail(manager, id);
   }
 
   @Put(':id')
@@ -85,6 +87,7 @@ export class PeopleController {
     await this.people.setPhoto(companyId, id, await readFile(request, 2));
   }
 
+  @AlsoForWarehouse()
   @Get(':id/photo')
   async photo(
     @CurrentManager() { companyId }: Manager,
@@ -95,6 +98,7 @@ export class PeopleController {
     });
   }
 
+  @AlsoForWarehouse()
   @Get(':id/photo/small')
   async smallPhoto(
     @CurrentManager() { companyId }: Manager,

@@ -12,6 +12,7 @@ import type {
   ImportResult,
   ImportRow,
   People,
+  Person,
   PersonDetail,
   PersonInput,
   ReportPeople,
@@ -59,10 +60,25 @@ export class PeopleService {
     }));
   }
 
-  detail(companyId: string, id: string): Promise<PersonDetail> {
+  async listFor({ companyId, role }: Manager): Promise<People> {
+    const { today, people } = await this.list(companyId);
+    return { today, people: role === 'safety' ? people : people.map(withoutPrivate) };
+  }
+
+  detail({ companyId, role }: Manager, id: string): Promise<PersonDetail> {
     return this.database.withCompany(companyId, async (tx) => {
       const [person] = await this.read(tx, activePerson(id), id);
       if (!person) throw new NotFoundException();
+      if (role !== 'safety') {
+        return {
+          today: today(),
+          person: withoutPrivate(person),
+          deliveries: [],
+          exams: [],
+          inductionLinkExpiresOn: null,
+          hasPin: false,
+        };
+      }
       return {
         today: today(),
         person,
@@ -392,6 +408,9 @@ export class PeopleService {
     return this.files.remove(Object.values(photoKeys(companyId, photoId)));
   }
 }
+
+/** The warehouse hands over equipment: who to call in an emergency is not for them. */
+const withoutPrivate = (person: Person): Person => ({ ...person, emergency: null });
 
 const emergencyColumns = (emergency: Emergency | null) => ({
   emergencyName: emergency?.name ?? null,

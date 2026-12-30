@@ -1,12 +1,13 @@
 import { Controller, Get, Inject } from '@nestjs/common';
 import type { Me, Providers } from '@radarepp/schema';
-import { CurrentManager, Public } from './access.guard.js';
+import { AlsoForWarehouse, CurrentManager, Public } from './access.guard.js';
 import { AccessService, type Manager } from './access.service.js';
 
 @Controller()
 export class AccessController {
   constructor(@Inject(AccessService) private readonly access: AccessService) {}
 
+  @AlsoForWarehouse()
   @Get('me')
   me(@CurrentManager() manager: Manager): Promise<Me> {
     return this.access.describe(manager);

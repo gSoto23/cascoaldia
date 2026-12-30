@@ -1,5 +1,6 @@
 import type { Connection, EntryInput, GateList } from '@radarepp/schema';
 import type { Pin } from './pin.js';
+import { base } from '../base.js';
 
 /** What the phone keeps to work without signal. */
 interface Kept {
@@ -13,7 +14,7 @@ let opened: Promise<IDBDatabase> | undefined;
 
 function open(): Promise<IDBDatabase> {
   opened ??= new Promise((resolve, reject) => {
-    const request = indexedDB.open('gate', 1);
+    const request = indexedDB.open(`gate${base}`, 1);
     request.onupgradeneeded = () => {
       request.result.createObjectStore('kept');
       request.result.createObjectStore('photos');

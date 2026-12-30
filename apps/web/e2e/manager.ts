@@ -52,12 +52,27 @@ export async function newCompany(name: string) {
   const companyId = randomUUID();
   const email = `${companyId}@planta-ejemplo.test`;
   const password = randomBytes(12).toString('hex');
-  await owner.query('insert into companies (id, name) values ($1, $2)', [companyId, name]);
+  await owner.query('insert into companies (id, slug, name) values ($1, $2, $3)', [
+    companyId,
+    companyId,
+    name,
+  ]);
   await createManager(drizzle(owner), { name: 'Karla Méndez', email, password, companyId });
 
+  const origin = `http://localhost:${process.env.WEB_PORT ?? ''}/${companyId}`;
   return {
     email,
     password,
+    /** A screen, at the address of this company. */
+    at: (path: string) => origin + path,
+    /** Someone else who enters, and only hands over equipment. */
+    async warehouse() {
+      const other = `bodega-${companyId}@planta-ejemplo.test`;
+      const role = 'warehouse';
+      const person = { name: 'Rosa Araya', email: other, password, companyId, role } as const;
+      await createManager(drizzle(owner), person);
+      return other;
+    },
     /** Time goes by for a document that was already approved. */
     async expire(kind: Requirement) {
       await owner.query(
@@ -146,14 +161,20 @@ export async function newCompany(name: string) {
       return rows;
     },
     async remove() {
+      // Those that the journey invited too.
+      await owner.query(
+        'delete from auth.user where id in (select user_id from managers where company_id = $1)',
+        [companyId],
+      );
       await owner.query('delete from companies where id = $1', [companyId]);
-      await owner.query('delete from auth.user where email = $1', [email]);
       await owner.end();
     },
   };
 }
 
 export async function enterPassword(page: Page, email: string, password: string) {
+  // Every connection starts the sign-in limit over.
+  await (await connect()).end();
   await page.getByLabel('Correo').fill(email);
   await page.getByLabel('Contraseña').fill(password);
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();

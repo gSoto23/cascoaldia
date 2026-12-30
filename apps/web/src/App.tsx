@@ -6,25 +6,39 @@ import { Manager } from './Manager.js';
 import { SetUpSecondStep } from './SetUpSecondStep.js';
 import { SignIn } from './SignIn.js';
 import { Screen } from './signs.js';
+import { base } from './base.js';
 
-type State = Me | AccessDenied['code'] | 'LOADING' | 'OFFLINE';
+type State = Me | AccessDenied | { code: 'LOADING' | 'OFFLINE' };
 
 export function App() {
-  const [state, setState] = useState<State>('LOADING');
+  const [state, setState] = useState<State>({ code: 'LOADING' });
 
   const refresh = useCallback(() => {
     loadMe().then(setState, () => {
-      setState('OFFLINE');
+      setState({ code: 'OFFLINE' });
     });
   }, []);
   useEffect(refresh, [refresh]);
+
+  const code = 'code' in state ? state.code : undefined;
+  const elsewhere =
+    code === 'OTHER_ADDRESS' && 'address' in state
+      ? state.address
+      : // An address of no account.
+        code === 'ADMINISTRATOR' && base && location.origin;
+  useEffect(() => {
+    if (elsewhere) location.replace(`${elsewhere}/`);
+  }, [elsewhere]);
 
   async function signOut() {
     await auth.signOut();
     refresh();
   }
 
-  switch (state) {
+  if (!('code' in state)) {
+    return <Manager me={state} onChange={refresh} onSignOut={() => void signOut()} />;
+  }
+  switch (state.code) {
     case 'LOADING':
       return null;
     case 'SIGN_IN_REQUIRED':
@@ -32,13 +46,16 @@ export function App() {
     case 'COMPANY_REQUIRED':
       return (
         <Screen scene="warning">
-          <h1>Falta tu empresa</h1>
-          <p>Tu cuenta no tiene una empresa activa. Avisale a quien administra RadarEPP.</p>
+          <h1>Tu cuenta no está activa</h1>
+          <p>Avisale a quien administra RadarEPP.</p>
           <button className="pill" onClick={() => void signOut()}>
             Cerrar sesión
           </button>
         </Screen>
       );
+    // On its way to the address of its account.
+    case 'OTHER_ADDRESS':
+      return null;
     // Who runs the platform cannot go on without it.
     case 'SECOND_STEP_REQUIRED':
       return (
@@ -52,7 +69,7 @@ export function App() {
         />
       );
     case 'ADMINISTRATOR':
-      return <Administrator onSignOut={() => void signOut()} />;
+      return base ? null : <Administrator onSignOut={() => void signOut()} />;
     case 'OFFLINE':
       return (
         <Screen scene="warning">
@@ -63,7 +80,5 @@ export function App() {
           </button>
         </Screen>
       );
-    default:
-      return <Manager me={state} onChange={refresh} onSignOut={() => void signOut()} />;
   }
 }

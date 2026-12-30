@@ -14,7 +14,9 @@ const owner = new pg.Client({ connectionString: inject('ownerUrl') });
 let app: NestExpressApplication;
 let origin: string;
 
-const newBrowser = (ip?: string) => new Browser(origin, password, ip);
+/** At the address of the first plant, unless it says otherwise. */
+const newBrowser = ({ slug = plants[0].slug, ip }: { slug?: string; ip?: string } = {}) =>
+  new Browser(origin, password, slug, ip);
 
 const signedOut = { status: 401, body: { code: 'SIGN_IN_REQUIRED' } };
 
@@ -52,14 +54,19 @@ describe('password and second step', () => {
   test('with a password, each manager sees their own company', async () => {
     for (const plant of plants) {
       const email = await newManager(plant.id);
-      const browser = newBrowser();
+      const browser = newBrowser({ slug: plant.slug });
       expect((await browser.signIn(email)).status).toBe(200);
       const body = {
         name: 'Persona Inventada',
         email,
         company: { id: plant.id, name: plant.name },
+        role: 'safety',
+        administrator: false,
       };
-      expect(await browser.me()).toEqual({ status: 200, body: { ...body, secondStep: false } });
+      expect(await browser.me()).toEqual({
+        status: 200,
+        body: { ...body, secondStep: false },
+      });
       await browser.enroll();
       expect(await browser.me()).toEqual({ status: 200, body: { ...body, secondStep: true } });
     }
@@ -144,7 +151,7 @@ describe('password and second step', () => {
   });
 
   test('a person without a company sees nothing', async () => {
-    const browser = newBrowser();
+    const browser = newBrowser({ slug: '' });
     await browser.signIn(await newManager());
     expect(await browser.me()).toEqual({ status: 403, body: { code: 'COMPANY_REQUIRED' } });
   });
@@ -169,7 +176,7 @@ describe('password and second step', () => {
 
   test('several people can enter at once from the same office', async () => {
     const office = '172.16.0.1';
-    const people = Array.from({ length: 4 }, () => newBrowser(office));
+    const people = Array.from({ length: 4 }, () => newBrowser({ ip: office }));
     for (const browser of people) {
       await browser.signIn(await newManager(plants[0].id));
       await browser.enroll();
@@ -205,7 +212,8 @@ describe('forgotten password', () => {
       expect(mails).toHaveLength(1);
       return mails;
     }, 5000);
-    const [, token = ''] = /http:\/\/radarepp\.test\/clave#(\S+)/.exec(text ?? '') ?? [];
+    const [, token = ''] =
+      /http:\/\/radarepp\.test\/planta-ejemplo\/clave#(\S+)/.exec(text ?? '') ?? [];
     expect(token).not.toBe('');
     return token;
   }

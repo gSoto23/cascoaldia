@@ -25,7 +25,7 @@ test.afterEach(() => company.remove());
 const heading = (page: Page, name: string) => page.getByRole('heading', { name, exact: true });
 
 async function signIn(page: Page) {
-  await page.goto('/');
+  await page.goto(company.at('/'));
   await enterPassword(page, company.email, company.password);
   await expect(page.getByRole('link', { name: 'Hoy' })).toBeVisible();
 }
@@ -44,7 +44,7 @@ test('encontrar a quién entregarle, y volver a donde se estaba', async ({ page 
   // These people were created without a signature file.
   await page.route('**/api/deliveries/*/signature', (route) => route.fulfill({ status: 204 }));
   await signIn(page);
-  await page.goto('/entregar');
+  await page.goto(company.at('/entregar'));
 
   const people = page.getByRole('main').getByRole('listitem');
   await expect(people).toHaveText([/Carla.*Casco$/, /Berta.*Casco: vence en \d+ días/, /Ana/]);
@@ -77,7 +77,7 @@ test('encontrar a quién entregarle, y volver a donde se estaba', async ({ page 
   await page.getByRole('link', { name: 'Volver' }).click();
   await expect(heading(page, 'Berta Inventada')).toBeVisible();
 
-  await page.goto('/entregar');
+  await page.goto(company.at('/entregar'));
   await expect(people).toHaveCount(3);
   await read(page, 'a'.repeat(22));
   await expect(page.getByText('Ese carné no es de nadie de la lista.')).toBeVisible();
@@ -95,7 +95,7 @@ test('encontrar a quién entregarle, y volver a donde se estaba', async ({ page 
       json: { today, people: all.map((one) => ({ ...one, kind: 'contractor' })) },
     });
   });
-  await page.goto('/entregar');
+  await page.goto(company.at('/entregar'));
   await expect(page.getByText('Nadie tiene equipo pendiente.')).toBeVisible();
   await read(page, ana.badge);
   await expect(page.getByText('Ana Inventada es contratista')).toBeVisible();
@@ -110,13 +110,12 @@ test('la cámara encuentra a la persona para entregarle', async ({ browserName }
   await company.person('Berta Inventada', { induction: LATER });
   const path = test.info().outputPath('carne.y4m');
   video(path, ana.badge);
-  const { baseURL } = test.info().project.use;
   const camera = await seeing(path);
   try {
-    const page = await camera.newPage(baseURL ? { baseURL } : {});
+    const page = await camera.newPage();
     const problems = watch(page);
     await signIn(page);
-    await page.goto('/entregar');
+    await page.goto(company.at('/entregar'));
     await page.getByRole('button', { name: 'Escanear el carné' }).click();
     await expect(heading(page, '¿Qué se le entrega?')).toBeVisible();
     await expect(page.getByRole('main').getByText('Ana Inventada')).toBeVisible();

@@ -25,7 +25,7 @@ export const testEnv = (): Env => ({
   MICROSOFT_CLIENT_SECRET: 'not-a-secret',
 });
 
-/** A browser: keeps its cookies and has its own network address. */
+/** A browser: keeps its cookies and has its own network address, and stays at one web address. */
 export class Browser {
   /** Sent with everything, like the link of a contractor. */
   headers: Record<string, string> = {};
@@ -34,12 +34,14 @@ export class Browser {
   constructor(
     private readonly origin: string,
     private readonly password: string,
+    /** Of a company. Without it, the browser is at the address of the platform. */
+    public slug = '',
     private readonly ip = `${network}.${++address}`,
   ) {}
 
   async send(path: string, body?: unknown, method = body ? 'POST' : 'GET'): Promise<Response> {
     const photo = Buffer.isBuffer(body);
-    const response = await realFetch(this.origin + path, {
+    const response = await realFetch(this.origin + (this.slug && `/${this.slug}`) + path, {
       method,
       redirect: 'manual',
       headers: {

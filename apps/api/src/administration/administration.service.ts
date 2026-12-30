@@ -6,8 +6,16 @@ import {
   NotFoundException,
   type OnApplicationShutdown,
 } from '@nestjs/common';
-import type { Companies, CompanyInput, Conflict, ManagerInput } from '@radarepp/schema';
-import { and, eq, exists, inArray } from 'drizzle-orm';
+import type {
+  Companies,
+  CompanyInput,
+  Conflict,
+  ManagerInput,
+  ManagerList,
+  Managers,
+  Role,
+} from '@radarepp/schema';
+import { and, eq, exists, inArray, type SQL } from 'drizzle-orm';
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type pg from 'pg';
 import { AccessService } from '../access/access.service.js';
@@ -34,11 +42,29 @@ export class AdministrationService implements OnApplicationShutdown {
 
   async list(): Promise<Companies> {
     const found = await this.db.select().from(companies).orderBy(companies.name);
-    const people = await this.db
+    const people = await this.managers();
+    return {
+      companies: found.map(({ createdAt, ...company }) => ({
+        ...company,
+        createdOn: dayOf(createdAt),
+        managers: people.filter((person) => person.companyId === company.id).map(shown),
+      })),
+    };
+  }
+
+  /** For the managers of one company. Every query keeps to it. */
+  async ofCompany(companyId: string): Promise<Managers> {
+    const found = await this.managers(eq(managers.companyId, companyId));
+    return { managers: found.map(shown) };
+  }
+
+  private managers(where?: SQL) {
+    return this.db
       .select({
         id: user.id,
         name: user.name,
         email: user.email,
+        role: managers.role,
         companyId: managers.companyId,
         entered: exists(
           this.db.select({ id: account.userId }).from(account).where(eq(account.userId, user.id)),
@@ -46,28 +72,22 @@ export class AdministrationService implements OnApplicationShutdown {
       })
       .from(managers)
       .innerJoin(user, eq(user.id, managers.userId))
+      .where(where)
       .orderBy(user.name);
-    return {
-      companies: found.map(({ createdAt, ...company }) => ({
-        ...company,
-        createdOn: dayOf(createdAt),
-        managers: people
-          .filter((person) => person.companyId === company.id)
-          .map(({ id, name, email, entered }) => ({ id, name, email, entered })),
-      })),
-    };
   }
 
   async save(input: CompanyInput, id?: string): Promise<string> {
-    const [saved] = await (id
-      ? this.db.update(companies).set(input).where(eq(companies.id, id)).returning()
-      : this.db.insert(companies).values(input).returning());
+    const [saved] = await (
+      id
+        ? this.db.update(companies).set(input).where(eq(companies.id, id)).returning()
+        : this.db.insert(companies).values(input).returning()
+    ).catch(explain('ADDRESS_TAKEN'));
     if (!saved) throw new NotFoundException();
     return saved.id;
   }
 
   /** The person chooses the password with the link of the invitation. */
-  async addManager(companyId: string, { name, email }: ManagerInput): Promise<void> {
+  async addManager(companyId: string, { name, email, role }: ManagerInput): Promise<void> {
     const id = await this.db
       .transaction(async (tx) => {
         const [saved] = await tx
@@ -75,21 +95,35 @@ export class AdministrationService implements OnApplicationShutdown {
           .values({ name, email, emailVerified: true })
           .returning({ id: user.id });
         if (!saved) throw new Error('The manager was not saved');
-        await tx.insert(managers).values({ userId: saved.id, companyId });
+        await tx.insert(managers).values({ userId: saved.id, companyId, role });
         return saved.id;
       })
       .catch(explain('EMAIL_TAKEN'));
     await this.invite(id);
   }
 
+  async setRole(userId: string, role: Role, companyId?: string): Promise<void> {
+    const changed = await this.db
+      .update(managers)
+      .set({ role })
+      .where(one(userId, companyId))
+      .returning({ id: managers.userId });
+    if (changed.length === 0) throw new NotFoundException();
+  }
+
   /** Also again, for someone who lost the first one. */
-  async invite(userId: string): Promise<void> {
+  async invite(userId: string, companyId?: string): Promise<void> {
     const [found] = await this.db
-      .select({ id: user.id, name: user.name, email: user.email, company: companies.name })
+      .select({
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        company: { name: companies.name, slug: companies.slug },
+      })
       .from(managers)
       .innerJoin(user, eq(user.id, managers.userId))
       .innerJoin(companies, eq(companies.id, managers.companyId))
-      .where(eq(managers.userId, userId));
+      .where(one(userId, companyId));
     if (!found) throw new NotFoundException();
     await this.access.invite(found, found.company).catch((error: unknown) => {
       this.logger.error('The invitation was not sent', error);
@@ -98,13 +132,13 @@ export class AdministrationService implements OnApplicationShutdown {
   }
 
   /** Goes out at once. What that person signed or approved keeps the name. */
-  async removeManager(userId: string): Promise<void> {
+  async removeManager(userId: string, companyId?: string): Promise<void> {
     const removed = await this.db
       .delete(user)
       .where(
-        and(
-          eq(user.id, userId),
-          inArray(user.id, this.db.select({ id: managers.userId }).from(managers)),
+        inArray(
+          user.id,
+          this.db.select({ id: managers.userId }).from(managers).where(one(userId, companyId)),
         ),
       )
       .returning({ id: user.id });
@@ -115,3 +149,15 @@ export class AdministrationService implements OnApplicationShutdown {
     await this.pool.end();
   }
 }
+
+/** That manager, and only if it is of that company when there is one. */
+const one = (userId: string, companyId?: string) =>
+  and(eq(managers.userId, userId), companyId ? eq(managers.companyId, companyId) : undefined);
+
+const shown = ({ id, name, email, role, entered }: ManagerList[number]) => ({
+  id,
+  name,
+  email,
+  role,
+  entered,
+});

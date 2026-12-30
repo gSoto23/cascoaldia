@@ -36,7 +36,7 @@ export function Reports() {
           <OnePerson people={data.people} />
           <section className="split">
             <div>
-              <h2>Una empresa contratista</h2>
+              <h2>Un contratista</h2>
               <p className="muted">Sus documentos, su gente y los ingresos.</p>
             </div>
             <ul className="list">
@@ -47,7 +47,7 @@ export function Reports() {
                 </li>
               ))}
               {companies.contractors.length === 0 && (
-                <li className="line">Todavía no hay empresas contratistas.</li>
+                <li className="line">Todavía no hay contratistas.</li>
               )}
             </ul>
           </section>

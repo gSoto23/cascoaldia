@@ -13,8 +13,6 @@ export const newPinSchema = z.object({ pin: pinSchema });
 export const invitedSchema = z.object({ plant: z.string(), name: z.string() });
 
 export const profileSignInSchema = z.object({
-  /** The address of the plant carries its id. The same person can work in two. */
-  plant: z.uuid(),
   idNumber: idNumberSchema,
   pin: pinSchema,
 });

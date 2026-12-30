@@ -8,6 +8,7 @@ import {
 } from '@radarepp/schema';
 import { useCallback, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
+import { useWarehouse } from './Account.js';
 import { explainError, send, useData } from './api.js';
 import { whenExpires } from './dates.js';
 import { expiration, ExpirationText, isMissing, withNames } from './expiration.js';
@@ -27,6 +28,7 @@ const BADGE = /^[\w-]{22}$/;
 
 /** First the people who are missing something, and then those who are about to. */
 export function ChoosePerson() {
+  const warehouse = useWarehouse();
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [scanning, setScanning] = useState(false);
@@ -122,9 +124,11 @@ export function ChoosePerson() {
             <Sign tone="do" show="document" size={40} />
             <span>
               {scanned.name} es contratista y trae su equipo.{' '}
-              <Link className="link" to={`/personal/${scanned.id}/revisar`}>
-                Revisar su equipo
-              </Link>
+              {!warehouse && (
+                <Link className="link" to={`/personal/${scanned.id}/revisar`}>
+                  Revisar su equipo
+                </Link>
+              )}
             </span>
           </p>
         )}
@@ -171,6 +175,7 @@ export function Deliver() {
 
 /** Choose, explain each thing, and sign on the last one. */
 function Steps({ detail: { person, today }, catalog }: { detail: PersonDetail; catalog: Catalog }) {
+  const warehouse = useWarehouse();
   const needed = withNames(person, catalog);
   // What the person asked to replace, when the manager comes from there.
   const [params] = useSearchParams();
@@ -282,9 +287,11 @@ function Steps({ detail: { person, today }, catalog }: { detail: PersonDetail; c
         <Link className="pill" to="/entregar">
           Entregar a otra persona
         </Link>
-        <Link className="pill white" to={`/personal/${person.id}`}>
-          Ver el expediente
-        </Link>
+        {!warehouse && (
+          <Link className="pill white" to={`/personal/${person.id}`}>
+            Ver el expediente
+          </Link>
+        )}
       </Screen>
     );
   }

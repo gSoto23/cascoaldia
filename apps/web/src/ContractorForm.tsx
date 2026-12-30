@@ -32,7 +32,7 @@ function Fields({ id, contractor }: { id?: string; contractor?: ContractorInput 
   return (
     <FormPage
       back={id ? `/contratistas/${id}` : '/contratistas'}
-      title={id ? 'Editar la empresa' : 'Agregar una empresa'}
+      title={id ? 'Editar el contratista' : 'Agregar un contratista'}
       hint="Al guardar, le mandás un enlace para que suba sus documentos y su gente."
     >
       <Form
@@ -101,7 +101,7 @@ function Fields({ id, contractor }: { id?: string; contractor?: ContractorInput 
           </ul>
         </fieldset>
         <fieldset className="stack">
-          <legend>¿Con quién hablás en esa empresa?</legend>
+          <legend>¿Con quién hablás?</legend>
           <label>
             Contacto
             <input name="contactName" defaultValue={contractor?.contactName} maxLength={120} />

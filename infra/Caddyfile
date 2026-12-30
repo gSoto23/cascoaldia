@@ -14,13 +14,18 @@
 		-Server
 	}
 
-	handle /api/* {
+	# Alone, or inside an account: /planta-ejemplo/api/...
+	@api path_regexp ^(/[^/]+)?/api/
+	handle @api {
 		header Cache-Control no-store
 		reverse_proxy api:3000
 	}
 
 	handle {
 		root /srv
+		# Each account installs its own gate, and its addresses are relative to this one.
+		@manifest path_regexp ^/[^/]+/porteria\.webmanifest$
+		rewrite @manifest /porteria.webmanifest
 		try_files {path} /index.html
 		file_server
 	}

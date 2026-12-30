@@ -12,9 +12,9 @@ const reasons: [ReplacementReason, string][] = [
 ];
 
 const answers = {
-  asked: 'Ya lo pediste. Lo está viendo la persona encargada.',
+  asked: 'Ya lo pediste. Lo está viendo tu administrador.',
   ordered: 'Ya lo encargaron. Te avisan cuando llegue.',
-  refused: 'No se aprobó el cambio. Preguntale a la persona encargada.',
+  refused: 'No se aprobó el cambio. Preguntale a tu administrador.',
 } as const;
 
 interface Props {

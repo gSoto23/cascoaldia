@@ -33,8 +33,8 @@ afterAll(async () => {
   await owner.end();
 });
 
-const phone = async (token = '') => {
-  const browser = new Browser(await app.getUrl(), '');
+const phoneAt = async (slug: string, token = '') => {
+  const browser = new Browser(await app.getUrl(), '', slug);
   browser.headers = { [LINK_HEADER]: token };
   return browser;
 };
@@ -48,6 +48,7 @@ async function start() {
   const plant = await newPlant(app, owner);
   const ana = await plant.person('Ana Mora', 'M');
   const path = `/api/people/${ana}`;
+  const phone = (token?: string) => phoneAt(plant.id, token);
   const link = async (path = `/api/people/${ana}/induction-link`) =>
     phone(linkSchema.parse(await (await plant.browser.send(path, {})).json()).token);
   /** Ana with her profile open. */
@@ -59,14 +60,13 @@ async function start() {
   };
   const signIn = async (change: object = {}, from?: Browser) =>
     (from ?? (await phone())).send('/api/profile/sign-in', {
-      plant: plant.id,
       idNumber: '1-9999-0001',
       pin: PIN,
       ...change,
     });
   const detail = async () =>
     personDetailSchema.parse(await (await plant.browser.send(path)).json());
-  return { ...plant, ana, path, link, enter, signIn, detail };
+  return { ...plant, ana, path, phone, link, enter, signIn, detail };
 }
 
 const status = async (browser: Browser, path = '/api/profile') => (await browser.send(path)).status;
@@ -74,7 +74,7 @@ const read = async (browser: Browser) =>
   profileSchema.parse(await (await browser.send('/api/profile')).json());
 
 test('the link makes a PIN once, and then the cédula and the PIN open the profile', async () => {
-  const { link, signIn, detail } = await start();
+  const { phone, link, signIn, detail } = await start();
   expect((await detail()).hasPin).toBe(false);
   expect((await signIn()).status).toBe(401);
 
@@ -117,7 +117,7 @@ test('five wrong PINs block it, also for the right one, until there is a new lin
 });
 
 test('one network address cannot try a PIN on everybody', async () => {
-  const { signIn } = await start();
+  const { phone, signIn } = await start();
   const stranger = await phone();
   const attempt = async (i: number) =>
     (await signIn({ idNumber: String(199_995_000 + i) }, stranger)).status;
@@ -243,9 +243,9 @@ test('nothing crosses to another plant, and the database holds no secret', async
   const [one, two] = [await start(), await start()];
   const own = await one.enter();
   // The same cédula exists there, with no PIN.
-  expect((await one.signIn({ plant: two.id })).status).toBe(401);
+  expect((await one.signIn({}, await phoneAt(two.id))).status).toBe(401);
   const secret = own.headers[LINK_HEADER]?.split('.')[1] ?? '';
-  expect(await status(await phone(`${two.id}.${secret}`))).toBe(401);
+  expect(await status(await phoneAt(two.id, `${two.id}.${secret}`))).toBe(401);
   expect((await two.browser.send(`${one.path}/induction-link`, {})).status).toBe(404);
 
   await own.send('/api/profile/photo', await portrait(), 'PUT');
@@ -278,7 +278,7 @@ test('asks to replace only what they have, once, and sees the answer', async () 
   expect(await ask(gloves)).toBe(400);
   expect(await ask(randomUUID())).toBe(400);
   expect(await ask(helmet, 'otra')).toBe(400);
-  expect(await ask(helmet, 'broken', await phone())).toBe(401);
+  expect(await ask(helmet, 'broken', await plant.phone())).toBe(401);
   expect(await states()).toEqual(['Casco: none', 'Guantes: none']);
 
   expect(await ask(helmet)).toBe(204);

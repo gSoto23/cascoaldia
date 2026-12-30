@@ -137,7 +137,7 @@ export function Today() {
                   Por pedir
                 </Task>
                 <Task tone="stop" count={stopped} to="/contratistas">
-                  Empresas
+                  Contratistas
                 </Task>
                 <Task tone="stop" count={stoppedToday(log.entries)} to="/ingresos?ver=no">
                   No pasaron hoy

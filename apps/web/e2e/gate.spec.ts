@@ -17,21 +17,21 @@ const LATER = '2099-01-01';
 const heading = (page: Page, name: string) => page.getByRole('heading', { name, exact: true });
 
 async function signIn(page: Page) {
-  await page.goto('/');
+  await page.goto(company.at('/'));
   await enterPassword(page, company.email, company.password);
   await expect(page.getByRole('link', { name: 'Hoy' })).toBeVisible();
 }
 
 /** The manager creates the code, and gets the address that is inside the QR. */
 async function newCode(page: Page): Promise<string> {
-  await page.goto('/ajustes/porteria/nuevo');
+  await page.goto(company.at('/ajustes/porteria/nuevo'));
   await page.getByLabel('Nombre del puesto de control').fill('Portería principal');
   const answer = page.waitForResponse('**/api/gate-phones');
   await page.getByRole('button', { name: 'Crear el código' }).click();
   const { token } = pairingSchema.parse(await (await answer).json());
   await expect(page.getByAltText('Código para conectar el celular')).toBeVisible();
   await expectNoOverflow(page);
-  return `/porteria#${token}`;
+  return company.at(`/porteria#${token}`);
 }
 
 async function connect(phone: Page, address: string) {
@@ -56,7 +56,7 @@ async function read(phone: Page, badge: string) {
 const kept = (phone: Page, hoursAgo = 0) =>
   phone.evaluate(async (hours) => {
     const db = await new Promise<IDBDatabase>((resolve) => {
-      const request = indexedDB.open('gate');
+      const request = indexedDB.open(`gate/${location.pathname.split('/')[1] ?? ''}`);
       request.onsuccess = () => {
         resolve(request.result);
       };
@@ -103,7 +103,7 @@ test('la portería trabaja en modo avión, y al volver la señal envía todo una
     await other.goto(address);
     await other.getByRole('button', { name: 'Conectar' }).click();
     await expect(other.getByRole('alert')).toHaveText(
-      'Ese código ya no sirve. Pedile otro al encargado.',
+      'Ese código ya no sirve. Pedile otro al administrador.',
     );
     await other.close();
   });
@@ -169,7 +169,7 @@ test('la portería trabaja en modo avión, y al volver la señal envía todo una
   });
 
   await test.step('la encargada lo ve, y le llega un aviso', async () => {
-    await page.goto('/hoy');
+    await page.goto(company.at('/hoy'));
     await page.getByRole('link', { name: 'No pasaron hoy' }).click();
     await expect(heading(page, 'Ingresos')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Todos 4' })).toBeVisible();
@@ -194,21 +194,21 @@ test('la portería trabaja en modo avión, y al volver la señal envía todo una
     await read(phone, ana.badge);
     await expect(heading(phone, 'Confirmá')).toBeVisible();
     await expectNoOverflow(phone);
-    await phone.getByRole('button', { name: 'El encargado dijo que pasa' }).click();
+    await phone.getByRole('button', { name: 'El administrador dijo que pasa' }).click();
     await outside.setOffline(false);
     await expect(phone.getByText('Con señal', { exact: true })).toBeVisible();
     await page.reload();
-    await expect(page.getByText('El encargado dijo que pasara')).toBeVisible();
+    await expect(page.getByText('El administrador dijo que pasara')).toBeVisible();
   });
 
   await test.step('al desconectarlo, el celular borra todo', async () => {
-    await page.goto('/ajustes/porteria');
+    await page.goto(company.at('/ajustes/porteria'));
     await page.getByRole('button', { name: 'Desconectar Portería principal' }).click();
     await page.getByRole('button', { name: 'Desconectar el celular' }).click();
     await expect(page.getByText('Portería principal quedó desconectado.')).toBeVisible();
     await expectNoOverflow(page);
     await phone.getByRole('button', { name: 'actualizar' }).click();
-    await expect(phone.getByText('El encargado desconectó este celular.')).toBeVisible();
+    await expect(phone.getByText('El administrador desconectó este celular.')).toBeVisible();
     expect(await kept(phone)).toEqual({ kept: 0, entries: 0 });
   });
 
@@ -223,10 +223,9 @@ test('la cámara lee el carné', async ({ page, browserName }) => {
   const address = await newCode(page);
   const path = test.info().outputPath('carne.y4m');
   video(path, ana.badge);
-  const { baseURL } = test.info().project.use;
   const camera = await seeing(path);
   try {
-    const phone = await camera.newPage(baseURL ? { baseURL } : {});
+    const phone = await camera.newPage();
     const problems = watch(phone);
     await phone.goto(address);
     await phone.getByRole('button', { name: 'Conectar' }).click();

@@ -19,19 +19,11 @@ import { IdNumberInput } from './IdNumber.js';
 import { OwnEquipment } from './OwnEquipment.js';
 import { Logo, Mark } from './Logo.js';
 import { initials, shrinkPhoto } from './Photo.js';
-import {
-  currentPlant,
-  endLoan,
-  forgetToken,
-  keepPlant,
-  keepToken,
-  lentFrom,
-  plantOf,
-  profileToken,
-} from './profile-token.js';
+import { endLoan, forgetToken, keepToken, lentFrom, profileToken } from './profile-token.js';
 import { Screen } from './signs.js';
 import { Terms } from './Terms.js';
 import { Worker } from './Worker.js';
+import { base } from './base.js';
 
 /** All a worker sees. The first time it opens with a link, and then with their cédula and PIN. */
 export function Profile() {
@@ -41,8 +33,7 @@ export function Profile() {
 
   /** The link served its purpose: the address stays without it, ready to be kept. */
   function closeLink() {
-    keepPlant(plantOf(link));
-    history.replaceState(null, '', `/perfil?planta=${plantOf(link)}`);
+    history.replaceState(null, '', `${base}/perfil`);
     setLink('');
   }
   function enter(token: string) {
@@ -167,7 +158,7 @@ function NewPin({ onDone, onUsed }: { onDone: (token: string) => void; onUsed: (
         <PinInput name="again" label="Repetilo" isNew />
       </Form>
       <p className="muted">
-        No le digás tu PIN a nadie. ¿No sos {data.name}? Avisale a la persona encargada.
+        No le digás tu PIN a nadie. ¿No sos {data.name}? Avisale a tu administrador.
       </p>
       <BackToRecord />
     </Entry>
@@ -175,15 +166,6 @@ function NewPin({ onDone, onUsed }: { onDone: (token: string) => void; onUsed: (
 }
 
 function SignIn({ note, onDone }: { note: string; onDone: (token: string) => void }) {
-  const plant = currentPlant();
-  if (!plant) {
-    return (
-      <Screen scene="lock">
-        <h1>Falta saber cuál es tu planta</h1>
-        <p className="big">Abrí el enlace o escaneá el código que te dio la persona encargada.</p>
-      </Screen>
-    );
-  }
   return (
     <Entry worker>
       <h1>Entrá a tu perfil</h1>
@@ -192,7 +174,7 @@ function SignIn({ note, onDone }: { note: string; onDone: (token: string) => voi
         action="Entrar"
         onSubmit={async (form) => {
           try {
-            const input = { plant, idNumber: field(form, 'idNumber'), pin: field(form, 'pin') };
+            const input = { idNumber: field(form, 'idNumber'), pin: field(form, 'pin') };
             const response = await send('/profile/sign-in', input);
             onDone(phoneTokenSchema.parse(await response.json()).token);
             return undefined;
@@ -207,7 +189,7 @@ function SignIn({ note, onDone }: { note: string; onDone: (token: string) => voi
         <PinInput name="pin" label="PIN" />
       </Form>
       <p className="muted">
-        ¿Es la primera vez, o se te olvidó el PIN? Pedile un enlace a la persona encargada.
+        ¿Es la primera vez, o se te olvidó el PIN? Pedile un enlace a tu administrador.
       </p>
       <BackToRecord />
     </Entry>
@@ -286,7 +268,7 @@ function Own({ onSignOut }: { onSignOut: (why: string) => void }) {
     return (
       <Page
         title="¿A quién llamamos si te pasa algo?"
-        text="Lo ve solo la persona encargada, y lo podés cambiar después."
+        text="Lo ve solo tu administrador, y lo podés cambiar después."
       >
         <Form action="Guardar" onSubmit={saveEmergency}>
           <EmergencyInputs emergency={null} required />
@@ -388,7 +370,7 @@ function Own({ onSignOut }: { onSignOut: (why: string) => void }) {
               Hacer la inducción
             </button>
           ) : (
-            <p>{plant} todavía no la ha publicado. Avisale a la persona encargada.</p>
+            <p>{plant} todavía no la ha publicado. Avisale a tu administrador.</p>
           ))}
         {courses.map((one) => (
           <div className="stack" key={one.id}>
@@ -490,9 +472,9 @@ type Photo = NonNullable<Data['own']>['photo'];
 
 const photoText: Record<Photo, string> = {
   none: 'Todavía no tenés. Tomala de frente, con buena luz, sin casco ni lentes oscuros.',
-  waiting: 'Ya la mandaste. Falta que la persona encargada la apruebe.',
+  waiting: 'Ya la mandaste. Falta que tu administrador la apruebe.',
   refused: 'La última no sirvió. Tomala de frente, con buena luz, sin casco ni lentes oscuros.',
-  approved: 'Es la que ve el guarda. Si mandás otra, primero la aprueba la persona encargada.',
+  approved: 'Es la que ve el guarda. Si mandás otra, primero la aprueba tu administrador.',
 };
 
 function PhotoSection({ photo, onChange }: { photo: Photo; onChange: () => Promise<void> }) {

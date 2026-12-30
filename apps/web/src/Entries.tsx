@@ -126,7 +126,7 @@ export function Entries() {
                     {entry.oldList && (
                       <small>
                         Con una lista de más de un día
-                        {entry.passed && '. El encargado dijo que pasara'}
+                        {entry.passed && '. El administrador dijo que pasara'}
                       </small>
                     )}
                   </span>

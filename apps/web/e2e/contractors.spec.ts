@@ -44,19 +44,19 @@ test('una póliza vencida detiene a la gente de la empresa, y renovarla la habil
     await page.getByRole('button', { name: 'Aprobar' }).click();
     await expect(page.getByText('Por revisar.')).toBeHidden();
   };
-  const stopped = page.getByText('Nadie de esta empresa pasa');
+  const stopped = page.getByText('Nadie de este contratista pasa');
 
-  await page.goto('/');
+  await page.goto(company.at('/'));
   await enterPassword(page, company.email, company.password);
   await expect(page.getByRole('link', { name: 'Hoy' })).toBeVisible();
 
   await test.step('crear el puesto y la empresa', async () => {
-    await page.goto('/ajustes/equipo/nuevo');
+    await page.goto(company.at('/ajustes/equipo/nuevo'));
     await page.getByLabel('Nombre').fill('Casco');
     await page.getByLabel('¿Cada cuántos días se cambia?').fill('730');
     await page.getByRole('button', { name: 'Guardar' }).click();
     await expect(page.getByRole('heading', { name: 'Equipo de protección' })).toBeVisible();
-    await page.goto('/ajustes/puestos/nuevo');
+    await page.goto(company.at('/ajustes/puestos/nuevo'));
     await page.getByLabel('Nombre del puesto').fill('Soldadura');
     await page.getByRole('checkbox', { name: 'Casco' }).check();
     await page.getByRole('button', { name: 'Guardar' }).click();
@@ -126,7 +126,7 @@ test('una póliza vencida detiene a la gente de la empresa, y renovarla la habil
 
   await test.step('la planilla tiene que nombrar a cada persona', async () => {
     const payroll = async (required: boolean) => {
-      await page.getByRole('link', { name: 'Editar la empresa' }).click();
+      await page.getByRole('link', { name: 'Editar el contratista' }).click();
       await page.getByLabel('Planilla de la CCSS').setChecked(required);
       await page.getByRole('button', { name: 'Guardar' }).click();
       await expect(page.getByRole('heading', { name: 'Su gente' })).toBeVisible();
@@ -154,7 +154,7 @@ test('una póliza vencida detiene a la gente de la empresa, y renovarla la habil
     await expect(stopped).toBeVisible();
     await expect(page.getByLabel('No pasa')).toHaveCount(2);
     await expectNoOverflow(page);
-    await page.goto('/personal');
+    await page.goto(company.at('/personal'));
     await expect(page.getByLabel('Su empresa no está al día')).toHaveCount(2);
     await expectNoOverflow(page);
     await page.goBack();

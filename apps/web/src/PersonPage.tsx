@@ -33,6 +33,7 @@ import { ShareLink } from './ShareLink.js';
 import { Back, Shell, Waiting } from './Shell.js';
 import { Sign, type SignProps } from './signs.js';
 import { type Outfit, Worker } from './Worker.js';
+import { base } from './base.js';
 
 /** The order of the labels next to the drawing. */
 const fromTheTop: Picture[] = ['helmet', 'glasses', 'earplugs', 'vest', 'gloves', 'shoes', 'other'];
@@ -236,7 +237,7 @@ export function PersonPage() {
                 ))}
               </div>
             ))}
-            {permits.length === 0 && <p>Ninguna empresa contratista tiene a esta persona.</p>}
+            {permits.length === 0 && <p>Ningún contratista tiene a esta persona.</p>}
           </section>
         )}
 
@@ -300,7 +301,7 @@ export function PersonPage() {
             <div className="row proposed">
               <img
                 className="photo"
-                src={`/api/people/${id}/photos/${person.proposedPhotoId}`}
+                src={`${base}/api/people/${id}/photos/${person.proposedPhotoId}`}
                 alt={`La foto que mandó ${person.name}`}
               />
               <span className="grow stack">
@@ -432,7 +433,11 @@ function SignedDelivery({ delivery, name, onChange }: SignedProps) {
           </small>
         </span>
         {delivery.kind === 'delivered' && (
-          <img src={`/api/deliveries/${id}/signature`} alt={`Firma de ${name}`} loading="lazy" />
+          <img
+            src={`${base}/api/deliveries/${id}/signature`}
+            alt={`Firma de ${name}`}
+            loading="lazy"
+          />
         )}
       </div>
       {correction ? (

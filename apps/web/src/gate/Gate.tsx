@@ -7,6 +7,7 @@ import { savePin, tryPin } from './pin.js';
 import { Camera } from './Scanner.js';
 import { entries, recall } from './store.js';
 import { connect, Refused, sync } from './sync.js';
+import { base } from '../base.js';
 
 /** Without being touched for this long, it asks for the PIN again. */
 const LOCK_AFTER = 30 * 60_000;
@@ -51,7 +52,7 @@ export function Gate() {
       setOnline(false);
       if (error instanceof Refused) {
         setOpen(false);
-        setMessage('El encargado desconectó este celular.');
+        setMessage('El administrador desconectó este celular.');
       }
     }
     setKept(await recallAll());
@@ -170,12 +171,14 @@ export function Gate() {
 function prepareToInstall() {
   const manifest = document.createElement('link');
   manifest.rel = 'manifest';
-  manifest.href = '/porteria.webmanifest';
+  manifest.href = `${base}/porteria.webmanifest`;
   document.head.append(manifest);
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/sw.js', { scope: '/porteria' }).catch((error: unknown) => {
-      console.warn('Without a service worker, it opens only with signal', error);
-    });
+    navigator.serviceWorker
+      .register('/sw.js', { scope: `${base}/porteria` })
+      .catch((error: unknown) => {
+        console.warn('Without a service worker, it opens only with signal', error);
+      });
   }
 }
 
@@ -207,7 +210,7 @@ function Connect({ code, current, message, onCode, onCancel, onDone }: ConnectPr
       setBusy(false);
       setError(
         problem instanceof Refused
-          ? 'Ese código ya no sirve. Pedile otro al encargado.'
+          ? 'Ese código ya no sirve. Pedile otro al administrador.'
           : 'No hay conexión con el servidor. Intentá de nuevo.',
       );
     }
@@ -244,7 +247,7 @@ function Connect({ code, current, message, onCode, onCancel, onDone }: ConnectPr
     <main className="gate">
       <header>
         <h1>Conectá este celular</h1>
-        <p role="status">{message || 'Escaneá el código que te muestra el encargado.'}</p>
+        <p role="status">{message || 'Escaneá el código que te muestra el administrador.'}</p>
       </header>
       <Camera
         onCode={(text) => {

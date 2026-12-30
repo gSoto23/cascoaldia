@@ -6,7 +6,7 @@ export const exampleCourse: CourseContent = {
     {
       title: 'Tu equipo va primero',
       picture: 'helmet',
-      text: 'Antes de entrar te ponés todo el equipo de tu puesto. Si algo te falta o está dañado, no entrés: avisale a la persona encargada.',
+      text: 'Antes de entrar te ponés todo el equipo de tu puesto. Si algo te falta o está dañado, no entrés: avisale al administrador.',
       doTip: 'Revisá tu equipo cada mañana.',
       dontTip: 'No entrés con equipo prestado.',
     },

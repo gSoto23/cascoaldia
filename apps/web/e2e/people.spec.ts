@@ -16,7 +16,7 @@ test('una encargada carga 400 personas y firma una entrega', async ({ page, isMo
   test.slow();
   const problems = watch(page);
 
-  await page.goto('/');
+  await page.goto(company.at('/'));
   await enterPassword(page, company.email, company.password);
   await expect(page.getByRole('link', { name: 'Hoy' })).toBeVisible();
 
@@ -48,7 +48,7 @@ test('una encargada carga 400 personas y firma una entrega', async ({ page, isMo
       await page.getByRole('button', { name: 'Guardar' }).click();
       await expect(page.getByRole('heading', { name: 'Equipo de protección' })).toBeVisible();
     }
-    await page.goto('/ajustes/puestos');
+    await page.goto(company.at('/ajustes/puestos'));
     await page.getByRole('link', { name: 'Bodega' }).click();
     await page.getByRole('checkbox', { name: 'Casco' }).check();
     await page.getByLabel('Guantes').check();
@@ -57,7 +57,7 @@ test('una encargada carga 400 personas y firma una entrega', async ({ page, isMo
   });
 
   await test.step('buscar a una persona y ponerle foto', async () => {
-    await page.getByRole('link', { name: 'Personal' }).click();
+    await page.getByRole('link', { name: 'Usuarios', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Todos 400' })).toBeVisible();
     await page.getByRole('button', { name: 'Les falta equipo' }).click();
     // Without the accent: people search the way they type.

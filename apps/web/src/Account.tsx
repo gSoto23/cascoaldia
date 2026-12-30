@@ -1,10 +1,14 @@
 import type { Me } from '@radarepp/schema';
 import { createContext, useContext, useState } from 'react';
 import { Link } from 'react-router';
+import { roleNames } from './roles.js';
 import { auth } from './access.js';
 
 /** Who is inside, for the menu of every screen. */
 export const AccountContext = createContext<{ me: Me; onSignOut: () => void } | null>(null);
+
+/** Someone of the warehouse sees only what they hand over and order. */
+export const useWarehouse = () => useAccount().me.role === 'warehouse';
 
 export function useAccount() {
   const account = useContext(AccountContext);
@@ -30,7 +34,9 @@ export function Who() {
       <span className="grow">
         <b>{me.name}</b>
         <small>{me.email}</small>
-        <small>{me.company.name}</small>
+        <small>
+          {me.company.name}, {me.administrator ? 'súper administrador' : roleNames[me.role]}
+        </small>
       </span>
     </div>
   );
@@ -59,6 +65,11 @@ export function AccountMenu() {
         >
           Tu cuenta
         </Link>
+        {me.administrator && (
+          <a className="line" href="/cuentas">
+            Todas las cuentas
+          </a>
+        )}
         <button className="line" onClick={onSignOut}>
           Cerrar sesión
         </button>
@@ -104,6 +115,11 @@ export function AccountSection() {
           </button>
         </li>
       </ul>
+      {me.administrator && (
+        <a className="pill" href="/cuentas">
+          Todas las cuentas
+        </a>
+      )}
       <button className="pill gray" onClick={onSignOut}>
         Cerrar sesión
       </button>

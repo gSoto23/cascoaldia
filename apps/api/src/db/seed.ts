@@ -1,5 +1,6 @@
 import { hashPassword } from 'better-auth/crypto';
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
+import type { Role } from '@radarepp/schema';
 import pg from 'pg';
 import { and, eq } from 'drizzle-orm';
 import { randomBytes } from 'node:crypto';
@@ -12,8 +13,12 @@ import { addDays, today } from '../today.js';
 import { exampleCourse } from './seed-course.js';
 
 export const plants = [
-  { id: '00000000-0000-4000-8000-000000000001', name: 'Planta Ejemplo' },
-  { id: '00000000-0000-4000-8000-000000000002', name: 'Planta Demostración' },
+  { id: '00000000-0000-4000-8000-000000000001', name: 'Planta Ejemplo', slug: 'planta-ejemplo' },
+  {
+    id: '00000000-0000-4000-8000-000000000002',
+    name: 'Planta Demostración',
+    slug: 'planta-demostracion',
+  },
 ] as const;
 
 /** Invented data for local work. Running it again changes nothing. */
@@ -36,6 +41,13 @@ export async function seed(ownerUrl: string, password: string): Promise<void> {
       email: 'encargada@planta-ejemplo.test',
       password,
       companyId: plants[0].id,
+    });
+    await createManager(db, {
+      name: 'Rosa Inventada',
+      email: 'bodega@planta-ejemplo.test',
+      password,
+      companyId: plants[0].id,
+      role: 'warehouse',
     });
     await createManager(db, {
       name: 'Marco Solano',
@@ -217,13 +229,14 @@ interface NewManager {
   /** Without one, the person asks for a link in the entrance. */
   password?: string;
   companyId?: string;
+  role?: Role;
   administrator?: boolean;
 }
 
 /** Needs the owner connection. Does nothing when the email already exists. */
 export async function createManager(
   db: NodePgDatabase,
-  { name, email, password, companyId, administrator }: NewManager,
+  { name, email, password, companyId, role, administrator }: NewManager,
 ): Promise<void> {
   const hash = password && (await hashPassword(password));
   await db.transaction(async (tx) => {
@@ -242,6 +255,6 @@ export async function createManager(
       });
     }
     if (administrator) await tx.insert(administrators).values({ userId: created.id });
-    if (companyId) await tx.insert(managers).values({ userId: created.id, companyId });
+    if (companyId) await tx.insert(managers).values({ userId: created.id, companyId, role });
   });
 }

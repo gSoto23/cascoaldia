@@ -6,6 +6,7 @@ import { QrCode } from './Badge.js';
 import { Confirm } from './Confirm.js';
 import { field, Form } from './Form.js';
 import { Back, Shell } from './Shell.js';
+import { addressAt } from './base.js';
 
 type Phone = List['phones'][number];
 
@@ -132,7 +133,7 @@ export function ConnectPhone() {
             try {
               const response = await send('/gate-phones', { name: field(data, 'name') });
               const { token } = pairingSchema.parse(await response.json());
-              setAddress(`${location.origin}/porteria#${token}`);
+              setAddress(addressAt(`/porteria#${token}`));
               return undefined;
             } catch (problem) {
               return explainError(problem);

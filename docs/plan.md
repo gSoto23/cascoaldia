@@ -12,32 +12,32 @@
 | Base de datos | PostgreSQL administrado por Lightsail, plan de $30 |
 | Portería | Funciona sin internet desde la primera versión |
 | Alcance | Todo de una vez, con contratistas, cámara y expediente médico; los dos últimos esperan la aprobación legal |
-| Inducción | Con un enlace en el celular del trabajador o en el del encargado |
-| Entrada del encargado | Contraseña, con segundo paso opcional, o cuenta de Google o Microsoft |
+| Inducción | Con un enlace en el celular del usuario o en el del administrador |
+| Entrada del administrador | Contraseña, con segundo paso opcional, o cuenta de Google o Microsoft |
 | Avisos | Correo y notificaciones en el celular |
 | Cobro | Factura manual; cada empresa se activa desde un panel |
 | Código | Repositorio [gSoto23/radarepp](https://github.com/gSoto23/radarepp) en GitHub |
 | Mantenimiento | Una persona, con Claude |
-| Personas | El encargado maneja empleados de planta y contratistas, cada uno con sus requisitos |
+| Personas | El administrador maneja empleados de planta y contratistas, cada uno con sus requisitos |
 
 ## Alcance por rol
 
-La aplicación es para el encargado de salud ocupacional. Los demás roles le alimentan datos o usan un resultado, y nadie ve más de lo que necesita.
+La aplicación es para el administrador de salud ocupacional. Los demás roles le alimentan datos o usan un resultado, y nadie ve más de lo que necesita.
 
 | Rol | Cómo entra | Qué hace |
 | --- | --- | --- |
 | Administrador de la plataforma | Contraseña y segundo paso | Activa empresas y planes, aprueba el módulo médico por empresa. No ve datos médicos |
-| Encargado | Contraseña, con segundo paso opcional, Google o Microsoft | Personal, inducción, entregas, pedido, módulos, guardas y reportes |
+| Administrador de cuenta | Contraseña, con segundo paso opcional, Google o Microsoft | Personal, inducción, entregas, pedido, módulos, guardas y reportes |
 | Guarda | El celular se conecta una vez con un código QR; después, un PIN corto | Escanea y ve si pasa. Nunca ve datos médicos |
-| Trabajador | Enlace personal que vence, sin cuenta | Hace su inducción y consulta o corrige sus datos |
-| Empresa contratista | Enlace que vence, sin cuenta | Sube sus pólizas, su planilla y la lista de su gente. No ve nada de la planta |
+| Usuario | Enlace personal que vence, sin cuenta | Hace su inducción y consulta o corrige sus datos |
+| Contratista | Enlace que vence, sin cuenta | Sube sus pólizas, su planilla y la lista de su gente. No ve nada de la planta |
 
 ### Funciones
 
 - **Personal:** empleados de planta y contratistas, carga desde Excel, foto, puesto, talla y carné para imprimir o ver en el celular.
-- **Inducción:** lecciones y examen que edita el encargado, con vigencia. Cada resultado guarda la versión exacta que se contestó.
+- **Inducción:** lecciones y examen que edita el administrador, con vigencia. Cada resultado guarda la versión exacta que se contestó.
 - **Equipo:** matriz por puesto, vida útil, entrega con firma, avisos de vencimiento y pedido para copiar o enviar.
-- **Portería:** escaneo con la cámara o con lector USB, Pasa o No pasa con el motivo, bitácora de ingresos y aviso al encargado.
+- **Portería:** escaneo con la cámara o con lector USB, Pasa o No pasa con el motivo, bitácora de ingresos y aviso al administrador.
 - **Módulos opcionales, apagados al inicio:** pólizas y planilla de la CCSS para contratistas, revisión con cámara y expediente médico básico.
 - **Reportes:** quien entró, entregas firmadas e inducciones, en PDF y Excel.
 
@@ -47,14 +47,14 @@ Pago en línea, WhatsApp, torniquetes, aplicaciones de tienda y conexión direct
 
 ## Empleados de planta y contratistas
 
-El encargado administra dos tipos de personas. Al empleado de planta se le revisa la persona; al contratista, la persona y también su empresa.
+El administrador administra dos tipos de personas. Al empleado de planta se le revisa la persona; al contratista, la persona y también su empresa.
 
 |  | Empleado de planta | Contratista |
 | --- | --- | --- |
 | Depende de | La planta | Su empresa contratista |
-| Lo registra | El encargado | Su empresa por enlace, o el encargado |
+| Lo registra | El administrador | Su empresa por enlace, o el administrador |
 | Inducción | Sí | Sí, puede ser una distinta |
-| Equipo de protección | La planta lo entrega con firma | Lo trae su empresa y el encargado lo verifica |
+| Equipo de protección | La planta lo entrega con firma | Lo trae su empresa y el administrador lo verifica |
 | Pólizas | No se piden en la portería | Riesgos del trabajo y responsabilidad civil |
 | CCSS | No se pide en la portería | Patrono al día y persona en la planilla |
 | Autorización | Mientras trabaje en la planta | Por fechas y áreas |
@@ -63,11 +63,11 @@ El encargado administra dos tipos de personas. Al empleado de planta se le revis
 
 Tiene su propia ficha: razón social, cédula jurídica, contacto, documentos, personas y trabajos autorizados.
 
-1. El encargado crea la empresa y elige qué requisitos le exige.
+1. El administrador crea la empresa y elige qué requisitos le exige.
 2. La empresa recibe un enlace y sube documentos y personas.
-3. El encargado aprueba o devuelve cada documento con el motivo.
+3. El administrador aprueba o devuelve cada documento con el motivo.
 4. El sistema avisa a los dos antes de cada vencimiento.
-5. Si vence un documento exigido, nadie de esa empresa pasa. El encargado recibe un solo aviso, no uno por persona.
+5. Si vence un documento exigido, nadie de esa empresa pasa. El administrador recibe un solo aviso, no uno por persona.
 
 Una persona puede cambiar de contratista o trabajar para dos. Por eso la relación se guarda con fechas, y su inducción y su historial no se pierden.
 
@@ -78,8 +78,8 @@ Es un solo sistema dividido en módulos, no varios servicios sueltos. Así hay u
 *Diagram: Un solo servidor atiende a todos y guarda los datos aparte (Arquitectura de la primera versión)*
 
 Celular del guarda · Lista del día y regla de · ingreso, sin internet\
-Encargado · Celular o computadora · Misma aplicación web\
-Trabajador y contratista · Enlace personal que vence, · sin cuenta\
+Administrador · Celular o computadora · Misma aplicación web\
+Usuario y contratista · Enlace personal que vence, · sin cuenta\
 Servidor Lightsail, Docker · Caddy · HTTPS y web instalable · API en NestJS · Permisos, reglas, módulos · y bitácora · Tareas programadas · Vencimientos, avisos, PDF · y borrado por plazo\
 PostgreSQL · Administrado y privado · Respaldo de 7 días\
 Archivos privados · Fotos, firmas y PDF\
@@ -93,7 +93,7 @@ La regla que decide quién pasa se escribe una sola vez y corre igual en el celu
 | Pieza | Elección | Por qué |
 | --- | --- | --- |
 | Lenguaje | TypeScript estricto en Node.js 26 | Versión de [soporte extendido](https://nodejs.org/en/about/previous-releases) más nueva |
-| Aplicación web | React con Vite, instalable en el celular | Una sola aplicación para guarda, encargado y trabajador |
+| Aplicación web | React con Vite, instalable en el celular | Una sola aplicación para guarda, administrador y trabajador |
 | Sin internet | Service worker e IndexedDB | Lista del día y cola de ingresos en el celular |
 | Servidor | NestJS sobre Express | Estructura conocida y documentada |
 | Validación | Zod, compartido entre web y servidor | Los datos se validan con la misma definición |
@@ -106,7 +106,7 @@ La [conexión de Better Auth con NestJS](https://better-auth.com/docs/integratio
 
 ### Módulos
 
-Empresas y acceso, personal, contratistas, inducción, equipo y entregas, portería, pedidos, imágenes, cámara, médico, avisos y reportes. Cada módulo es dueño de sus tablas y los demás lo usan solo por su interfaz pública.
+Cuentas y acceso, personal, contratistas, inducción, equipo y entregas, portería, pedidos, imágenes, cámara, médico, avisos y reportes. Cada módulo es dueño de sus tablas y los demás lo usan solo por su interfaz pública.
 
 ### Reglas de código
 
@@ -121,7 +121,7 @@ Todas las empresas comparten una base, y la propia base impide que una vea datos
 
 | Grupo | Qué guarda |
 | --- | --- |
-| Empresas y acceso | Empresa cliente, plan, módulos activos, usuarios, celulares de guardas |
+| Cuentas y acceso | Cuenta (la empresa cliente), dirección propia, plan, módulos activos, usuarios, celulares de guardas |
 | Personal | Persona, tipo (planta o contratista), puesto, talla, foto, carné |
 | Inducción | Curso, versión, intento, respuestas, vigencia |
 | Equipo | Catálogo, matriz por puesto, entrega, firma, vencimiento, pedido |
@@ -141,8 +141,8 @@ Una persona pasa si tiene la inducción vigente y todo el equipo de su puesto si
 1. El celular descarga la lista del día con lo mínimo: nombre, foto pequeña, equipo del puesto y fechas.
 2. El guarda escanea y la regla corre en el celular.
 3. El ingreso queda en cola y se envía al volver la señal, sin duplicarse.
-4. Si la lista tiene más de 24 horas, la pantalla lo advierte y pide confirmar con el encargado.
-5. Si el celular se pierde, el encargado lo desconecta y la lista se borra en su próxima conexión.
+4. Si la lista tiene más de 24 horas, la pantalla lo advierte y pide confirmar con el administrador.
+5. Si el celular se pierde, el administrador lo desconecta y la lista se borra en su próxima conexión.
 
 El carné lleva un código al azar, no la cédula ni el nombre. Si se pierde, se anula y se imprime otro. Un código copiado se detecta comparando la foto en pantalla.
 
@@ -192,7 +192,7 @@ Las fotos y firmas son privadas y se abren con enlaces de pocos minutos.
 
 ## Cumplimiento en Costa Rica
 
-La empresa cliente es la responsable de los datos y RadarEPP los trata por encargo. Eso exige un contrato por escrito. Los plazos salen del [reglamento de la Ley 8968](https://www.tse.go.cr/pdf/normativa/reglamentoleyproteccionpersona.pdf), leído en su texto de 2013; el abogado debe confirmar si hubo cambios.
+La cuenta es la responsable de los datos y RadarEPP los trata por encargo. Eso exige un contrato por escrito. Los plazos salen del [reglamento de la Ley 8968](https://www.tse.go.cr/pdf/normativa/reglamentoleyproteccionpersona.pdf), leído en su texto de 2013; el abogado debe confirmar si hubo cambios.
 
 | Obligación | Cómo la cumple el sistema |
 | --- | --- |
@@ -204,7 +204,7 @@ La empresa cliente es la responsable de los datos y RadarEPP los trata por encar
 
 ### Expediente médico
 
-Se construye en la primera versión, con doble candado: el administrador lo habilita por empresa y el encargado lo enciende. **No recibe datos reales hasta que el abogado apruebe por escrito el permiso, el contrato y quién puede ver la ficha.** Guarda solo aptitud, restricciones, vencimiento del examen y contacto de emergencia.
+Se construye en la primera versión, con doble candado: el administrador lo habilita por empresa y el administrador lo enciende. **No recibe datos reales hasta que el abogado apruebe por escrito el permiso, el contrato y quién puede ver la ficha.** Guarda solo aptitud, restricciones, vencimiento del examen y contacto de emergencia.
 
 ### Preguntas para el abogado
 
@@ -306,8 +306,8 @@ Se construye todo sin pausas entre fases, y cada una termina con algo que se pue
 3. **Contratistas.** Ficha de la empresa, requisitos, documentos con aprobación, personas y enlace para la empresa. *Lista cuando* una póliza vencida detiene a toda su gente, y renovarla la habilita.
 4. **Inducción.** Editor de lecciones y examen, enlace personal y vigencia. *Lista cuando* una persona la completa sola en su celular.
 5. **Portería.** Escaneo, regla de ingreso, modo sin internet, celulares conectados y avisos. *Lista cuando* funciona en modo avión y sincroniza sin duplicar.
-6. **Pedidos y reportes.** Reposición, pedido, PDF, Excel y panel del administrador. *Lista cuando* un encargado saca el historial de una persona o de un contratista sin ayuda.
-   **Perfil del trabajador**, antes de la fase 7. Se entra con la cédula y un PIN. Va por partes: la cédula como identificador; la entrada, los términos, el carné y la foto; pedir reemplazo de equipo; más cursos y cómo se asignan. *Lista cuando* una persona, sola en su celular, ve su carné, hace un curso y pide un reemplazo.
+6. **Pedidos y reportes.** Reposición, pedido, PDF, Excel y panel del administrador. *Lista cuando* un administrador saca el historial de una persona o de un contratista sin ayuda.
+   **Perfil del usuario**, antes de la fase 7. Se entra con la cédula y un PIN. Va por partes: la cédula como identificador; la entrada, los términos, el carné y la foto; pedir reemplazo de equipo; más cursos y cómo se asignan. *Lista cuando* una persona, sola en su celular, ve su carné, hace un curso y pide un reemplazo.
 7. **Cámara.** Confirmar la cara y revisar casco y guantes, con voluntarios que firmen permiso. *Lista cuando* responde en menos de 3 segundos y se conoce su porcentaje de error.
 8. **Expediente médico.** Ficha básica, bloqueada hasta la aprobación legal. *Lista cuando* se enciende y se apaga sin afectar la portería.
 9. **Revisión y pilotos.** Prueba de seguridad, restauración de un respaldo, documentos legales y prueba con un guarda real, a dos metros y bajo el sol. *Lista cuando* entra la primera empresa con datos reales.
@@ -318,7 +318,7 @@ AWS se crea para el primer despliegue, y conviene hacerlo al cerrar la fase 5: l
 
 | Riesgo | Qué se hace |
 | --- | --- |
-| Construir todo sin una empresa que lo haya pedido | Mostrar la demostración a diez encargados mientras se programa. Si para el 29 de enero no hay pilotos, se revisa el alcance antes de la fase 7 |
+| Construir todo sin una empresa que lo haya pedido | Mostrar la demostración a diez administradores mientras se programa. Si para el 29 de enero no hay pilotos, se revisa el alcance antes de la fase 7 |
 | Datos médicos | Doble candado y aprobación escrita del abogado |
 | Una sola persona mantiene todo | Pocas piezas, todo automatizado y guía de operación en el repositorio |
 | Un error deja pasar a quien no debe | Regla única con todos los casos probados; el sistema informa y el guarda decide |
@@ -413,7 +413,10 @@ Se agregan al plan conforme se construye. El texto de arriba es la copia del pla
 | Nombre | RadarEPP, elegido por Gerardo el 29 de diciembre de 2026. El repositorio, los paquetes, los contenedores, la base y sus roles se llaman igual | Antes de publicar por primera vez, cambiarlos no cuesta nada |
 | Logo | Los anillos de un radar y el haz que encuentra algo, con «EPP» sobre un trozo de cinta reflectiva. Elegido por Gerardo el 29 de diciembre de 2026 | Usa los colores de Reflectivo y se dibuja en `Logo.tsx`, sin agregar otra letra |
 | Cuentas de Google y Microsoft | Se unen a una persona registrada solo con correo verificado por el proveedor | Una organización de Microsoft puede escribir un correo ajeno en una cuenta suya |
-| Empresa del encargado | Una por persona, en `managers` | Es lo que pide el plan; si un cliente necesita más, se cambia la llave de la tabla |
+| Empresa del administrador | Una por persona, en `managers` | Es lo que pide el plan; si un cliente necesita más, se cambia la llave de la tabla |
+| Tipo de administrador | `safety` hace todo; `warehouse` solo entrega equipo y maneja pedidos. Bodega no ve el contacto de emergencia, los cursos ni el historial de cada persona | Una ruta nueva queda cerrada para bodega hasta que alguien la abra |
+| Dirección de cada cuenta | El dominio y el nombre: `radarepp.com/planta-ejemplo`, elegido por Gerardo el 29 de diciembre de 2026. La sesión y los enlaces solo sirven en la de su cuenta | Es más fácil de recordar que un subdominio y no pide nada nuevo en AWS. Se suma a la seguridad por fila |
+| Súper administrador | Crea las cuentas y entra a todas, siempre con segundo paso. Decidido por Gerardo el 29 de diciembre de 2026 | Da soporte y controla el servicio. La política de privacidad lo dice |
 | `packages/rules` | Se crea en la fase 5 | Ninguna función la usa todavía |
 
 Dependencia agregada después: `nodemailer` manda el correo por SMTP.
@@ -443,15 +446,15 @@ La firma pesa unos 3 KB, menos que los 10 KB estimados. El peso de las fotos fal
 | --- | --- | --- |
 | Requisitos | Se eligen por empresa contratista y empiezan apagados | Es lo que pide el plan: pólizas y CCSS son opcionales |
 | Documento vigente | Cuenta el aprobado que vence más tarde, hasta el final de su último día | Una renovación pendiente no habilita a nadie, y una devuelta no quita la que está vigente |
-| Fecha de vencimiento | La escribe la empresa y la confirma el encargado al aprobar | Quien aprueba es quien leyó el documento |
+| Fecha de vencimiento | La escribe la empresa y la confirma el administrador al aprobar | Quien aprueba es quien leyó el documento |
 | Estado de cada persona | Se calcula al consultarlo; no se guarda | Un vencimiento detiene a todos sin que nadie tenga que correr nada |
 | Enlace de la empresa | Dura 30 días, uno por empresa; crear otro apaga el anterior. Solo se guarda su huella | Si alguien ve la base, no obtiene un enlace que sirva |
 | Secreto del enlace | Va después del `#` y viaja en un encabezado | No queda en los registros del servidor ni en el historial de otros sitios |
 | Qué ve la empresa | Sus documentos, los motivos de devolución y su gente. Las áreas y la planta, no | Es lo que dice el plan sobre su acceso |
-| Lista de la empresa | Cédula, nombre y trabajo. La persona existe en la planta cuando el encargado la autoriza | Nadie de afuera agrega personas a la planta por su cuenta |
+| Lista de la empresa | Cédula, nombre y trabajo. La persona existe en la planta cuando el administrador la autoriza | Nadie de afuera agrega personas a la planta por su cuenta |
 | Cambio de empresa | Es la misma persona con otra autorización | Conserva carné e historial. Si trabaja para dos, pasa con una que esté al día |
-| Planilla | El encargado marca quiénes aparecen | El sistema no lee el PDF. A quien se autoriza después se le puede marcar en la misma planilla |
-| Equipo del contratista | El encargado lo verifica hasta una fecha, sin firma | Lo trae su empresa. La base sigue exigiendo firma en las entregas de la planta |
+| Planilla | El administrador marca quiénes aparecen | El sistema no lee el PDF. A quien se autoriza después se le puede marcar en la misma planilla |
+| Equipo del contratista | El administrador lo verifica hasta una fecha, sin firma | Lo trae su empresa. La base sigue exigiendo firma en las entregas de la planta |
 | PDF de afuera | Solo se descarga, nunca se abre dentro del sistema | Un PDF ajeno puede traer contenido activo. Las fotos se vuelven a crear, como en la fase 2 |
 | Documentos revisados | La aplicación no puede borrarlos | Quedan con quién los revisó y el motivo |
 | Avisos | Se ven en pantalla desde 30 días antes, para los dos | El correo depende de AWS, que todavía no se crea |
@@ -469,9 +472,9 @@ Sin dependencias nuevas.
 | Calificación | La hace el servidor. El celular nunca recibe las respuestas correctas, y al fallar solo ve qué repasar | El examen no se puede copiar del enlace |
 | Intentos | Hasta 10 por persona por día | Repasar es normal; llenar la base con un enlace no |
 | Enlace | Uno por persona, 7 días. Crear otro apaga el anterior, y deja de servir si la persona se va | Si se filtra, dura poco y muestra a una sola persona |
-| Celular del encargado | Abre un enlace de esa persona y al pasar vuelve a su expediente | El mismo recorrido, sin otra pantalla |
+| Celular del administrador | Abre un enlace de esa persona y al pasar vuelve a su expediente | El mismo recorrido, sin otra pantalla |
 | Error en un examen | Se anula con motivo y el original queda | Igual que las entregas firmadas |
-| Corregir sus datos | La persona ve su nombre y su puesto, y avisa al encargado si hay un error | Nadie cambia su expediente sin revisión |
+| Corregir sus datos | La persona ve su nombre y su puesto, y avisa al administrador si hay un error | Nadie cambia su expediente sin revisión |
 
 ### Fase 5
 
@@ -479,11 +482,11 @@ Sin dependencias nuevas.
 | --- | --- | --- |
 | Regla de ingreso | Un solo código en `packages/rules`, sin dependencias. Lo usan la portería, la pantalla Hoy y el servidor, y las mismas 380 combinaciones se prueban en el servidor y en el navegador | El celular decide sin internet y no puede decir otra cosa que el sistema |
 | Puesto sin equipo elegido | No pasa, y la pantalla dice la razón | Un puesto sin configurar no debe abrir la puerta |
-| Conectar un celular | El encargado crea un código QR de 15 minutos que sirve una vez. El celular lo cambia por una clave propia, y el servidor guarda solo su huella | El guarda no necesita cuenta, y una foto del código no sirve después |
+| Conectar un celular | El administrador crea un código QR de 15 minutos que sirve una vez. El celular lo cambia por una clave propia, y el servidor guarda solo su huella | El guarda no necesita cuenta, y una foto del código no sirve después |
 | PIN | De 4 números, lo elige el guarda y no sale del celular. Se pide al abrir y tras media hora sin uso; cinco errores obligan a esperar un minuto | Es un bloqueo de pantalla: no cifra los datos. Contra un celular perdido protegen la lista mínima y la desconexión |
 | Lista | Nombre, puesto o empresa, foto pequeña, fechas y la huella del carné. Sin cédula ni código | Con el celular no se puede fabricar un carné |
 | Fechas en vez de una respuesta | El celular recibe los vencimientos y decide con la fecha del momento | Lo que vence a medianoche deja de pasar aunque no haya señal |
-| Lista de más de 24 horas | Nadie pasa solo: el guarda llama al encargado y anota la respuesta | La planta sigue trabajando, y queda dicho quién decidió |
+| Lista de más de 24 horas | Nadie pasa solo: el guarda llama al administrador y anota la respuesta | La planta sigue trabajando, y queda dicho quién decidió |
 | Ingresos | Se guardan en el celular antes de mostrarse, con un número único. Se borran del celular cuando el servidor los confirma, y el servidor ignora los repetidos | Una respuesta perdida no pierde ni duplica nada |
 | Celular desconectado | Borra todo en su próxima conexión, incluso lo que no había enviado | Es lo seguro si se perdió. La pantalla lo advierte antes |
 | Avisos | Un correo por persona por día cuando no pasa, o uno por empresa si la detiene un documento | Un aviso que se repite se deja de leer |
@@ -498,36 +501,36 @@ Sin dependencias nuevas.
 | Qué hay que pedir | Lo que le falta o se le vence a cada persona de planta en el plazo elegido: hoy, 30, 60 o 90 días. La cantidad se puede cambiar antes de pedir | Sale de los mismos vencimientos que ya decide la portería. Los contratistas traen su equipo |
 | No pedir dos veces | El pedido recuerda para quién era cada cosa. Esa persona vuelve a la lista cuando recibe el equipo y se le vence, o si el pedido no se hizo | Evita compras repetidas sin llevar inventario, que no está en el alcance |
 | Tallas | Cada equipo dice si se pide por talla. Los zapatos no, porque la persona tiene una sola talla y es la de la ropa | Una talla de zapato equivocada es peor que decir cuántos hacen falta |
-| Enviar el pedido | El encargado lo copia, lo comparte o lo manda desde su correo | El sistema no necesita guardar proveedores ni escribirles en nombre de la planta |
+| Enviar el pedido | El administrador lo copia, lo comparte o lo manda desde su correo | El sistema no necesita guardar proveedores ni escribirles en nombre de la planta |
 | Historial | Una persona, una empresa contratista o todos entre dos fechas. También de quien ya no viene | El historial se pide justamente cuando alguien ya no está |
 | Límite | 5000 líneas por reporte; con más, pide elegir menos días | El más grande, con firmas, se dibuja en menos de un segundo |
 | PDF | `pdfkit` 0.21.0, con las firmas adentro. Si una firma no se puede leer, el reporte lo dice y lo demás sale | Un archivo dañado no debe esconder el resto del historial |
 | Excel | Escrito a mano con `fflate` 0.8.4, sin dependencias. Las fechas son fechas y lo que alguien escribió nunca corre como fórmula | Las opciones que lo hacen completas traen de ocho a decenas de paquetes para unas hojas sencillas |
-| Administrador | Crea y apaga empresas, invita y quita encargados. Necesita siempre el segundo paso, y el primero se nombra desde el servidor | Es la única cuenta que alcanza a todos los clientes |
+| Administrador | Crea y apaga cuentas, invita y quita administradores. Necesita siempre el segundo paso, y el primero se nombra desde el servidor | Es la única cuenta que alcanza a todos los clientes |
 | Datos de los clientes | El panel usa el rol `radarepp_admin`, que no puede leer personas, entregas ni ingresos, ni las contraseñas | Un error en el panel no expone los datos de una planta |
-| Empresa apagada | Sus encargados no entran y no se borra nada. La portería sigue | Un problema de cobro no debe dejar una planta sin control de ingreso |
+| Cuenta apagada | Sus administradores no entran y no se borra nada. La portería sigue | Un problema de cobro no debe dejar una planta sin control de ingreso |
 | Plan | Es un texto que escribe el administrador, sin efecto | Los planes y sus precios no están definidos |
 | Aprobar módulos por empresa | La cámara llega con la fase 7 y el módulo médico con la fase 8 | Todavía no existe nada que aprobar |
 
-### Perfil del trabajador
+### Perfil del usuario
 
 | Tema | Decisión | Por qué |
 | --- | --- | --- |
-| Entrada | Cédula y un PIN de 4 números, que la persona crea la primera vez con el enlace que le da el encargado. Después su celular lo recuerda | La cédula sola es fácil de conseguir: otro podría mostrar el carné o hacer el curso |
+| Entrada | Cédula y un PIN de 4 números, que la persona crea la primera vez con el enlace que le da el administrador. Después su celular lo recuerda | La cédula sola es fácil de conseguir: otro podría mostrar el carné o hacer el curso |
 | Foto y contacto de emergencia | Se piden la primera vez. La foto se puede dejar para después, y todo se cambia en “Actualizar mis datos” | El perfil diario queda solo con carné, cursos y equipo |
 | Otros cursos | Aparte de la inducción. Se asignan por puesto, desde el curso o desde el puesto, y también a una sola persona | El puesto ya decide el equipo, y siempre hay excepciones |
-| Curso obligatorio | Lo marca el encargado en cada curso. Sin él no se pasa en la portería; si no es obligatorio, solo queda pendiente. La inducción siempre es obligatoria | No todo curso debe dejar a alguien afuera |
+| Curso obligatorio | Lo marca el administrador en cada curso. Sin él no se pasa en la portería; si no es obligatorio, solo queda pendiente. La inducción siempre es obligatoria | No todo curso debe dejar a alguien afuera |
 | Curso sin publicar | No se le pide a nadie | Nadie debe quedar afuera por algo que no puede hacer |
 | Quitar un curso | Deja de pedirse, y sus exámenes quedan en el historial | Los exámenes son constancia |
 | Permiso | La persona acepta los términos y condiciones, y queda guardada la versión y la fecha. El texto lo aprueba el abogado | Gerardo confirmó que ya tiene la autorización legal |
 | Enlace | Sirve una vez, para crear el PIN. Uno nuevo cambia el PIN y saca a los celulares que tenía | Quien encuentre un enlace viejo no puede entrar |
 | Clave del PIN | El PIN se guarda mezclado con `AUTH_SECRET`. Si esa clave cambia, cada persona crea su PIN de nuevo | Con solo la base robada no se pueden adivinar |
 | Intentos | Cinco PIN equivocados y solo un enlace nuevo lo abre. El celular que ya estaba adentro sigue. Desde una misma red, 20 fallos cada 15 minutos | Cuatro números se adivinan si nadie cuenta |
-| Celular | Recuerda a la persona 90 días. Prestado por el encargado, la olvida al volver al expediente | No hay que escribir el PIN cada día |
-| Contacto de emergencia | Nombre y teléfono. Lo pide el perfil la primera vez, y también lo escribe el encargado o viene en el Excel. Se borra cuando la persona se va | Es un dato de otra persona: lo ve solo el encargado |
-| Foto | La sube la persona y la aprueba el encargado antes de que la vea el guarda | Una foto cambiada dejaría entrar a otro con ese carné |
-| Reemplazo de equipo | La persona lo pide para algo que ya recibió y dice por qué: gastado, dañado, perdido o no le queda. El encargado lo entrega, lo pide o dice que no | Lo que nunca se entregó ya sale en la lista del encargado |
-| Dónde se ve | En Hoy y en Pedidos. Cuenta como algo que hace falta hoy, y se cierra solo con la entrega firmada | El encargado no lleva otra lista |
+| Celular | Recuerda a la persona 90 días. Prestado por el administrador, la olvida al volver al expediente | No hay que escribir el PIN cada día |
+| Contacto de emergencia | Nombre y teléfono. Lo pide el perfil la primera vez, y también lo escribe el administrador o viene en el Excel. Se borra cuando la persona se va | Es un dato de otra persona: lo ve solo el administrador |
+| Foto | La sube la persona y la aprueba el administrador antes de que la vea el guarda | Una foto cambiada dejaría entrar a otro con ese carné |
+| Reemplazo de equipo | La persona lo pide para algo que ya recibió y dice por qué: gastado, dañado, perdido o no le queda. El administrador lo entrega, lo pide o dice que no | Lo que nunca se entregó ya sale en la lista del administrador |
+| Dónde se ve | En Hoy y en Pedidos. Cuenta como algo que hace falta hoy, y se cierra solo con la entrega firmada | El administrador no lleva otra lista |
 | Reemplazo y portería | Pedirlo no cambia quién pasa. La portería sigue con las fechas | Nadie debería quedar afuera por avisar que algo se dañó |
 | Cédula | No se imprime en el carné ni llega al celular del guarda. Se guarda sin guiones | El guarda no la necesita |
 
@@ -537,7 +540,7 @@ Sin dependencias nuevas.
 | --- | --- | --- |
 | Pie | Una línea discreta con el radar del logo, términos, privacidad y dos íconos propios para WhatsApp y correo. Va en todas las páginas, menos en la portería y durante un curso | Quien decide un ingreso o hace un examen no debe distraerse |
 | Textos | `/terminos` y `/privacidad`, públicos y marcados como borrador hasta que el abogado los apruebe | Se revisan en su lugar sin que parezcan definitivos |
-| Quién responde | La planta por los datos de su gente. GSOTO DE COSTA RICA SA los trata por encargo, y responde por las cuentas de los encargados | Es el reparto del reglamento de la Ley 8968, arts. 29 a 31 |
+| Quién responde | La planta por los datos de su gente. GSOTO DE COSTA RICA SA los trata por encargo, y responde por las cuentas de los administradores | Es el reparto del reglamento de la Ley 8968, arts. 29 a 31 |
 | Reforma | El proyecto 25.826 pediría avisar una filtración en 72 horas. En diciembre de 2026 no es ley | Hay que seguirlo: hoy son cinco días hábiles |
 
 ### Stage

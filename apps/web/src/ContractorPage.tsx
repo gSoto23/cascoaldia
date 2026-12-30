@@ -20,6 +20,7 @@ import { IdNumberInput } from './IdNumber.js';
 import { ShareLink } from './ShareLink.js';
 import { Back, Shell, Waiting } from './Shell.js';
 import { Sign } from './signs.js';
+import { base } from './base.js';
 
 interface SectionProps {
   detail: ContractorDetail;
@@ -53,7 +54,7 @@ export function ContractorPage() {
           {contractor.legalId && <p className="muted">Cédula jurídica {contractor.legalId}</p>}
         </span>
         <Link className="pill gray small" to={`/contratistas/${id}/editar`}>
-          Editar la empresa
+          Editar el contratista
         </Link>
       </header>
       <p className="band row">
@@ -61,7 +62,7 @@ export function ContractorPage() {
           <>
             <Sign tone="stop" show="cross" size={52} />
             <b className="grow">
-              Nadie de esta empresa pasa hasta que sus documentos estén al día.
+              Nadie de este contratista pasa hasta que sus documentos estén al día.
             </b>
           </>
         )}
@@ -74,7 +75,7 @@ export function ContractorPage() {
         {state === 'go' && (
           <>
             <Sign tone="go" show="check" size={48} />
-            <b className="grow">La empresa está al día.</b>
+            <b className="grow">El contratista está al día.</b>
           </>
         )}
       </p>
@@ -143,7 +144,7 @@ function Review({ document, workers, reload }: ReviewProps) {
           </small>
         </span>
       </div>
-      <a className="link" href={`/api/contractor-documents/${id}/file`} target="_blank">
+      <a className="link" href={`${base}/api/contractor-documents/${id}/file`} target="_blank">
         Abrir el documento
       </a>
       {returning ? (
@@ -153,7 +154,7 @@ function Review({ document, workers, reload }: ReviewProps) {
           onSubmit={(data) => submit('return', { reason: field(data, 'reason') })()}
         >
           <label>
-            ¿Qué tiene que corregir? La empresa lo va a leer.
+            ¿Qué tiene que corregir? El contratista lo va a leer.
             <input name="reason" minLength={3} maxLength={300} required autoFocus />
           </label>
         </Form>
@@ -356,8 +357,8 @@ function Workers({ detail, reload }: SectionProps) {
             </div>
             {removing?.id === worker.id && (
               <Confirm
-                question={`${worker.name} sale de la lista de esta empresa. Su historial en la planta se conserva.`}
-                action="Quitar de la empresa"
+                question={`${worker.name} sale de la lista de este contratista. Su historial en la planta se conserva.`}
+                action="Quitar del contratista"
                 onCancel={() => {
                   setRemoving(undefined);
                 }}
@@ -421,8 +422,8 @@ export function WorkerForm({ path, onSaved }: { path: string; onSaved: () => Pro
 
 function AccessLink({ detail, reload }: SectionProps) {
   return (
-    <section className="part stack" aria-label="Enlace para la empresa">
-      <h2>Enlace para la empresa</h2>
+    <section className="part stack" aria-label="Enlace para el contratista">
+      <h2>Enlace para el contratista</h2>
       <ShareLink
         path={`/contractors/${detail.contractor.id}/link`}
         page="/empresa"

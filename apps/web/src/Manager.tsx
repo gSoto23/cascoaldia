@@ -1,7 +1,7 @@
 import type { Me } from '@radarepp/schema';
 import { useLayoutEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router';
-import { AccountContext } from './Account.js';
+import { AccountContext, AccountSection } from './Account.js';
 import { Badges } from './Badge.js';
 import { CheckEquipment } from './CheckEquipment.js';
 import { ContractorForm } from './ContractorForm.js';
@@ -22,7 +22,9 @@ import { PersonPage } from './PersonPage.js';
 import { ConnectPhone } from './Phones.js';
 import { Permit } from './Permit.js';
 import { SecondStepSettings } from './SecondStepSettings.js';
+import { Shell } from './Shell.js';
 import { EquipmentForm, PositionForm, Settings } from './Settings.js';
+import { base } from './base.js';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -39,11 +41,37 @@ interface Props {
   onSignOut: () => void;
 }
 
-/** Everything the manager sees after signing in. */
+/** Everything a manager sees after signing in. The server refuses the rest to the warehouse too. */
 export function Manager({ me, onChange, onSignOut }: Props) {
+  const secondStep = <SecondStepSettings me={me} onChange={onChange} />;
+  if (me.role === 'warehouse') {
+    return (
+      <AccountContext value={{ me, onSignOut }}>
+        <BrowserRouter basename={base}>
+          <ScrollToTop />
+          <Routes>
+            <Route path="/entregar" element={<ChoosePerson />} />
+            <Route path="/entregar/:id" element={<Deliver />} />
+            <Route path="/pedidos" element={<Orders />} />
+            <Route path="/pedidos/:id" element={<OrderPage me={me} />} />
+            <Route path="/ajustes/segundo-paso" element={secondStep} />
+            <Route
+              path="/ajustes/cuenta"
+              element={
+                <Shell>
+                  <AccountSection />
+                </Shell>
+              }
+            />
+            <Route path="*" element={<Navigate to="/entregar" replace />} />
+          </Routes>
+        </BrowserRouter>
+      </AccountContext>
+    );
+  }
   return (
     <AccountContext value={{ me, onSignOut }}>
-      <BrowserRouter>
+      <BrowserRouter basename={base}>
         <ScrollToTop />
         <Routes>
           <Route path="/hoy" element={<Today />} />
@@ -68,10 +96,7 @@ export function Manager({ me, onChange, onSignOut }: Props) {
           <Route path="/entregar/:id" element={<Deliver />} />
           <Route path="/ajustes" element={<Settings />} />
           <Route path="/ajustes/:section" element={<Settings />} />
-          <Route
-            path="/ajustes/segundo-paso"
-            element={<SecondStepSettings me={me} onChange={onChange} />}
-          />
+          <Route path="/ajustes/segundo-paso" element={secondStep} />
           <Route path="/ajustes/porteria/nuevo" element={<ConnectPhone />} />
           <Route path="/ajustes/puestos/nuevo" element={<PositionForm />} />
           <Route path="/ajustes/puestos/:id" element={<PositionForm />} />

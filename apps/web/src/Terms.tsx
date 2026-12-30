@@ -1,3 +1,5 @@
+import { base } from './base.js';
+
 /** Provisional: the lawyer has to approve it. When it changes, so does `TERMS_VERSION`. */
 export function Terms({ plant }: { plant: string }) {
   return (
@@ -18,8 +20,8 @@ export function Terms({ plant }: { plant: string }) {
       </p>
       <h2>Quién responde y quién lo ve</h2>
       <p>
-        Responde {plant}, y lo ven sus personas encargadas. El guarda ve tu nombre, tu foto y si
-        podés pasar, pero no tu cédula. RadarEPP lo guarda por encargo de {plant}, en servidores en
+        Responde {plant}, y lo ven sus administradores. El guarda ve tu nombre, tu foto y si podés
+        pasar, pero no tu cédula. RadarEPP lo guarda por encargo de {plant}, en servidores en
         Estados Unidos.
       </p>
       <h2>Tu contacto de emergencia</h2>
@@ -28,17 +30,17 @@ export function Terms({ plant }: { plant: string }) {
       <p>Son personales. No le digás tu PIN a nadie ni prestés tu carné.</p>
       <h2>Tus derechos</h2>
       <p>
-        Podés pedirle a la persona encargada ver tus datos, corregirlos o borrarlos, y retirar tu
+        Podés pedirle a tu administrador ver tus datos, corregirlos o borrarlos, y retirar tu
         permiso. Si no aceptás, no se abre tu perfil: hablá con ella para hacer la inducción de otra
         forma.
       </p>
       <p>
         Aquí están completos los{' '}
-        <a href="/terminos" target="_blank" rel="noreferrer">
+        <a href={`${base}/terminos`} target="_blank" rel="noreferrer">
           términos y condiciones
         </a>{' '}
         y la{' '}
-        <a href="/privacidad" target="_blank" rel="noreferrer">
+        <a href={`${base}/privacidad`} target="_blank" rel="noreferrer">
           política de privacidad
         </a>
         .

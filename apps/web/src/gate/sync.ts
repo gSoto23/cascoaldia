@@ -16,6 +16,7 @@ import {
   removePhoto,
   savePhoto,
 } from './store.js';
+import { base } from '../base.js';
 
 /** The manager disconnected this phone, or the code no longer works. */
 export class Refused extends Error {}
@@ -26,7 +27,7 @@ const TIMEOUT = 20_000;
 const FRESH = 2 * 60_000;
 
 async function ask(path: string, token: string, body?: unknown): Promise<Response> {
-  const response = await fetch(`/api${path}`, {
+  const response = await fetch(`${base}/api${path}`, {
     method: body ? 'POST' : 'GET',
     headers: { [LINK_HEADER]: token, 'content-type': 'application/json' },
     ...(body ? { body: JSON.stringify(body) } : {}),

@@ -33,7 +33,7 @@ const reasons: Record<EntryReason['code'], string> = {
   equipment_expired: 'Se le venció',
   unknown_badge: 'Este carné no está en la lista.',
   other_person: 'No es la persona del carné.',
-  not_confirmed: 'El encargado no lo confirmó.',
+  not_confirmed: 'El administrador no lo confirmó.',
 };
 
 export const reasonText = ({ code, name }: EntryReason) =>

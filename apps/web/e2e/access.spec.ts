@@ -14,7 +14,7 @@ test.afterAll(() => company.remove());
 test('una encargada entra, enciende el segundo paso y lo apaga', async ({ page }) => {
   const { email, password } = company;
   const settings = page.getByRole('heading', { name: 'Tu cuenta' });
-  await page.goto('/');
+  await page.goto(company.at('/'));
   await enterPassword(page, email, 'una-que-no-es');
   await expect(page.getByRole('alert')).toHaveText('El correo o la contraseña no coinciden.');
   await enterPassword(page, email, password);
@@ -44,13 +44,13 @@ test('una encargada entra, enciende el segundo paso y lo apaga', async ({ page }
 });
 
 test('una encargada cierra su sesión desde el menú', async ({ page, isMobile }) => {
-  await page.goto('/');
+  await page.goto(company.at('/'));
   await enterPassword(page, company.email, company.password);
   if (isMobile) await page.getByRole('link', { name: 'Ajustes' }).click();
   else {
-    await page.getByRole('link', { name: 'Personal' }).click();
+    await page.getByRole('link', { name: 'Usuarios', exact: true }).click();
     await page.getByRole('link', { name: 'RadarEPP', exact: true }).click();
-    await expect(page).toHaveURL('/hoy');
+    await expect(page).toHaveURL(company.at('/hoy'));
     await page.getByRole('button', { name: /^Tu cuenta/ }).click();
   }
   await expect(page.getByText('Planta Inventada').filter({ visible: true })).toBeVisible();
@@ -65,6 +65,7 @@ test('una encargada olvida su contraseña y pone otra con el enlace del correo',
   const forgetful = await newCompany('Planta Olvidadiza');
   const problems = watch(page);
   try {
+    // From the address of the platform, the link still goes to their own.
     await page.goto('/');
     await expectNoOverflow(page);
     await page.getByLabel('Contraseña').fill('visible');

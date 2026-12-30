@@ -8,6 +8,11 @@ const updatedAt = () => time('updated_at').notNull().defaultNow();
 export const companies = pgTable('companies', {
   id: id(),
   name: text().notNull(),
+  /** The first part of its address. The default is only for who inserts without choosing one. */
+  slug: text()
+    .notNull()
+    .unique()
+    .default(sql`'cuenta-' || left(gen_random_uuid()::text, 8)`),
   /** As it was agreed with the client. Nothing in the system depends on it. */
   plan: text().notNull().default(''),
   /** Turned off, its managers cannot enter. Nothing is deleted, and the gate keeps working. */
@@ -107,4 +112,8 @@ export const managers = pgTable('managers', {
   companyId: uuid('company_id')
     .notNull()
     .references(() => companies.id, { onDelete: 'cascade' }),
+  /** What it may do. Those from before there were two kinds do everything. */
+  role: text({ enum: ['safety', 'warehouse'] })
+    .notNull()
+    .default('safety'),
 }).enableRLS();

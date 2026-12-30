@@ -33,9 +33,13 @@ const wrong = right.map((answer) => (answer === 0 ? 1 : 0));
 async function newPlant({ course = true } = {}) {
   const companyId = randomUUID();
   const email = `${companyId}@planta-ejemplo.test`;
-  await owner.query('insert into companies (id, name) values ($1, $2)', [companyId, 'Planta']);
+  await owner.query('insert into companies (id, slug, name) values ($1, $2, $3)', [
+    companyId,
+    companyId,
+    'Planta',
+  ]);
   await createManager(drizzle(owner), { name: 'Karla Méndez', email, password, companyId });
-  const manager = new Browser(await app.getUrl(), password);
+  const manager = new Browser(await app.getUrl(), password, companyId);
   await manager.signIn(email);
 
   const create = async (path: string, body: unknown) => {
@@ -74,7 +78,7 @@ async function newPlant({ course = true } = {}) {
     worker: async (id = person) => {
       const response = await manager.send(`/api/people/${id}/induction-link`, {});
       const { token } = linkSchema.parse(await response.json());
-      const worker = new Browser(await app.getUrl(), '');
+      const worker = new Browser(await app.getUrl(), '', companyId);
       worker.headers = { [LINK_HEADER]: token };
       const pin = await worker.send('/api/worker-access/pin', { pin: '2580' });
       const phone = phoneTokenSchema.parse(await pin.json());
