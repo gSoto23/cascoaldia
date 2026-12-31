@@ -2,7 +2,17 @@
 
 Sistema para administradores de salud ocupacional y de bodega: personal, inducción, equipo de protección, portería, pedidos y reportes.
 
-El plan y las decisiones están en [docs/plan.md](docs/plan.md).
+## Documentos
+
+| Documento                                        | Qué tiene                                                        |
+| ------------------------------------------------ | ---------------------------------------------------------------- |
+| [CLAUDE.md](CLAUDE.md)                           | Reglas de trabajo, de código y de datos                          |
+| [docs/plan.md](docs/plan.md)                     | El plan, la arquitectura y las decisiones con su porqué          |
+| [docs/acceso.md](docs/acceso.md)                 | Cómo entra cada perfil                                           |
+| [docs/stage.md](docs/stage.md)                   | El ambiente de pruebas en AWS: publicar, respaldar y recuperar   |
+| [docs/estacion.md](docs/estacion.md)             | La estación RADAR: cómo se prueba y qué hace                     |
+| [docs/modelo-equipo.md](docs/modelo-equipo.md)   | El modelo que reconoce el equipo: fotos, medidas y entrenamiento |
+| [docs/capacitaciones.md](docs/capacitaciones.md) | El banco de capacitaciones, su voz y sus fuentes                 |
 
 ## Levantarlo
 

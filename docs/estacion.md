@@ -40,7 +40,7 @@ La estación trabaja con la última lista, igual que un celular de portería, y 
 
 ## Modelos
 
-No están en el repositorio.
+No están en el repositorio. Cómo les fue, y cómo se va a entrenar el propio, está en [modelo-equipo.md](modelo-equipo.md).
 
 | Archivo                    | Para qué                            | Licencia   | De dónde                                                                         |
 | -------------------------- | ----------------------------------- | ---------- | -------------------------------------------------------------------------------- |
