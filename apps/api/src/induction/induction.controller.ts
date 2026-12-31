@@ -11,6 +11,8 @@ import {
   Put,
 } from '@nestjs/common';
 import {
+  type Assignment,
+  assignmentSchema,
   type AttemptDetail,
   type CorrectionInput,
   correctionInputSchema,
@@ -20,6 +22,7 @@ import {
   courseKeySchema,
   type Courses,
   type ExtraCourseInput,
+  type Library,
   type PositionCourses,
   positionCoursesSchema,
   extraCourseInputSchema,
@@ -28,6 +31,7 @@ import { CurrentManager } from '../access/access.guard.js';
 import type { Manager } from '../access/access.service.js';
 import { Validate } from '../validate.js';
 import { CoursesService } from './courses.service.js';
+import { library } from './library.js';
 import { InductionService } from './induction.service.js';
 import { WorkerService } from './worker.service.js';
 
@@ -45,6 +49,22 @@ export class InductionController {
       courses: await this.induction.inductions(companyId),
       extra: await this.extra.list(companyId),
     };
+  }
+
+  /** The finished courses of RadarEPP. */
+  @Get('library')
+  library(): Library {
+    return { courses: library };
+  }
+
+  @Put('library/:key')
+  @HttpCode(204)
+  assign(
+    @CurrentManager() manager: Manager,
+    @Param('key') key: string,
+    @Body(new Validate(assignmentSchema)) input: Assignment,
+  ): Promise<void> {
+    return this.extra.assign(manager, key, input);
   }
 
   @Post('courses')

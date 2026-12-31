@@ -1,4 +1,5 @@
 import {
+  examResultSchema,
   invitedSchema,
   FACE_VERSION,
   phoneTokenSchema,
@@ -378,6 +379,11 @@ function Own({ onSignOut }: { onSignOut: (why: string) => void }) {
       <Course
         course={material}
         name={wanted?.name ?? 'Tu inducción'}
+        onDeliver={async (exam) => {
+          const { versionId } = material;
+          const response = await send('/profile/exams', { ...exam, versionId });
+          return examResultSchema.parse(await response.json());
+        }}
         onClose={() => {
           setTaking(undefined);
           void reload();

@@ -75,12 +75,19 @@ export type Course = z.infer<typeof courseSchema>;
 export const courseKeySchema = z.union([audienceSchema, z.uuid()]);
 export type CourseKey = z.infer<typeof courseKeySchema>;
 
-export const extraCourseInputSchema = z.object({
-  name: text(80),
+/** Who takes a course. It can also be given to one person. */
+export const assignmentSchema = z.object({
   /** Without it nobody passes the gate. */
   required: z.boolean(),
-  /** Who takes it. It can also be given to one person. */
+  /** The whole plant, also the contractors. Then the positions do not matter. */
+  everyone: z.boolean().default(false),
   positionIds: z.array(z.uuid()).max(500),
+});
+export type Assignment = z.infer<typeof assignmentSchema>;
+
+export const extraCourseInputSchema = z.object({
+  name: text(80),
+  ...assignmentSchema.shape,
 });
 export type ExtraCourseInput = z.infer<typeof extraCourseInputSchema>;
 
@@ -90,6 +97,8 @@ export type PositionCourses = z.infer<typeof positionCoursesSchema>;
 
 export const extraCourseSchema = extraCourseInputSchema.extend({
   id: z.uuid(),
+  /** Which one of the library. Null for those the plant writes. */
+  library: z.string().nullable(),
   /** Nobody is asked for it until it is published. */
   published: versionSchema.nullable(),
 });
@@ -101,6 +110,18 @@ export const coursesSchema = z.object({
   extra: z.array(extraCourseSchema),
 });
 export type Courses = z.infer<typeof coursesSchema>;
+
+/** A finished course of RadarEPP. Nobody edits it. */
+export const libraryCourseSchema = z.object({
+  /** Never changes, also when the name does. */
+  key: z.string(),
+  name: z.string(),
+  about: z.string(),
+  content: courseContentSchema,
+});
+export type LibraryCourse = z.infer<typeof libraryCourseSchema>;
+export const librarySchema = z.object({ courses: z.array(libraryCourseSchema) });
+export type Library = z.infer<typeof librarySchema>;
 
 /** One exam, as the manager sees it. It is never changed. */
 export const attemptSchema = z.object({

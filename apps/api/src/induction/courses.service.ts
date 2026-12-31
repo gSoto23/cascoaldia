@@ -1,12 +1,16 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import type { ExtraCourse, ExtraCourseInput, Person } from '@radarepp/schema';
-import { and, eq } from 'drizzle-orm';
+import type { Assignment, ExtraCourse, ExtraCourseInput, Person } from '@radarepp/schema';
+import { and, eq, isNull } from 'drizzle-orm';
+import type { Manager } from '../access/access.service.js';
 import { Database, type Transaction } from '../db/database.js';
 import { explain } from '../db/errors.js';
 import { InductionService, material, published } from './induction.service.js';
+import { library } from './library.js';
 import { courses, personCourses, positionCourses } from './schema.js';
 
 const activeCourse = (id: string) => and(eq(courses.id, id), eq(courses.active, true));
+/** Written by the plant. Those of the library are changed only through it. */
+const ownCourse = (id: string) => and(activeCourse(id), isNull(courses.library));
 
 /** The courses besides the induction, and who takes them. */
 @Injectable()
@@ -20,12 +24,14 @@ export class CoursesService {
     return this.database.withCompany(companyId, async (tx) => {
       const versions = await this.versions(tx);
       const given = Map.groupBy(await tx.select().from(positionCourses), (row) => row.courseId);
-      return (await this.active(tx)).map(({ id, name, required }) => {
+      return (await this.active(tx)).map(({ id, name, required, everyone, library: key }) => {
         const version = versions.get(id);
         return {
           id,
           name,
           required,
+          everyone,
+          library: key,
           positionIds: (given.get(id) ?? []).map((row) => row.positionId),
           published: version ? published(version) : null,
         };
@@ -41,19 +47,46 @@ export class CoursesService {
     return this.database
       .withCompany(companyId, async (tx) => {
         const [saved] = id
-          ? await tx.update(courses).set(input).where(activeCourse(id)).returning()
+          ? await tx.update(courses).set(input).where(ownCourse(id)).returning()
           : await tx.insert(courses).values(input).returning();
         if (!saved) throw new NotFoundException();
-        await tx.delete(positionCourses).where(eq(positionCourses.courseId, saved.id));
-        const wanted = [...new Set(positionIds)];
-        if (wanted.length > 0) {
-          await tx
-            .insert(positionCourses)
-            .values(wanted.map((positionId) => ({ positionId, courseId: saved.id })));
-        }
+        await this.setPositions(tx, saved.id, input.everyone ? [] : positionIds);
         return saved.id;
       })
       .catch(explain('NAME_TAKEN'));
+  }
+
+  /**
+   * Takes one of the library, or changes who takes it. It arrives published and whole. Choosing it
+   * again after removing it finds the same course, with the exams that were passed.
+   */
+  async assign(
+    { companyId, name: publishedBy }: Manager,
+    key: string,
+    { positionIds, ...choice }: Assignment,
+  ): Promise<void> {
+    const course = library.find((one) => one.key === key);
+    if (!course) throw new NotFoundException();
+    const input = { ...choice, name: course.name, active: true };
+    await this.database
+      .withCompany(companyId, async (tx) => {
+        const [saved] = await tx
+          .insert(courses)
+          .values({ ...input, library: key })
+          .onConflictDoUpdate({ target: [courses.companyId, courses.library], set: input })
+          .returning({ id: courses.id });
+        if (!saved) throw new Error('The course was not saved');
+        await this.setPositions(tx, saved.id, input.everyone ? [] : positionIds);
+        await this.induction.addVersion(tx, { courseId: saved.id }, course.content, publishedBy);
+      })
+      .catch(explain('NAME_TAKEN'));
+  }
+
+  private async setPositions(tx: Transaction, courseId: string, ids: string[]): Promise<void> {
+    await tx.delete(positionCourses).where(eq(positionCourses.courseId, courseId));
+    const wanted = [...new Set(ids)];
+    if (wanted.length === 0) return;
+    await tx.insert(positionCourses).values(wanted.map((positionId) => ({ positionId, courseId })));
   }
 
   /** The same choice, from the side of the position. */
@@ -116,7 +149,7 @@ export class CoursesService {
         return [
           person.id,
           active
-            .filter(({ id }) => own.has(id) || position.has(id))
+            .filter(({ id, everyone }) => everyone || own.has(id) || position.has(id))
             .map(({ id, name, required }) => ({
               id,
               name,

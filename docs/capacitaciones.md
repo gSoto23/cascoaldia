@@ -1,14 +1,22 @@
-# Capacitaciones listas
+# Capacitaciones
 
-Vienen escritas en `apps/web/src/ready-courses.ts`. Se ofrecen al escribir un curso nuevo; quien administra las revisa, les pone lo propio de su planta y las publica. Nada se publica solo.
+Hay dos clases, separadas en Ajustes, Inducción:
+
+- **Biblioteca de RadarEPP.** Cursos terminados: lecciones, dibujos, voz y examen. El administrador los ve completos y escoge quién los hace. No los escribe ni los edita. Están en `apps/api/src/induction/library.ts`, solo en el servidor, porque llevan las respuestas.
+- **Cursos de la planta.** Los escribe cada planta para lo que es solo suyo, como conocer el lugar o usar una máquina en especial.
+
+Los dos se asignan igual: a toda la planta, también contratistas; a algunos puestos; o a una persona, desde su expediente. La persona lo ve en su perfil y al final hace el examen. Si no pasa, repasa y lo repite, hasta 10 veces al día.
+
+Al asignar un curso de la biblioteca, la planta recibe una copia de esa versión. Si RadarEPP lo corrige después, la planta recibe la corrección cuando vuelve a tocar «Guardar» en ese curso, y quien ya pasó conserva su fecha. Quitarlo y asignarlo otra vez conserva los exámenes.
 
 ## Lo decidido
 
-- RadarEPP trae un banco global de capacitaciones. Salud ocupacional de cada planta escoge cuáles toma cada persona, por puesto.
+- RadarEPP trae un banco global de capacitaciones. Vienen terminadas. Salud ocupacional de cada planta solo escoge quién las toma: un puesto o toda la planta. Decidido por Gerardo el 30 de diciembre de 2026.
 - Llevan la línea gráfica de RadarEPP, con dibujos propios y voz artificial. Se pueden pagar generadores de voz o video si hace falta.
 - Primero se valida una sola, «Peatones y montacargas». Las demás esperan esa aprobación.
 - Las lecciones son cortas y siempre tienen todo el texto en pantalla. En tareas críticas el curso es solo teoría: no reemplaza la práctica ni autoriza a hacer el trabajo.
-- Nada se publica solo, y nunca se dice que un curso está avalado.
+- El editor queda para los cursos propios de cada planta. Falta hacerlo más simple, y que acepte video, audio y texto convertido en voz.
+- Nunca se dice que un curso está avalado.
 
 Sin decidir: cuáles siguen, quién las revisa como profesional y si el banco va en el precio o aparte.
 
@@ -16,9 +24,9 @@ Sin decidir: cuáles siguen, quién las revisa como profesional y si el banco va
 
 Cada lección y cada pregunta del examen se puede escuchar con el botón «Escuchar». En el examen lee la pregunta y las opciones en orden, sin decir cuál es la correcta. El texto siempre queda.
 
-- Si alguien cambia lo que dice una lección o una pregunta, su voz deja de ofrecerse: el audio nunca contradice al texto.
+- La voz se ofrece solo si el texto es exactamente el grabado: el audio nunca contradice al texto.
 - Es la voz «Mike - Warm, Deep & Smooth» de ElevenLabs, modelo `eleven_v4`, grabada una sola vez con el plan Starter, que permite el uso comercial. Los audios están en `apps/web/public/narration`. El celular no se conecta con ElevenLabs, y a ElevenLabs solo se le manda el texto de las lecciones y del examen.
-- Al cambiar un texto en `ready-courses.ts` hay que grabarlo de nuevo. El primer comando dice qué falta y con qué nombre guardar cada audio; el segundo los agrega:
+- Al cambiar un texto en `library.ts` hay que grabarlo de nuevo. El primer comando dice qué falta y con qué nombre guardar cada audio; el segundo los agrega:
 
 ```bash
 node infra/narration/add.mjs

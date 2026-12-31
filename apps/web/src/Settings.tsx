@@ -2,6 +2,7 @@ import {
   type Catalog,
   catalogSchema,
   coursesSchema,
+  librarySchema,
   createdSchema,
   phonesSchema,
   type Equipment,
@@ -52,6 +53,7 @@ export function Settings() {
   const { me, onSignOut } = useAccount();
   const catalog = useData(catalogSchema, '/catalog');
   const courses = useData(coursesSchema, '/courses');
+  const library = useData(librarySchema, '/library');
   const phones = useData(phonesSchema, '/gate-phones');
   const station = useData(stationStateSchema, '/station-settings');
   const checked = pictureSchema.options.filter((picture) => station.data?.checks[picture]);
@@ -64,7 +66,7 @@ export function Settings() {
     induccion:
       courses.data &&
       (courses.data.courses.some((one) => one.audience === 'plant') ? (
-        `Inducción lista. Otros cursos: ${courses.data.extra.length}`
+        `Inducción lista. Cursos en uso: ${courses.data.extra.length}`
       ) : (
         <span className="bad">Sin crear</span>
       )),
@@ -88,10 +90,13 @@ export function Settings() {
         <Waiting error={catalog.error} onRetry={catalog.reload} />
       ),
     induccion: () =>
-      courses.data ? (
-        <CourseList {...courses.data} />
+      courses.data && library.data ? (
+        <CourseList {...courses.data} library={library.data.courses} />
       ) : (
-        <Waiting error={courses.error} onRetry={courses.reload} />
+        <Waiting
+          error={courses.error ?? library.error}
+          onRetry={courses.error ? courses.reload : library.reload}
+        />
       ),
     perfil: () => <WorkersAddress />,
     porteria: () =>
@@ -338,6 +343,8 @@ export function PositionForm() {
     );
   }
   const position = catalog.positions.find((one) => one.id === id);
+  // Those of the whole plant are already asked for in every position.
+  const byPosition = courses.extra.filter((course) => !course.everyone);
   return (
     <FormPage
       back="/ajustes/puestos"
@@ -369,11 +376,11 @@ export function PositionForm() {
             {catalog.equipment.length === 0 && <li>Todavía no hay equipo.</li>}
           </ul>
         </fieldset>
-        {courses.extra.length > 0 && (
+        {byPosition.length > 0 && (
           <fieldset className="choices">
             <legend>¿Qué cursos necesita, además de la inducción?</legend>
             <ul>
-              {courses.extra.map((course) => (
+              {byPosition.map((course) => (
                 <li key={course.id}>
                   <label>
                     <b>{course.name}</b>

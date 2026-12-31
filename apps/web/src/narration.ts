@@ -1,6 +1,6 @@
 import type { Lesson, Question } from '@radarepp/schema';
 import recordings from './recordings.json';
-import { asked, spoken } from './ready-courses.js';
+import { asked, spoken } from './spoken.js';
 
 const files: Record<string, string | undefined> = recordings;
 
