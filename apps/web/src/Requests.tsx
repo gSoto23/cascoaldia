@@ -387,7 +387,7 @@ export function NewRequest() {
   );
 }
 
-function ChoosePerson({ onChoose }: { onChoose: (person: Someone) => void }) {
+export function ChoosePerson({ onChoose }: { onChoose: (person: Someone) => void }) {
   const [search, setSearch] = useState('');
   const wanted = useSettled(search.trim());
   const { data, error } = useData(
@@ -417,6 +417,7 @@ function ChoosePerson({ onChoose }: { onChoose: (person: Someone) => void }) {
               <small>{active ? position : `${position}. Ya no viene a la planta`}</small>
             </span>
             <button
+              type="button"
               className="pill gray small"
               aria-label={`Elegir a ${name}`}
               onClick={() => {
@@ -431,6 +432,7 @@ function ChoosePerson({ onChoose }: { onChoose: (person: Someone) => void }) {
         {error && <li className="line bad">{error}</li>}
       </ul>
       <button
+        type="button"
         className="link"
         onClick={() => {
           onChoose({ id: null, name: '' });

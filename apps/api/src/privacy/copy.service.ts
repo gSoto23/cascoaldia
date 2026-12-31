@@ -11,6 +11,7 @@ import { ContractorsService } from '../contractors/contractors.service.js';
 import { Database, type Transaction } from '../db/database.js';
 import { EquipmentService } from '../equipment/equipment.service.js';
 import { GateService } from '../gate/gate.service.js';
+import { IncidentsService } from '../incidents/incidents.service.js';
 import { InductionService } from '../induction/induction.service.js';
 import { replacementReasons } from '../orders/reasons.js';
 import { OrdersService } from '../orders/orders.service.js';
@@ -60,6 +61,7 @@ export class CopyService {
     @Inject(GateService) private readonly gate: GateService,
     @Inject(OrdersService) private readonly orders: OrdersService,
     @Inject(PinsService) private readonly pins: PinsService,
+    @Inject(IncidentsService) private readonly incidents: IncidentsService,
   ) {}
 
   async forManager(manager: Manager, requestId: string): Promise<Report> {
@@ -121,8 +123,18 @@ export class CopyService {
       (await this.equipment.catalog(companyId)).equipment.map((item) => [item.id, item.name]),
     );
     const found = await this.database.withCompany(companyId, (tx) => this.read(tx, id, maker));
-    const { heading, person, deliveries, exams, permits, payrolls, entries, kept, requests } =
-      found;
+    const {
+      heading,
+      person,
+      deliveries,
+      exams,
+      permits,
+      payrolls,
+      entries,
+      kept,
+      requests,
+      notices,
+    } = found;
     const { asked, ordered } = found.orders;
 
     const signatures: Cell[] = [];
@@ -359,6 +371,16 @@ export class CopyService {
             [states[request.state], request.question, request.answer].filter(Boolean).join('\n'),
           ]),
         ),
+        section(
+          'Incidentes de los que se le avisó',
+          [
+            ['Ocurrió', 0.14],
+            ['Avisado', 0.14],
+            ['Qué pasó', 0.36],
+            ['Datos comprometidos', 0.36],
+          ],
+          notices.map((one) => [day(one.occurredOn), day(one.toldOn), one.nature, one.data]),
+        ),
       ],
     };
   }
@@ -375,6 +397,7 @@ export class CopyService {
       orders: await this.orders.askedBy(tx, id),
       kept: await this.pins.kept(tx, id),
       requests: await this.requests.of(tx, id),
+      notices: await this.incidents.toldTo(tx, id),
     };
   }
 }

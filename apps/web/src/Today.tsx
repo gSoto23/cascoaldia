@@ -4,6 +4,8 @@ import {
   dataRequestsSchema,
   coursesSchema,
   entriesSchema,
+  incidentsSchema,
+  isUntold,
   joinsSchema,
   ordersSchema,
   type PersonState,
@@ -36,8 +38,10 @@ export function Today() {
   const { data: orders } = useData(ordersSchema, '/orders?days=30');
   const { data: log } = useData(entriesSchema, '/entries');
   const { data: asked } = useData(dataRequestsSchema, '/requests');
+  const { data: happened } = useData(incidentsSchema, '/incidents');
   const { data: joining } = useData(joinsSchema, '/joins');
-  const loaded = data && asked && joining && catalog && companies && courses && log && orders;
+  const loaded =
+    data && asked && happened && joining && catalog && companies && courses && log && orders;
   const row = useChosenInSight(state, Boolean(loaded));
 
   if (!loaded) {
@@ -53,6 +57,7 @@ export function Today() {
   const { contractors } = companies;
   const unanswered = asked.requests.filter((one) => one.state === 'open');
   const late = unanswered.some((one) => one.dueOn < today);
+  const untold = happened.incidents.filter(isUntold);
   const stopped = contractors.filter((one) => standing(one.requirements, today) === 'stop').length;
   /** Touching a task about people leaves only those in the table. */
   const task = (key: PersonState, tone: TaskProps['tone'], text: string) => (
@@ -144,6 +149,13 @@ export function Today() {
                 to="/pedidos"
               >
                 Por pedir
+              </Task>
+              <Task
+                tone={untold.some((one) => one.dueOn < today) ? 'stop' : 'warn'}
+                count={untold.length}
+                to="/ajustes/incidentes"
+              >
+                Avisar un incidente
               </Task>
               <Task tone={late ? 'stop' : 'do'} count={unanswered.length} to="/solicitudes">
                 Solicitudes de datos

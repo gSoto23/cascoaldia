@@ -321,6 +321,19 @@ export class PeopleService {
     return new Map(found.map(({ id, name }) => [id, name]));
   }
 
+  /** Also those who left: their data is still kept. */
+  everyone(tx: Transaction) {
+    return tx
+      .select({
+        id: people.id,
+        name: people.name,
+        idNumber: people.idNumber,
+        active: people.active,
+      })
+      .from(people)
+      .orderBy(byName);
+  }
+
   /** The small one, by its own id: a phone asks only for those it does not have. */
   async photoById(companyId: string, photoId: string): Promise<Buffer> {
     const found = await this.database.withCompany(companyId, (tx) =>

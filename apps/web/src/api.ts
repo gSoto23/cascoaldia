@@ -28,6 +28,7 @@ const conflicts: Record<Conflict['code'], string> = {
   REQUEST_CHANGED: 'Esta solicitud ya cambió. Volvé a abrirla.',
   REQUESTS_FULL: 'Ya hay varias solicitudes esperando respuesta. Esperá a que las atiendan.',
   JOINS_FULL: 'Hay demasiados pedidos esperando. Avisale a tu administrador.',
+  INCIDENT_CHANGED: 'Este incidente ya cambió. Volvé a abrirlo.',
   COPY_BUSY: 'Ya se está descargando una copia. Esperá a que termine.',
   MEDIA_REJECTED: 'No se pudo usar ese archivo. Probá con un video MP4 o un audio MP3.',
   MEDIA_FULL: 'Ya no queda espacio para más videos y audios. Quitá los que no usés.',

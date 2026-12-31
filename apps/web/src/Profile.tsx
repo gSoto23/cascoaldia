@@ -28,6 +28,7 @@ import { EmergencyInputs, emergencyOf } from './EmergencyInputs.js';
 import { field, Form } from './Form.js';
 import { Footer } from './Footer.js';
 import { IdNumberInput } from './IdNumber.js';
+import { OwnNotices } from './OwnNotices.js';
 import { OwnRequests } from './OwnRequests.js';
 import { OwnEquipment } from './OwnEquipment.js';
 import { Logo, Mark } from './Logo.js';
@@ -612,6 +613,7 @@ function Own({ onSignOut }: { onSignOut: (why: string) => void }) {
   if (asking) {
     return (
       <Page title="Tus derechos" text="Podés pedir ver, corregir o borrar lo que se guarda de vos.">
+        <OwnNotices plant={plant} />
         <OwnRequests plant={plant} />
         <button
           className="pill gray"
@@ -666,6 +668,7 @@ function Own({ onSignOut }: { onSignOut: (why: string) => void }) {
         <QrCode code={own.badgeCode} />
         <p>Mostrale este código al guarda.</p>
       </article>
+      <OwnNotices plant={plant} recent />
 
       <section className="part stack">
         <h2>Tus cursos</h2>

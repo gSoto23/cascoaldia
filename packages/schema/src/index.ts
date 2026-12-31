@@ -5,6 +5,7 @@ export * from './billing.js';
 export * from './contractors.js';
 export * from './equipment.js';
 export * from './gate.js';
+export * from './incidents.js';
 export * from './induction.js';
 export * from './logo.js';
 export * from './orders.js';

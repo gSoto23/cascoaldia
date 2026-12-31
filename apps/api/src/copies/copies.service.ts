@@ -13,6 +13,7 @@ import { describeError } from '../db/errors.js';
 import { equipmentTopics, signatureFiles } from '../equipment/copy.js';
 import { FilesService } from '../files/files.service.js';
 import { gateTopics } from '../gate/copy.js';
+import { incidentTopics } from '../incidents/copy.js';
 import { courseFiles, courseTopics } from '../induction/copy.js';
 import { orderTopics } from '../orders/copy.js';
 import { peopleTopic, photoFiles } from '../people/copy.js';
@@ -58,6 +59,7 @@ export const topics: Topic[] = [
   ...gateTopics,
   ...profileTopics,
   requestsTopic,
+  ...incidentTopics,
   copiesTopic,
 ];
 

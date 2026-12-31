@@ -11,6 +11,7 @@ import { ChoosePerson, Deliver } from './Deliver.js';
 import { Entries } from './Entries.js';
 import { OrderPage, Orders } from './Orders.js';
 import { Reports } from './Reports.js';
+import { IncidentForm, IncidentPage } from './Incidents.js';
 import { Joins } from './Joins.js';
 import { NewRequest, RequestPage, Requests } from './Requests.js';
 import { Today } from './Today.js';
@@ -103,6 +104,9 @@ export function Manager({ me, onChange, onSignOut }: Props) {
           <Route path="/ajustes" element={<Settings />} />
           <Route path="/ajustes/:section" element={<Settings />} />
           <Route path="/ajustes/segundo-paso" element={secondStep} />
+          <Route path="/ajustes/incidentes/nuevo" element={<IncidentForm />} />
+          <Route path="/ajustes/incidentes/:id" element={<IncidentPage />} />
+          <Route path="/ajustes/incidentes/:id/editar" element={<IncidentForm />} />
           <Route path="/ajustes/porteria/nuevo" element={<ConnectPhone />} />
           <Route path="/ajustes/puestos/nuevo" element={<PositionForm />} />
           <Route path="/ajustes/puestos/:id" element={<PositionForm />} />

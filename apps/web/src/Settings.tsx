@@ -22,6 +22,7 @@ import { Banner } from './Banner.js';
 import { CourseList } from './CourseSettings.js';
 import { QrCode } from './Badge.js';
 import { field, Form } from './Form.js';
+import { Incidents } from './Incidents.js';
 import { PictureInput } from './pictures.js';
 import { Phones } from './Phones.js';
 import { StationForm } from './StationForm.js';
@@ -38,6 +39,7 @@ const topics = [
   { key: 'porteria', name: 'Celulares de portería', icon: 'phone' },
   { key: 'estacion', name: 'Estación RADAR', icon: 'barrier' },
   { key: 'administradores', name: 'Administradores', icon: 'person' },
+  { key: 'incidentes', name: 'Incidentes con los datos', icon: 'message' },
   { key: 'copia', name: 'Copia de todos los datos', icon: 'document' },
   { key: 'cuenta', name: 'Tu cuenta', icon: 'lock' },
 ] as const;
@@ -76,6 +78,7 @@ export function Settings() {
     porteria: phones.data && count(phones.data.phones.length, 'celular', 'celulares'),
     estacion: station.data && count(checked.length, 'equipo por revisar', 'equipos por revisar'),
     administradores: 'Quién entra y qué puede hacer',
+    incidentes: 'Qué hacer y a quién avisar',
     copia: 'Descargar todo lo que guarda la cuenta',
     cuenta: `Segundo paso ${me.secondStep ? 'encendido' : 'apagado'}`,
   };
@@ -118,6 +121,7 @@ export function Settings() {
         />
       ),
     administradores: () => <AccountManagers />,
+    incidentes: () => <Incidents />,
     copia: () => <AccountCopies />,
     cuenta: () => <AccountSection />,
   };

@@ -192,13 +192,13 @@ Las fotos y firmas son privadas. No tienen dirección propia: salen solo por una
 
 ## Cumplimiento en Costa Rica
 
-La cuenta es la responsable de los datos y RadarEPP los trata por encargo. Eso exige un contrato por escrito. **Sin construir al 31 de diciembre de 2026:** el procedimiento de incidentes y el borrado por plazo. Hacen falta antes de la primera empresa con datos reales. Los plazos salen de la [Ley 8968](https://www.archivonacional.go.cr/web/normativa/ley8968.docx) y de su [reglamento con la reforma de 2016](https://www.archivonacional.go.cr/web/normativa/reglamento37554.docx); el abogado los debe confirmar.
+La cuenta es la responsable de los datos y RadarEPP los trata por encargo. Eso exige un contrato por escrito. **Sin construir al 31 de diciembre de 2026:** el borrado por plazo. Hace falta antes de la primera empresa con datos reales. Los plazos salen de la [Ley 8968](https://www.archivonacional.go.cr/web/normativa/ley8968.docx) y de su [reglamento con la reforma de 2016](https://www.archivonacional.go.cr/web/normativa/reglamento37554.docx); el abogado los debe confirmar.
 
 | Obligación | Cómo la cumple el sistema |
 | --- | --- |
 | Seguir solo las instrucciones del cliente y borrar al terminar (art. 31) | Contrato, exportación completa y borrado con constancia |
 | Responder solicitudes de las personas en 5 días hábiles (arts. 7 y 18 a 26) | Listo: solicitudes desde el perfil o en papel, con fecha límite, constancia y copia en PDF |
-| Informar un incidente en 5 días hábiles desde que ocurrió, a las personas y a la PRODHAB (arts. 38 y 39) | Procedimiento escrito, lista de afectados y texto listo |
+| Informar un incidente en 5 días hábiles desde que ocurrió, a las personas y a la PRODHAB (arts. 38 y 39) | Listo: registro con fecha límite, lista de afectados, aviso en PDF y en el perfil, y [procedimiento](incidentes.md) |
 | No conservar datos más de 10 años desde que termina su uso, salvo las excepciones de la norma (art. 11) | Plazo por tipo de dato y borrado automático |
 | Protocolo, inventario y análisis de riesgos (arts. 32 y 36) | Documentos en el repositorio, al día con cada versión |
 
@@ -211,6 +211,19 @@ La cuenta es la responsable de los datos y RadarEPP los trata por encargo. Eso e
 - La persona la descarga desde su perfil solo cuando la planta respondió que sí.
 - Lo pedido no se puede cambiar ni borrar. Solo se completa y se responde.
 - El aviso por correo a los administradores no dice quién la hizo.
+
+### Incidentes
+
+El procedimiento completo está en [incidentes.md](incidentes.md).
+
+| Tema | Decisión | Por qué |
+| --- | --- | --- |
+| Dónde | En Ajustes de cada cuenta | La cuenta responde por los datos y es la que avisa |
+| Plazo | 5 días de lunes a viernes, desde el día en que ocurrió, no desde que se supo | Es lo que dice el artículo 38. Los feriados no se descuentan |
+| Aviso a las personas | Sale en el perfil de cada persona afectada. Para las demás hay un PDF | El sistema no tiene el correo de los trabajadores |
+| Aviso a la PRODHAB | Lo manda el administrador, y anota cuándo y cómo | El sistema no puede mandarlo por la cuenta |
+| Correcciones | Se puede corregir hasta que se avisa a alguien. Después no cambia, y nunca se borra | Lo que leyó la persona tiene que quedar igual |
+| Varias cuentas a la vez | Se registra en cada una. **Falta** hacerlo de una sola vez | Hoy no hay cuentas con datos reales |
 
 ### Cierre de cuenta
 

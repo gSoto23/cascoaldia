@@ -7,7 +7,7 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
-  StreamableFile,
+  type StreamableFile,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -25,17 +25,10 @@ import { CurrentManager, Public } from '../access/access.guard.js';
 import type { Manager } from '../access/access.service.js';
 import { CurrentWorkerPhone, WorkerPhoneGuard } from '../profile/phone.guard.js';
 import type { WorkerPhone } from '../profile/pins.service.js';
-import { drawPdf } from '../reports/pdf.js';
-import { fileName, type Report } from '../reports/report.js';
+import { drawReport } from '../reports/draw.js';
 import { Validate } from '../validate.js';
 import { CopyService } from './copy.service.js';
 import { RequestsService } from './requests.service.js';
-
-const draw = async (report: Report) =>
-  new StreamableFile(await drawPdf(report), {
-    type: 'application/pdf',
-    disposition: `attachment; filename="${fileName(report)}.pdf"`,
-  });
 
 @Controller('requests')
 export class RequestsController {
@@ -102,7 +95,7 @@ export class RequestsController {
     @CurrentManager() manager: Manager,
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<StreamableFile> {
-    return draw(await this.copies.receipt(manager, id));
+    return drawReport(await this.copies.receipt(manager, id), 'pdf');
   }
 
   @Get(':id/copy')
@@ -110,7 +103,7 @@ export class RequestsController {
     @CurrentManager() manager: Manager,
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<StreamableFile> {
-    return draw(await this.copies.forManager(manager, id));
+    return drawReport(await this.copies.forManager(manager, id), 'pdf');
   }
 }
 
@@ -156,6 +149,6 @@ export class OwnRequestsController {
     @CurrentWorkerPhone() phone: WorkerPhone,
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<StreamableFile> {
-    return draw(await this.copies.forOwner(phone, id));
+    return drawReport(await this.copies.forOwner(phone, id), 'pdf');
   }
 }

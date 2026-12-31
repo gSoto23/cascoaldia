@@ -13,6 +13,7 @@ Sistema para administradores de salud ocupacional y de bodega: personal, inducci
 | [docs/estacion.md](docs/estacion.md)             | La estación RADAR: cómo se prueba y qué hace                     |
 | [docs/modelo-equipo.md](docs/modelo-equipo.md)   | El modelo que reconoce el equipo: fotos, medidas y entrenamiento |
 | [docs/capacitaciones.md](docs/capacitaciones.md) | El banco de capacitaciones, su voz y sus fuentes                 |
+| [docs/incidentes.md](docs/incidentes.md)         | Qué hacer si datos personales se pierden o los ve otra persona   |
 
 ## Levantarlo
 

@@ -57,6 +57,8 @@ import { OwnRequestsController, RequestsController } from './privacy/privacy.con
 import { RequestsService } from './privacy/requests.service.js';
 import { WorkerPhoneGuard } from './profile/phone.guard.js';
 import { PinsService } from './profile/pins.service.js';
+import { IncidentsController, OwnIncidentsController } from './incidents/incidents.controller.js';
+import { IncidentsService } from './incidents/incidents.service.js';
 import {
   ProfileController,
   EntranceController,
@@ -102,6 +104,8 @@ class AppModule {
         BillingController,
         ManagersController,
         CopiesController,
+        IncidentsController,
+        OwnIncidentsController,
       ],
       providers: [
         { provide: ENV, useValue: env },
@@ -137,6 +141,7 @@ class AppModule {
         AdministrationService,
         BillingService,
         CopiesService,
+        IncidentsService,
         { provide: APP_GUARD, useClass: AccessGuard },
         { provide: APP_FILTER, useClass: ErrorsFilter },
       ],

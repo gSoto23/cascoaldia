@@ -117,6 +117,12 @@ export class PinsService {
     return new Set(found.map(({ personId }) => personId));
   }
 
+  /** Who created a PIN, and so can see their profile. */
+  async owners(tx: Transaction): Promise<Set<string>> {
+    const found = await tx.select({ personId: workerPins.personId }).from(workerPins);
+    return new Set(found.map(({ personId }) => personId));
+  }
+
   /** What is kept about how someone enters, and what they accepted. The PIN cannot be read. */
   async kept(tx: Transaction, personId: string) {
     const [pin] = await tx
