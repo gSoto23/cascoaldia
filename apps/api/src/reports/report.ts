@@ -1,6 +1,13 @@
 /** A day sorts as a date in a spreadsheet, and a signature is drawn in a PDF. */
 export type Cell = string | number | { day: string } | { signature: Buffer | null };
 
+/** Of the account. Only the PDF shows it. */
+export interface PrintedBrand {
+  color: string | null;
+  /** PNG on white. */
+  logo: Buffer | null;
+}
+
 export interface Section {
   title: string;
   /** `width` is a share of the page. */
@@ -14,6 +21,7 @@ export interface Report {
   /** What it is about, for the name of the file. */
   about: string;
   company: string;
+  brand: PrintedBrand;
   /** When it was made, and by whom. */
   made: string;
   facts: [string, string][];

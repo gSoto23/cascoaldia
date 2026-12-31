@@ -20,10 +20,8 @@ import {
 import { CurrentManager } from '../access/access.guard.js';
 import type { Manager } from '../access/access.service.js';
 import { Validate } from '../validate.js';
-import { drawExcel } from './excel.js';
-import { drawPdf } from './pdf.js';
+import { drawReport } from './draw.js';
 import { drawPoster } from './poster.js';
-import { fileName, type Report } from './report.js';
 import { ReportsService } from './reports.service.js';
 
 @Controller('reports')
@@ -42,7 +40,7 @@ export class ReportsController {
   @Get('poster')
   async poster(@CurrentManager() { companyId }: Manager): Promise<StreamableFile> {
     return new StreamableFile(await drawPoster(await this.reports.poster(companyId)), {
-      type: types.pdf,
+      type: 'application/pdf',
       disposition: 'attachment; filename="afiche-radarepp.pdf"',
     });
   }
@@ -53,7 +51,7 @@ export class ReportsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Param('format', new Validate(formatSchema)) format: Format,
   ): Promise<StreamableFile> {
-    return draw(await this.reports.person(manager, id), format);
+    return drawReport(await this.reports.person(manager, id), format);
   }
 
   @Get('contractors/:id/:format')
@@ -62,7 +60,7 @@ export class ReportsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Param('format', new Validate(formatSchema)) format: Format,
   ): Promise<StreamableFile> {
-    return draw(await this.reports.contractor(manager, id), format);
+    return drawReport(await this.reports.contractor(manager, id), format);
   }
 
   @Get('between/:kind/:format')
@@ -72,19 +70,6 @@ export class ReportsController {
     @Param('format', new Validate(formatSchema)) format: Format,
     @Query(new Validate(rangeSchema)) range: Range,
   ): Promise<StreamableFile> {
-    return draw(await this.reports.between(manager, kind, range), format);
+    return drawReport(await this.reports.between(manager, kind, range), format);
   }
-}
-
-const types: Record<Format, string> = {
-  pdf: 'application/pdf',
-  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-};
-
-async function draw(report: Report, format: Format): Promise<StreamableFile> {
-  const file = format === 'pdf' ? await drawPdf(report) : drawExcel(report);
-  return new StreamableFile(file, {
-    type: types[format],
-    disposition: `attachment; filename="${fileName(report)}.${format}"`,
-  });
 }

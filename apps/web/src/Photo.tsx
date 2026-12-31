@@ -47,8 +47,21 @@ export async function shrinkSheet(file: File): Promise<Blob> {
   return draw(image, Math.round(image.width * scale), Math.round(image.height * scale));
 }
 
+/** Keeps what is transparent. */
+export async function shrinkLogo(file: File): Promise<Blob> {
+  const image = await createImageBitmap(file);
+  const scale = Math.min(1, 1200 / Math.max(image.width, image.height));
+  const size = [Math.round(image.width * scale), Math.round(image.height * scale)] as const;
+  return draw(image, ...size, 'image/png');
+}
+
 /** Fills the canvas with the image, and cuts what does not fit. */
-function draw(image: ImageBitmap, canvasWidth: number, canvasHeight: number): Promise<Blob> {
+function draw(
+  image: ImageBitmap,
+  canvasWidth: number,
+  canvasHeight: number,
+  type = 'image/jpeg',
+): Promise<Blob> {
   const canvas = document.createElement('canvas');
   canvas.width = canvasWidth;
   canvas.height = canvasHeight;
@@ -64,7 +77,7 @@ function draw(image: ImageBitmap, canvasWidth: number, canvasHeight: number): Pr
         if (blob) resolve(blob);
         else reject(new Error('The browser could not write the photo'));
       },
-      'image/jpeg',
+      type,
       0.85,
     );
   });

@@ -60,6 +60,24 @@ export async function cleanDocument(input: Buffer): Promise<CleanDocument> {
   }
 }
 
+/** On white, as the paper, and without the empty space around it. */
+export async function cleanLogo(input: Buffer): Promise<Buffer> {
+  const image = (await open(input, 'png')).flatten({ background: '#fff' });
+  try {
+    const white = await image.png().toBuffer();
+    // A white logo, made for a dark background, would leave a hole in the page.
+    const [grey] = (await sharp(white).greyscale().stats()).channels;
+    if (!grey || grey.min > 200) throw rejected('LOGO_INVISIBLE');
+    return await sharp(white)
+      .trim({ background: '#fff' })
+      .resize(720, 240, { fit: 'inside', withoutEnlargement: true })
+      .png({ palette: true })
+      .toBuffer();
+  } catch (error) {
+    throw error instanceof ConflictException ? error : rejected('IMAGE_REJECTED');
+  }
+}
+
 /** Refuses a blank sheet: a delivery needs a real stroke. */
 export async function cleanSignature(input: Buffer): Promise<Buffer> {
   const image = (await open(input, 'png')).flatten({ background: '#fff' }).greyscale();

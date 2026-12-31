@@ -879,6 +879,78 @@ textarea {
   }
 }
 
+/* As the top of a printed page. */
+.letterhead {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 0;
+  border-bottom: 3px solid var(--line);
+  background: #fff;
+}
+
+.letterhead img {
+  max-width: 200px;
+  max-height: 54px;
+}
+
+input[type='color'] {
+  width: 96px;
+  height: 52px;
+  padding: 6px;
+}
+
+/* Six names in the menu, whole. */
+@media (width < 500px) {
+  .menu a:not(.pill) {
+    font-size: 11px;
+    letter-spacing: -0.2px;
+  }
+}
+
+.pair {
+  display: grid;
+  gap: 14px;
+}
+
+@media (width >= 560px) {
+  .pair {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.body-parts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 4px 14px;
+}
+
+.body-parts label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+}
+
+.body-parts input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  accent-color: var(--ink);
+}
+
+.action-plan {
+  display: grid;
+  gap: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.year select {
+  width: auto;
+}
+
 /* No room for two next to the words. */
 @media (width < 380px) {
   .shell .range {
@@ -886,7 +958,7 @@ textarea {
   }
 
   .menu a:not(.pill) {
-    font-size: 11px;
+    font-size: 10px;
   }
 
   .drawing.people .worker:first-child,

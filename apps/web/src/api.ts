@@ -16,6 +16,7 @@ const conflicts: Record<Conflict['code'], string> = {
   PIN_TOO_EASY: 'Ese PIN es muy fácil de adivinar. Probá con otro.',
   NAME_TAKEN: 'Ya existe uno con ese nombre.',
   IMAGE_REJECTED: 'No se pudo usar esa foto. Probá con otra.',
+  LOGO_INVISIBLE: 'Ese logo casi no se ve sobre blanco. Usá la versión a color o en negro.',
   SIGNATURE_EMPTY: 'Falta la firma.',
   COURSE_CHANGED: 'Alguien más la cambió mientras la editabas. Volvé a abrirla.',
   EXAM_CHANGED: 'Este curso cambió. Volvé a abrirlo para hacer el examen.',
@@ -28,6 +29,8 @@ const conflicts: Record<Conflict['code'], string> = {
   REQUEST_CHANGED: 'Esta solicitud ya cambió. Volvé a abrirla.',
   REQUESTS_FULL: 'Ya hay varias solicitudes esperando respuesta. Esperá a que las atiendan.',
   JOINS_FULL: 'Hay demasiados pedidos esperando. Avisale a tu administrador.',
+  ACCIDENT_FOLLOWED:
+    'Ya anotaste días sin trabajar o el aviso al INS, y no calzan con ese cambio. Corregilos primero.',
   COPY_BUSY: 'Ya se está descargando una copia. Esperá a que termine.',
   MEDIA_REJECTED: 'No se pudo usar ese archivo. Probá con un video MP4 o un audio MP3.',
   MEDIA_FULL: 'Ya no queda espacio para más videos y audios. Quitá los que no usés.',
@@ -130,8 +133,8 @@ export function upload(path: string, file: File, onProgress: (percent: number) =
 }
 
 /** Brings a file and gives it to the browser to keep, with the name the server chose. */
-export async function download(path: string): Promise<void> {
-  const response = await call(path);
+export async function download(path: string, body?: unknown): Promise<void> {
+  const response = await (body ? send(path, body) : call(path));
   const [, name = ''] =
     /filename="(.*)"/.exec(response.headers.get('content-disposition') ?? '') ?? [];
   const address = URL.createObjectURL(await response.blob());

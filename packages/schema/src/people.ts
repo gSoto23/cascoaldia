@@ -123,6 +123,7 @@ export const conflictSchema = z.object({
     'PIN_TOO_EASY',
     'IMAGE_REJECTED',
     'SIGNATURE_EMPTY',
+    'LOGO_INVISIBLE',
     'DOCUMENT_REJECTED',
     'MEDIA_REJECTED',
     'MEDIA_FULL',
@@ -140,6 +141,7 @@ export const conflictSchema = z.object({
     'REQUESTS_FULL',
     'JOINS_FULL',
     'COPY_BUSY',
+    'ACCIDENT_FOLLOWED',
   ]),
 });
 export type Conflict = z.infer<typeof conflictSchema>;

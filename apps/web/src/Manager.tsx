@@ -7,6 +7,9 @@ import { CheckEquipment } from './CheckEquipment.js';
 import { ContractorForm } from './ContractorForm.js';
 import { ContractorPage } from './ContractorPage.js';
 import { Contractors } from './Contractors.js';
+import { AccidentForm } from './AccidentForm.js';
+import { AccidentPage } from './AccidentPage.js';
+import { Accidents, AccidentSettings } from './Accidents.js';
 import { ChoosePerson, Deliver } from './Deliver.js';
 import { Entries } from './Entries.js';
 import { OrderPage, Orders } from './Orders.js';
@@ -92,6 +95,11 @@ export function Manager({ me, onChange, onSignOut }: Props) {
           <Route path="/contratistas/:id/editar" element={<ContractorForm />} />
           <Route path="/contratistas/:id/personas/:workerId" element={<Permit />} />
           <Route path="/ingresos" element={<Entries />} />
+          <Route path="/accidentes" element={<Accidents />} />
+          <Route path="/accidentes/datos" element={<AccidentSettings />} />
+          <Route path="/accidentes/nuevo" element={<AccidentForm />} />
+          <Route path="/accidentes/:id" element={<AccidentPage />} />
+          <Route path="/accidentes/:id/editar" element={<AccidentForm />} />
           <Route path="/reportes" element={<Reports />} />
           <Route path="/solicitudes" element={<Requests />} />
           <Route path="/solicitudes/nueva" element={<NewRequest />} />

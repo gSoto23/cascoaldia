@@ -19,6 +19,7 @@ import { AccountSection, useAccount } from './Account.js';
 import { download, explainError, send, useData } from './api.js';
 import { AccountCopies } from './AccountCopies.js';
 import { Banner } from './Banner.js';
+import { BrandSettings } from './BrandSettings.js';
 import { CourseList } from './CourseSettings.js';
 import { QrCode } from './Badge.js';
 import { field, Form } from './Form.js';
@@ -38,6 +39,7 @@ const topics = [
   { key: 'porteria', name: 'Celulares de portería', icon: 'phone' },
   { key: 'estacion', name: 'Estación RADAR', icon: 'barrier' },
   { key: 'administradores', name: 'Administradores', icon: 'person' },
+  { key: 'marca', name: 'Marca', icon: 'badge' },
   { key: 'copia', name: 'Copia de todos los datos', icon: 'document' },
   { key: 'cuenta', name: 'Tu cuenta', icon: 'lock' },
 ] as const;
@@ -76,6 +78,7 @@ export function Settings() {
     porteria: phones.data && count(phones.data.phones.length, 'celular', 'celulares'),
     estacion: station.data && count(checked.length, 'equipo por revisar', 'equipos por revisar'),
     administradores: 'Quién entra y qué puede hacer',
+    marca: 'Logo y color de los PDF',
     copia: 'Descargar todo lo que guarda la cuenta',
     cuenta: `Segundo paso ${me.secondStep ? 'encendido' : 'apagado'}`,
   };
@@ -118,6 +121,7 @@ export function Settings() {
         />
       ),
     administradores: () => <AccountManagers />,
+    marca: () => <BrandSettings company={me.company.name} />,
     copia: () => <AccountCopies />,
     cuenta: () => <AccountSection />,
   };
