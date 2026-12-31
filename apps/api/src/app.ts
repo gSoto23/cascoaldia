@@ -50,6 +50,9 @@ import { OrdersService } from './orders/orders.service.js';
 import { PeopleController } from './people/people.controller.js';
 import { PeopleService } from './people/people.service.js';
 import { RosterService } from './people/roster.service.js';
+import { CopyService } from './privacy/copy.service.js';
+import { OwnRequestsController, RequestsController } from './privacy/privacy.controller.js';
+import { RequestsService } from './privacy/requests.service.js';
 import { WorkerPhoneGuard } from './profile/phone.guard.js';
 import { PinsService } from './profile/pins.service.js';
 import {
@@ -85,6 +88,8 @@ class AppModule {
         GateAccessController,
         OrdersController,
         ReportsController,
+        RequestsController,
+        OwnRequestsController,
         AdministrationController,
         BillingController,
         ManagersController,
@@ -117,6 +122,8 @@ class AppModule {
         GateGuard,
         OrdersService,
         ReportsService,
+        RequestsService,
+        CopyService,
         AdministrationService,
         BillingService,
         { provide: APP_GUARD, useClass: AccessGuard },

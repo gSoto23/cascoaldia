@@ -33,7 +33,7 @@ const FIRST = 8;
 
 type Entry = Entries['entries'][number];
 
-const hour = (moment: string) =>
+export const hour = (moment: string) =>
   new Intl.DateTimeFormat('es-CR', {
     hour: 'numeric',
     minute: '2-digit',
@@ -329,7 +329,7 @@ export class ReportsService {
     };
   }
 
-  private async heading(tx: Transaction, { name }: Manager) {
+  async heading(tx: Transaction, { name }: Pick<Manager, 'name'>) {
     const company = await this.access.company(tx);
     if (!company) throw new ForbiddenException();
     const now = new Date();
@@ -374,7 +374,10 @@ export class ReportsService {
     };
   }
 
-  private async signature(companyId: string, { id, kind }: PersonDelivery): Promise<Cell> {
+  async signature(
+    companyId: string,
+    { id, kind }: Pick<PersonDelivery, 'id' | 'kind'>,
+  ): Promise<Cell> {
     if (kind === 'checked') return 'Revisión, sin firma';
     try {
       return { signature: await this.equipment.signature(companyId, id) };

@@ -25,6 +25,7 @@ const inside: Record<string, string> = {
   pedidos: '/personal',
   entregar: '/personal',
   reportes: '/ingresos',
+  solicitudes: '/personal',
 };
 const ofWarehouse = [
   { to: '/entregar', icon: 'helmet', name: 'Entregar' },

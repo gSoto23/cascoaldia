@@ -116,6 +116,36 @@ export class PinsService {
     return new Set(found.map(({ personId }) => personId));
   }
 
+  /** What is kept about how someone enters, and what they accepted. The PIN cannot be read. */
+  async kept(tx: Transaction, personId: string) {
+    const [pin] = await tx
+      .select({ createdAt: workerPins.createdAt })
+      .from(workerPins)
+      .where(eq(workerPins.personId, personId));
+    return {
+      pinCreatedAt: pin?.createdAt ?? null,
+      phones: await tx
+        .select({ createdAt: workerPhones.createdAt, expiresAt: workerPhones.expiresAt })
+        .from(workerPhones)
+        .where(eq(workerPhones.personId, personId))
+        .orderBy(workerPhones.createdAt),
+      terms: await tx
+        .select({ version: workerTerms.version, acceptedAt: workerTerms.acceptedAt })
+        .from(workerTerms)
+        .where(eq(workerTerms.personId, personId))
+        .orderBy(workerTerms.acceptedAt),
+      faces: await tx
+        .select({
+          version: facePermissions.version,
+          acceptedAt: facePermissions.acceptedAt,
+          withdrawnAt: facePermissions.withdrawnAt,
+        })
+        .from(facePermissions)
+        .where(eq(facePermissions.personId, personId))
+        .orderBy(facePermissions.acceptedAt),
+    };
+  }
+
   private hash(personId: string, pin: string): string {
     return createHmac('sha256', this.env.AUTH_SECRET)
       .update(`worker-pin:${personId}:${pin}`)

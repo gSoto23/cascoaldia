@@ -144,6 +144,29 @@ export class OrdersService {
     });
   }
 
+  /** What someone asked to replace, and what was ordered for them. */
+  async askedBy(tx: Transaction, personId: string) {
+    const names = new Map((await this.equipment.items(tx)).map(({ id, name }) => [id, name]));
+    const asked = await tx
+      .select({
+        equipmentId: replacements.equipmentId,
+        reason: replacements.reason,
+        at: replacements.createdAt,
+      })
+      .from(replacements)
+      .where(eq(replacements.personId, personId))
+      .orderBy(desc(replacements.createdAt));
+    const ordered = await tx
+      .select({ equipmentId: orderPeople.equipmentId, at: orders.createdAt })
+      .from(orderPeople)
+      .innerJoin(orders, eq(orders.id, orderPeople.orderId))
+      .where(eq(orderPeople.personId, personId))
+      .orderBy(desc(orders.createdAt));
+    const named = <T extends { equipmentId: string }>(rows: T[]) =>
+      rows.map((row) => ({ ...row, name: names.get(row.equipmentId) ?? '' }));
+    return { asked: named(asked), ordered: named(ordered) };
+  }
+
   /** Only of what they have. Asking again before receiving it changes nothing. */
   async askReplacement(
     companyId: string,

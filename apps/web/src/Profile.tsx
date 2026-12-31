@@ -23,6 +23,7 @@ import { EmergencyInputs, emergencyOf } from './EmergencyInputs.js';
 import { field, Form } from './Form.js';
 import { Footer } from './Footer.js';
 import { IdNumberInput } from './IdNumber.js';
+import { OwnRequests } from './OwnRequests.js';
 import { OwnEquipment } from './OwnEquipment.js';
 import { Logo, Mark } from './Logo.js';
 import { initials, shrinkPhoto } from './Photo.js';
@@ -256,11 +257,12 @@ function Own({ onSignOut }: { onSignOut: (why: string) => void }) {
   const { data, error, status, reload } = useData(profileSchema, '/profile');
   const [taking, setTaking] = useState<string>();
   const [updating, setUpdating] = useState(false);
+  const [asking, setAsking] = useState(false);
   /** The photo is offered only the first time. After that, it is changed with the other data. */
   const [first, setFirst] = useState(false);
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, [updating]);
+  }, [updating, asking]);
   const ended = status === 401;
   useEffect(() => {
     if (ended) onSignOut('Entrá otra vez con tu cédula y tu PIN.');
@@ -363,6 +365,22 @@ function Own({ onSignOut }: { onSignOut: (why: string) => void }) {
           className="pill gray"
           onClick={() => {
             setUpdating(false);
+          }}
+        >
+          Volver a mi perfil
+        </button>
+      </Page>
+    );
+  }
+
+  if (asking) {
+    return (
+      <Page title="Tus derechos" text="Podés pedir ver, corregir o borrar lo que se guarda de vos.">
+        <OwnRequests plant={plant} />
+        <button
+          className="pill gray"
+          onClick={() => {
+            setAsking(false);
           }}
         >
           Volver a mi perfil
@@ -477,6 +495,14 @@ function Own({ onSignOut }: { onSignOut: (why: string) => void }) {
           }}
         >
           Actualizar mis datos
+        </button>
+        <button
+          className="link"
+          onClick={() => {
+            setAsking(true);
+          }}
+        >
+          Pedir una copia, corregirlos o borrarlos
         </button>
       </section>
 

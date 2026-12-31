@@ -1,6 +1,7 @@
 import {
   catalogSchema,
   contractorsSchema,
+  dataRequestsSchema,
   coursesSchema,
   entriesSchema,
   ordersSchema,
@@ -33,7 +34,8 @@ export function Today() {
   const { data: companies } = useData(contractorsSchema, '/contractors');
   const { data: orders } = useData(ordersSchema, '/orders?days=30');
   const { data: log } = useData(entriesSchema, '/entries');
-  const loaded = data && catalog && companies && courses && log && orders;
+  const { data: asked } = useData(dataRequestsSchema, '/requests');
+  const loaded = data && asked && catalog && companies && courses && log && orders;
   const row = useChosenInSight(state, Boolean(loaded));
 
   if (!loaded) {
@@ -47,6 +49,8 @@ export function Today() {
 
   const { today, people, permits, total, ready, counts, found, inView } = data;
   const { contractors } = companies;
+  const unanswered = asked.requests.filter((one) => one.state === 'open');
+  const late = unanswered.some((one) => one.dueOn < today);
   const stopped = contractors.filter((one) => standing(one.requirements, today) === 'stop').length;
   /** Touching a task about people leaves only those in the table. */
   const task = (key: PersonState, tone: TaskProps['tone'], text: string) => (
@@ -132,6 +136,9 @@ export function Today() {
                 to="/pedidos"
               >
                 Por pedir
+              </Task>
+              <Task tone={late ? 'stop' : 'do'} count={unanswered.length} to="/solicitudes">
+                Solicitudes de datos
               </Task>
               <Task tone="stop" count={stopped} to="/contratistas">
                 Contratistas

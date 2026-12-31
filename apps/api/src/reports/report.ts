@@ -17,6 +17,8 @@ export interface Report {
   /** When it was made, and by whom. */
   made: string;
   facts: [string, string][];
+  /** JPEG. Only the PDF shows them. */
+  photos?: Buffer[];
   sections: Section[];
 }
 

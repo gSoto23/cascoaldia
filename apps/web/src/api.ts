@@ -25,6 +25,8 @@ const conflicts: Record<Conflict['code'], string> = {
   ADDRESS_TAKEN: 'Esa dirección ya es de otra cuenta.',
   MAIL_NOT_SENT: 'La persona quedó agregada, pero el correo no salió. Mandale otra invitación.',
   INVITATIONS_FULL: 'Hoy ya salieron muchas invitaciones de esta cuenta. Mandala mañana.',
+  REQUEST_CHANGED: 'Esta solicitud ya cambió. Volvé a abrirla.',
+  REQUESTS_FULL: 'Ya hay varias solicitudes esperando respuesta. Esperá a que las atiendan.',
   MEDIA_REJECTED: 'No se pudo usar ese archivo. Probá con un video MP4 o un audio MP3.',
   MEDIA_FULL: 'Ya no queda espacio para más videos y audios. Quitá los que no usés.',
   SPEECH_FULL: 'Ya se usó toda la voz automática de este mes. Podés subir un audio grabado.',

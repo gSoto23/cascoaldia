@@ -212,10 +212,16 @@ export class PeopleService {
     const [person] = await this.read(tx, eq(people.id, id), id);
     if (!person) throw new NotFoundException();
     const [row] = await tx
-      .select({ active: people.active, photoRefused: people.photoRefused })
+      .select({
+        active: people.active,
+        photoRefused: people.photoRefused,
+        createdAt: people.createdAt,
+        leftOn: people.leftOn,
+      })
       .from(people)
       .where(eq(people.id, id));
-    return { ...person, active: row?.active ?? false, photoRefused: row?.photoRefused ?? false };
+    if (!row) throw new NotFoundException();
+    return { ...person, ...row };
   }
 
   async setEmergency(companyId: string, id: string, emergency: Emergency): Promise<void> {

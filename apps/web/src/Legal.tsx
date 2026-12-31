@@ -241,8 +241,9 @@ export function PrivacyPolicy() {
       <h2>9. Tus derechos</h2>
       <p>
         Podés pedir ver tus datos, corregirlos, que se borren cuando corresponda, y retirar tu
-        permiso. Si trabajás en una planta, pedíselo al administrador; si nos escribís a nosotros,
-        le pasamos tu solicitud. El plazo para atenderla es de cinco días hábiles.
+        permiso. Si trabajás en una planta, hacelo desde tu perfil o pedíselo al administrador; si
+        nos escribís a nosotros, le pasamos tu solicitud. El plazo para atenderla es de cinco días
+        hábiles.
       </p>
       <p>
         Si no quedás conforme, podés acudir a la Agencia de Protección de Datos de los Habitantes,
