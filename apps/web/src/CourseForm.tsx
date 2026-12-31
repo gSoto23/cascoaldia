@@ -13,6 +13,7 @@ import { useNavigate, useParams } from 'react-router';
 import { explainError, send, useData } from './api.js';
 import { Back, Shell, Waiting } from './Shell.js';
 import { Icon } from './signs.js';
+import { narrationOf, questionNarrationOf } from './narration.js';
 import { PictureInput, SituationInput } from './pictures.js';
 import { readyCourses } from './ready-courses.js';
 
@@ -188,8 +189,8 @@ function Editor({ course, own, start, title, hint, offerReady }: EditorProps) {
         <section className="stack">
           <h2>Capacitaciones listas</h2>
           <p className="muted">
-            Traen lecciones, dibujos y examen. Antes de publicar, revisala con salud ocupacional y
-            ponele lo propio de tu planta.
+            Traen lecciones, dibujos, voz y examen. Antes de publicar, revisala con salud
+            ocupacional y ponele lo propio de tu planta.
           </p>
           <ul className="list">
             {readyCourses.map((ready) => (
@@ -399,6 +400,11 @@ function LessonFields({ lesson, name, onChange }: FieldsProps<Lesson> & { lesson
   });
   return (
     <>
+      {narrationOf(lesson) && (
+        <p className="muted">
+          Esta lección se puede escuchar. Si cambiás lo que dice, queda solo con texto.
+        </p>
+      )}
       <label>
         Título
         <input {...text('title', 80)} />
@@ -449,6 +455,11 @@ function QuestionFields({
   const { text, options, answer } = question;
   return (
     <>
+      {questionNarrationOf(question) && (
+        <p className="muted">
+          Esta pregunta se puede escuchar. Si cambiás lo que dice, queda solo con texto.
+        </p>
+      )}
       <label>
         Pregunta
         <input

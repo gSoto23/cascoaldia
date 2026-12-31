@@ -9,6 +9,6 @@
     "lib": ["es2024", "dom", "dom.iterable"],
     "types": ["vite/client"]
   },
-  "include": ["src", "vite.config.ts"],
+  "include": ["src", "src/recordings.json", "vite.config.ts"],
   "references": [{ "path": "../../packages/rules" }, { "path": "../../packages/schema" }]
 }

@@ -594,6 +594,9 @@ body:has(.shell, .solo) {
   padding: 20px 20px 32px;
 }
 
+.exam-top {
+  display: flex;
+}
 .exam h1 {
   font-size: 32px;
 }
@@ -3734,6 +3737,26 @@ fieldset legend {
 
 .situation text {
   font-weight: 700;
+}
+
+.top:has(.listen) {
+  right: 0;
+}
+
+.listen {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  margin-left: auto;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 16px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
 }
 
 .pictures.situations {
