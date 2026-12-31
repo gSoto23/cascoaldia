@@ -8,9 +8,21 @@ const tip = z.string().trim().max(160);
 export const audienceSchema = z.enum(['plant', 'contractor']);
 export type Audience = z.infer<typeof audienceSchema>;
 
+/** Drawings of a situation. Only lessons have them: equipment is a single object. */
+export const situationSchema = z.enum([
+  'forklift-distance',
+  'forklift-blind',
+  'forklift-turn',
+  'forklift-route',
+  'forklift-signal',
+  'forklift-load',
+  'forklift-report',
+]);
+export type Situation = z.infer<typeof situationSchema>;
+
 export const lessonSchema = z.object({
   title: text(80),
-  picture: pictureSchema,
+  picture: z.enum([...pictureSchema.options, ...situationSchema.options]),
   text: text(1000),
   doTip: tip,
   dontTip: tip,

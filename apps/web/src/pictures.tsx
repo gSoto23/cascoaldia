@@ -1,4 +1,5 @@
-import type { Picture } from '@radarepp/schema';
+import type { Lesson, Picture, Situation } from '@radarepp/schema';
+import { situations } from './Forklift.js';
 import { Sign } from './signs.js';
 
 export const pictureNames: Record<Picture, string> = {
@@ -42,10 +43,53 @@ const groups: [string, Picture[]][] = [
   ['Otro', ['other']],
 ];
 
+const situationNames: Record<Situation, string> = {
+  'forklift-distance': 'Dejar espacio',
+  'forklift-blind': 'No te ve',
+  'forklift-turn': 'Al girar',
+  'forklift-route': 'Tu ruta',
+  'forklift-signal': 'Esperar la señal',
+  'forklift-load': 'Carga levantada',
+  'forklift-report': 'Avisar un susto',
+};
+
+interface SituationProps {
+  name: string;
+  value: Lesson['picture'];
+  onChange: (situation: Situation) => void;
+}
+
+/** The other drawings a lesson can have. The same name makes them one choice with the equipment. */
+export function SituationInput({ name, value, onChange }: SituationProps) {
+  return (
+    <fieldset>
+      <legend>O una situación con montacargas</legend>
+      <div className="pictures situations">
+        {(Object.keys(situationNames) as Situation[]).map((situation) => (
+          <label key={situation}>
+            <input
+              type="radio"
+              name={name}
+              value={situation}
+              checked={situation === value}
+              onChange={() => {
+                onChange(situation);
+              }}
+            />
+            {situations[situation]}
+            {situationNames[situation]}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
 interface Props {
   title: string;
   name: string;
-  value: Picture;
+  /** Nothing is marked when it is not equipment. */
+  value: Lesson['picture'];
   onChange: (picture: Picture) => void;
 }
 

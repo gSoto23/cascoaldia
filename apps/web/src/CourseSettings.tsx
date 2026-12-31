@@ -133,7 +133,7 @@ function Details({ course, catalog }: { course: ExtraCourse | undefined; catalog
       hint={
         course
           ? 'Quien ya lo pasó conserva su fecha.'
-          : 'Primero decí quién lo hace. Después escribís las lecciones y el examen.'
+          : 'Primero decí quién lo hace. Después escribís las lecciones y el examen, o usás una capacitación lista.'
       }
     >
       <div className="stack">
