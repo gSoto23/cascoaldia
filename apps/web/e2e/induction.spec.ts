@@ -35,13 +35,9 @@ async function answerExam(page: Page, answers: string[], voiced = false) {
   }
 }
 
-/** Each step starts quiet, also after leaving another one while it played. */
+/** Nobody touches anything: it plays as each step opens. */
 async function expectVoice(page: Page) {
-  const source = await page.locator('audio').getAttribute('src');
-  const file = await page.request.get(source ?? '');
-  expect(file.headers()['content-type']).toBe('audio/mpeg');
-  await page.getByRole('button', { name: 'Escuchar' }).click();
-  await expect(page.getByRole('button', { name: 'Pausar' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Callar' })).toBeVisible();
 }
 
 /** One lesson and one question. */
@@ -395,7 +391,18 @@ test('una persona no pasa, hace su inducción sola en su celular, recibe su equi
     await expectNoOverflow(page);
 
     // The manager sees what the person will see, and nothing is saved.
+    // Some phones refuse to play by themselves, and then there is a button.
+    await page.evaluate(() => {
+      const { prototype } = HTMLMediaElement;
+      const real = Object.getOwnPropertyDescriptor(prototype, 'play') ?? {};
+      prototype.play = () => {
+        Object.defineProperty(prototype, 'play', real);
+        return Promise.reject(new DOMException('', 'NotAllowedError'));
+      };
+    });
     await page.getByRole('button', { name: 'Ver el curso' }).click();
+    await page.getByRole('button', { name: 'Escuchar' }).click();
+    await expectVoice(page);
     for (const { title } of course.lessons) {
       await expect(heading(page, title)).toBeVisible();
       await page.getByRole('button', { name: /^(Siguiente|Ir al examen)$/ }).click();
@@ -416,8 +423,14 @@ test('una persona no pasa, hace su inducción sola en su celular, recibe su equi
       await expectNoOverflow(phone);
       await expectVoice(phone);
       if (index === 0) {
-        await phone.getByRole('button', { name: 'Pausar' }).click();
-        await expect(phone.getByRole('button', { name: 'Escuchar' })).toBeVisible();
+        // Once silenced, it stays that way until someone asks for it again.
+        await phone.getByRole('button', { name: 'Callar' }).click();
+        await phone.getByRole('button', { name: 'Siguiente' }).click();
+        await expect(heading(phone, course.lessons[1]?.title ?? '')).toBeVisible();
+        await phone.getByRole('button', { name: 'Escuchar' }).click();
+        await expectVoice(phone);
+        await phone.getByRole('button', { name: 'Volver' }).click();
+        await expectVoice(phone);
       }
       const last = index === course.lessons.length - 1;
       await phone.getByRole('button', { name: last ? 'Ir al examen' : 'Siguiente' }).click();

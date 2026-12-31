@@ -5,6 +5,7 @@ import { written } from './dates.js';
 import { mediaAddress } from './media.js';
 import { narrationOf, questionNarrationOf } from './narration.js';
 import { Icon, Screen, Sign } from './signs.js';
+import { useVoice } from './voice.js';
 
 type Step = { show: 'lesson' | 'question'; index: number } | { show: 'result'; result: ExamResult };
 
@@ -33,6 +34,13 @@ export function Course({ course, name, onClose, onDeliver }: Props) {
     window.scrollTo(0, 0);
     heading.current?.focus();
   }, [step]);
+
+  const lesson = step.show === 'lesson' ? lessons[step.index] : undefined;
+  const question = step.show === 'question' ? questions[step.index] : undefined;
+  const recorded = lesson?.media?.kind === 'audio' ? mediaAddress(lesson.media) : undefined;
+  const { silent, control } = useVoice(
+    recorded ?? (lesson ? narrationOf(lesson) : question && questionNarrationOf(question)),
+  );
 
   async function deliver() {
     if (!onDeliver) {
@@ -134,11 +142,9 @@ export function Course({ course, name, onClose, onDeliver }: Props) {
     </div>
   );
 
-  const lesson = show === 'lesson' ? lessons[index] : undefined;
   if (lesson) {
     const last = index === lessons.length - 1;
     const { media } = lesson;
-    const narration = media?.kind === 'audio' ? mediaAddress(media) : narrationOf(lesson);
     return (
       <Screen
         scene={lesson.picture}
@@ -148,6 +154,7 @@ export function Course({ course, name, onClose, onDeliver }: Props) {
               key={media.id}
               src={mediaAddress(media)}
               controls
+              autoPlay={!silent}
               playsInline
               preload="metadata"
             />
@@ -156,7 +163,7 @@ export function Course({ course, name, onClose, onDeliver }: Props) {
         top={
           <>
             {back}
-            {narration && <Listen key={narration} src={narration} />}
+            {control}
           </>
         }
       >
@@ -189,15 +196,13 @@ export function Course({ course, name, onClose, onDeliver }: Props) {
     );
   }
 
-  const question = questions[index];
   if (!question) return null;
   const last = index === questions.length - 1;
-  const narration = questionNarrationOf(question);
   return (
     <main className="exam">
       <div className="exam-top">
         {back}
-        {narration && <Listen key={narration} src={narration} />}
+        {control}
       </div>
       {bar}
       <h1 ref={heading} tabIndex={-1} id="question">
@@ -235,53 +240,6 @@ export function Course({ course, name, onClose, onDeliver }: Props) {
         {last ? (onDeliver ? 'Entregar el examen' : 'Terminar') : 'Siguiente'}
       </button>
     </main>
-  );
-}
-
-/** Reads the lesson or the question out loud, only when asked: there may be people around. */
-function Listen({ src }: { src: string }) {
-  const audio = useRef<HTMLAudioElement>(null);
-  const [state, setState] = useState<'quiet' | 'playing' | 'failed'>('quiet');
-
-  // An audio keeps playing after it leaves the page.
-  useEffect(() => {
-    const element = audio.current;
-    return () => {
-      element?.pause();
-    };
-  }, []);
-
-  function toggle() {
-    const element = audio.current;
-    if (!element) return;
-    if (state === 'playing') {
-      element.pause();
-      return;
-    }
-    // After a failure it does not ask for the file again by itself.
-    if (state === 'failed') element.load();
-    element.play().catch((problem: unknown) => {
-      // Pausing before it starts also ends here.
-      if (!(problem instanceof DOMException && problem.name === 'AbortError')) setState('failed');
-    });
-  }
-
-  return (
-    <button className="listen" onClick={toggle}>
-      <Icon name={state === 'playing' ? 'pause' : 'sound'} />
-      {{ quiet: 'Escuchar', playing: 'Pausar', failed: 'Reintentar' }[state]}
-      <audio
-        ref={audio}
-        src={src}
-        preload="none"
-        onPlay={() => {
-          setState('playing');
-        }}
-        onPause={() => {
-          setState('quiet');
-        }}
-      />
-    </button>
   );
 }
 

@@ -3739,8 +3739,12 @@ fieldset legend {
   font-weight: 700;
 }
 
-.top:has(.listen) {
+.top:has(.listen, .voice) {
   right: 0;
+}
+
+.voice {
+  margin-left: auto;
 }
 
 .listen {
