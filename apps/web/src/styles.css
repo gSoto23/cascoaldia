@@ -4578,3 +4578,86 @@ fieldset legend {
   flex-wrap: wrap;
   gap: 8px;
 }
+
+/* The pictures of the station, for who runs the platform */
+.marking {
+  display: grid;
+  gap: 20px;
+  align-items: start;
+}
+
+.canvas {
+  position: relative;
+  justify-self: center;
+  width: fit-content;
+  overflow: hidden;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+
+.canvas img {
+  display: block;
+  max-width: 100%;
+  max-height: 55vh;
+}
+
+.canvas span {
+  position: absolute;
+  border: 3px solid var(--blue);
+  pointer-events: none;
+}
+
+.canvas .worn {
+  border-color: var(--green);
+}
+
+.canvas .without {
+  border-color: var(--red);
+}
+
+.canvas b {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0 5px;
+  background: var(--green);
+  color: #fff;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.canvas .without b {
+  background: var(--red);
+}
+
+.tools {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.tools .chips {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.tools .worn[aria-pressed='true'] {
+  background: var(--green);
+}
+
+.tools .without[aria-pressed='true'] {
+  background: var(--red);
+}
+
+@media (min-width: 860px) {
+  .marking {
+    grid-template-columns: minmax(0, 1fr) 380px;
+    gap: 40px;
+  }
+
+  .canvas img {
+    max-height: calc(100vh - 210px);
+  }
+}

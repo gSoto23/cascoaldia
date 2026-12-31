@@ -5,7 +5,7 @@ import { ownEquipmentSchema } from './orders.js';
 import { emergencySchema, idNumberSchema } from './people.js';
 
 /** Changes with the text. Everyone is asked again. */
-export const TERMS_VERSION = '4-provisional';
+export const TERMS_VERSION = '5-provisional';
 
 /** Of the text that asks to use the face. With another text, everyone is asked again. */
 export const FACE_VERSION = '2-provisional';

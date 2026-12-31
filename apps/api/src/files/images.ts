@@ -49,6 +49,11 @@ export async function cleanTraining(input: Buffer): Promise<Buffer> {
   }
 }
 
+export async function sizeOf(input: Buffer): Promise<{ width: number; height: number }> {
+  const { width, height } = await sharp(input).metadata();
+  return { width, height };
+}
+
 export interface CleanDocument {
   body: Buffer;
   type: 'application/pdf' | 'image/jpeg';

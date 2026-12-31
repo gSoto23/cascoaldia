@@ -90,6 +90,42 @@ export const trainingPermissionSchema = z.object({
 export type TrainingPermission = z.infer<typeof trainingPermissionSchema>;
 export const trainingAllowedSchema = z.object({ allowed: z.boolean() });
 
+/** What a person marks on a picture, so the model learns it. */
+export const MARKED = ['helmet', 'goggles', 'vest', 'gloves', 'boots'] as const;
+
+const part = z.number().min(0).max(1);
+export const markSchema = z.object({
+  item: z.enum(MARKED),
+  /** Without it, the box is where it should be. */
+  worn: z.boolean(),
+  /** Left, top, width and height, as parts of the picture. */
+  box: z
+    .tuple([part, part, part, part])
+    .refine(([x, y, w, h]) => w > 0 && h > 0 && x + w <= 1.0001 && y + h <= 1.0001),
+});
+export type Mark = z.infer<typeof markSchema>;
+export const marksInputSchema = z.object({ marks: z.array(markSchema).min(1).max(40) });
+export type MarksInput = z.infer<typeof marksInputSchema>;
+
+/** For who runs the platform. It never says who the person is. */
+export const trainingQueueSchema = z.object({
+  waiting: z.int(),
+  marked: z.int(),
+  /** The oldest ones, because they are erased first. */
+  pictures: z.array(
+    z.object({
+      id: z.uuid(),
+      companyId: z.uuid(),
+      company: z.string(),
+      why: trainingPictureSchema.shape.why,
+      saw: z.array(z.enum(STATION_SEES)),
+      takenAt: z.iso.datetime(),
+    }),
+  ),
+});
+export type TrainingQueue = z.infer<typeof trainingQueueSchema>;
+export type QueuedPicture = TrainingQueue['pictures'][number];
+
 /** The least a guard needs to decide without signal. */
 export const gateListSchema = z.object({
   madeAt: z.iso.datetime(),

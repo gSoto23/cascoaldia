@@ -22,6 +22,7 @@ import {
 } from './Billing.js';
 import { ManagersEditor } from './Managers.js';
 import { Confirm } from './Confirm.js';
+import { Marks } from './Marks.js';
 import { written } from './dates.js';
 import { field, Form } from './Form.js';
 import { Footer } from './Footer.js';
@@ -34,6 +35,7 @@ const path = '/administration/companies';
 const places = [
   { to: '/cuentas', icon: 'home', name: 'Cuentas' },
   { to: '/cobros', icon: 'document', name: 'Cobros' },
+  { to: '/fotos', icon: 'person', name: 'Fotos' },
   { to: '/configuracion', icon: 'settings', name: 'Configuración' },
 ] as const;
 
@@ -66,6 +68,7 @@ export function Administrator({ onSignOut }: { onSignOut: () => void }) {
         <Route path="/cuentas/:id/precio" element={frame(<AgreementPage />)} />
         <Route path="/cobros" element={frame(<Charges />)} />
         <Route path="/cobros/:id" element={frame(<ChargePage />)} />
+        <Route path="/fotos" element={frame(<Marks />)} />
         <Route path="/configuracion" element={frame(<PlatformSettings onSignOut={onSignOut} />)} />
         <Route path="*" element={<Navigate to="/cuentas" replace />} />
       </Routes>

@@ -132,6 +132,25 @@ Es una foto por ingreso, y nunca más de 300 por planta en un día.
 6. Se borran a los 180 días. También, en menos de una hora, si la persona deja la planta. El plazo está en `TRAINING_DAYS` y es provisional.
 7. Quien retira su permiso se lo dice al administrador, que lo quita en su ficha. Sus fotos se borran en el momento, y la persona sigue entrando igual.
 
+### Cómo se marcan
+
+Lo hace solo quien administra RadarEPP, con el segundo paso, en **Fotos**. Las plantas no entran ahí.
+
+1. Salen primero las más viejas, porque son las primeras que se borran. Se ve la foto, la planta, el motivo y lo que respondió el modelo, y nunca el nombre de la persona.
+2. Se escoge la pieza, puesta o faltante, y se dibuja un cuadro encima. La pantalla no propone cuadros: sería el modelo enseñándose a sí mismo.
+3. Hay que marcar todo lo que se vea. Lo que queda sin marcar le enseña al modelo que ahí no hay nada.
+4. **Descartar** borra la foto en el momento. Es para cuando sale otra persona, está borrosa o no se ve el equipo.
+
+### Cómo pasan a la Mac mini
+
+**Descargar para entrenar** baja un archivo con todas las fotos marcadas, listo para RF-DETR:
+
+- `train`, `valid` y `test`, cada una con sus fotos y su `_annotations.coco.json`. Reparte a las personas en 70%, 15% y 15%, y a cada una siempre le toca el mismo grupo. Con pocas personas el reparto sale desparejo.
+- Las piezas se llaman igual que en Construction-PPE: `helmet`, `no_helmet`, y así.
+- No trae nombres, cédulas ni la planta. **Se ven las caras.**
+
+Esa copia ya no la controla el sistema. Antes de cada entrenamiento se descarga otra vez y se borra la anterior, para que no queden fotos de quien retiró su permiso. `LEEME.txt` dice el último día para borrarla.
+
 ### Al entrenar
 
 - Una persona marca el equipo de cada foto. Si el modelo aprende de sus propias respuestas, repite sus errores.
@@ -147,5 +166,4 @@ Es una foto por ingreso, y nunca más de 300 por planta en un día.
 | Autorizar la descarga de los programas para entrenar                                | Gerardo                                   |
 | Fotos propias con permiso escrito, desde la cámara de la estación                   | Gerardo; el plan de fotos no está hecho   |
 | Aprobar por escrito el texto final de los términos y el plazo para borrar las fotos | Abogado                                   |
-| Pantalla para marcar las fotos y pasarlas a la Mac mini                             | No existe                                 |
 | Descarga automática de versiones nuevas en las estaciones                           | No existe: hoy el archivo se copia a mano |

@@ -1,9 +1,10 @@
-import type { EntryReason, Seen, StationSettings, TrainingPicture } from '@radarepp/schema';
+import type { EntryReason, Mark, Seen, StationSettings, TrainingPicture } from '@radarepp/schema';
 import {
   boolean,
   date,
   foreignKey,
   index,
+  integer,
   jsonb,
   pgTable,
   primaryKey,
@@ -122,6 +123,11 @@ export const trainingPictures = pgTable(
     why: text().$type<TrainingPicture['why']>().notNull(),
     /** What the model answered. A person says later if it was right. */
     saw: jsonb().$type<Seen[]>().notNull(),
+    /** Empty until a person looks at it. */
+    marks: jsonb().$type<Mark[]>(),
+    /** Of the picture, known when it is marked. */
+    width: integer(),
+    height: integer(),
     createdAt: createdAt(),
   },
   (t) => [
