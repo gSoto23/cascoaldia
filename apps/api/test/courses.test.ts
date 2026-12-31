@@ -206,3 +206,21 @@ test('the history tells the courses, and why someone does not pass', async () =>
   await change({ required: false });
   expect(await history()).not.toContain('Le falta el curso');
 });
+
+test('a lesson can show a situation, and equipment cannot', async () => {
+  const { browser, course, publish } = await start();
+  const lessons = exampleCourse.lessons.map((lesson) => ({
+    ...lesson,
+    picture: 'forklift-turn' as const,
+  }));
+  expect(await publish(course, 0, { ...exampleCourse, lessons })).toBe(204);
+  const found = coursesSchema.parse(await (await browser.send('/api/courses')).json()).extra[0];
+  expect(found?.published?.content.lessons[0]?.picture).toBe('forklift-turn');
+
+  const equipment = { name: 'Montacargas', picture: 'helmet', lifeDays: 1, sized: false };
+  const add = async (picture: string) => {
+    const input = { ...equipment, picture, doTip: '', dontTip: '' };
+    return (await browser.send('/api/equipment', input)).status;
+  };
+  expect([await add('helmet'), await add('forklift-turn')]).toEqual([201, 400]);
+});

@@ -1,5 +1,6 @@
-import type { Picture } from '@radarepp/schema';
+import type { Picture, Situation } from '@radarepp/schema';
 import type { ReactNode } from 'react';
+import { situations } from './Forklift.js';
 import { products } from './Worker.js';
 
 /** Blue circle: something to do. Green square: go. Red octagon: stop. Yellow triangle: attention. */
@@ -457,7 +458,8 @@ const scenes = {
   belt: <Drawing name="belt" colors={gray} />,
   lifeline: <Drawing name="lifeline" colors={orange} />,
   other: <Drawing name="other" colors={silver} />,
-} satisfies Record<Picture, ReactNode> & Record<string, ReactNode>;
+  ...situations,
+} satisfies Record<Picture | Situation, ReactNode> & Record<string, ReactNode>;
 
 interface ScreenProps {
   scene: keyof typeof scenes;
@@ -472,7 +474,10 @@ interface ScreenProps {
 export function Screen({ scene, top, short, children }: ScreenProps) {
   return (
     <main className="screen">
-      <div className={`scene ${scene} ${short ? 'short' : ''}`} aria-hidden={!top}>
+      <div
+        className={`scene ${scene} ${scene in situations ? 'situation' : ''} ${short ? 'short' : ''}`}
+        aria-hidden={!top}
+      >
         {scenes[scene]}
         {top && <div className="top">{top}</div>}
       </div>

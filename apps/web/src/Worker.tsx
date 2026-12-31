@@ -27,8 +27,8 @@ export function Worker({ outfit }: { outfit: Outfit }) {
   const { helmet, glasses, gloves, shoes, earplugs, vest: jacket } = outfit;
   return (
     <svg className="worker" viewBox="0 0 240 400" aria-hidden="true">
-      <path d="M78 232h84l4 138h-36l-10-92-10 92H74z" fill="#24403a" />
-      <path d="M120 232h42l4 138h-36l-10-92z" fill="#1a302b" />
+      <path d="M78 232h84l4 138h-36l-10-92-10 92H74z" fill="var(--trousers, #24403a)" />
+      <path d="M120 232h42l4 138h-36l-10-92z" fill="var(--trousers-shade, #1a302b)" />
 
       {shoes === 'worn' ? (
         <>

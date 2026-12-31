@@ -672,7 +672,7 @@ h1[tabindex='-1']:focus {
   padding: 4px 0 20px;
 }
 
-.editor button.line {
+button.line {
   width: 100%;
   border: 0;
   background: none;
@@ -3710,5 +3710,120 @@ fieldset legend {
   .station-settings .choice {
     flex-basis: 100%;
     justify-content: space-between;
+  }
+}
+
+/* A situation fills the scene, from side to side. */
+.situation {
+  --trousers: #3d6157;
+  --trousers-shade: #2f4e46;
+}
+
+.scene.situation,
+.scene.situation:has(.top) {
+  height: min(300px, 40dvh);
+  padding: 0;
+}
+
+.scene.situation > svg {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  overflow: visible;
+}
+
+.situation text {
+  font-weight: 700;
+}
+
+.pictures.situations {
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+}
+
+.situations label > svg {
+  width: 100%;
+  border-radius: 12px;
+  background: var(--ink);
+  --trousers: #3d6157;
+  --trousers-shade: #2f4e46;
+}
+
+@media (min-width: 860px) {
+  .scene.situation,
+  .scene.situation:has(.top) {
+    height: auto;
+  }
+}
+
+/* It moves once, or slowly, and only in the lesson. */
+@media (prefers-reduced-motion: no-preference) {
+  .scene .drive-in {
+    animation: drive-in 2.4s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+  }
+
+  .scene .turning {
+    transform-origin: 252px 125px;
+    animation: turning 5s ease-in-out infinite alternate;
+  }
+
+  .scene .drive-by {
+    animation: drive-by 6s linear infinite;
+  }
+
+  .scene .walk {
+    animation: walk 6s ease-in-out infinite alternate;
+  }
+
+  .scene .wave {
+    transform-origin: 92px 66px;
+    animation: wave 1.1s ease-in-out 5 alternate;
+  }
+
+  .scene .lift {
+    animation: lift 3s ease-out both;
+  }
+}
+
+@keyframes drive-in {
+  from {
+    transform: translateX(-260px);
+  }
+}
+
+@keyframes turning {
+  to {
+    transform: rotate(-38deg);
+  }
+}
+
+@keyframes drive-by {
+  from {
+    transform: translateX(-420px);
+  }
+
+  to {
+    transform: translateX(560px);
+  }
+}
+
+@keyframes walk {
+  from {
+    transform: translateX(-60px);
+  }
+
+  to {
+    transform: translateX(60px);
+  }
+}
+
+@keyframes wave {
+  to {
+    transform: rotate(-22deg);
+  }
+}
+
+@keyframes lift {
+  from {
+    transform: translateY(92px);
   }
 }

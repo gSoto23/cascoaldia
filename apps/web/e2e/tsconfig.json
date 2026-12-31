@@ -6,7 +6,7 @@
     "lib": ["es2024", "dom"],
     "types": ["node"]
   },
-  "include": [".", "../playwright.config.ts"],
+  "include": [".", "../playwright.config.ts", "../src/ready-courses.ts"],
   "references": [
     { "path": "../../../packages/rules/test" },
     { "path": "../../api" },

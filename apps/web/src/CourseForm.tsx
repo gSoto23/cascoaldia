@@ -13,7 +13,8 @@ import { useNavigate, useParams } from 'react-router';
 import { explainError, send, useData } from './api.js';
 import { Back, Shell, Waiting } from './Shell.js';
 import { Icon } from './signs.js';
-import { PictureInput } from './pictures.js';
+import { PictureInput, SituationInput } from './pictures.js';
+import { readyCourses } from './ready-courses.js';
 
 const lesson: Lesson = { title: '', picture: 'helmet', text: '', doTip: '', dontTip: '' };
 const question: Question = { text: '', options: ['', ''], answer: 0 };
@@ -60,6 +61,7 @@ export function ExtraCourseForm() {
     <Editor
       course={id}
       own={published ?? undefined}
+      offerReady={!published}
       start={published?.content}
       title={name}
       hint={
@@ -88,6 +90,8 @@ interface EditorProps {
   start: CourseContent | undefined;
   title: string;
   hint: string;
+  /** Shows the courses that are already written. */
+  offerReady?: boolean;
 }
 
 /** The lesson or the question that is open. The others show only their title. */
@@ -96,7 +100,7 @@ interface Place {
   index: number;
 }
 
-function Editor({ course, own, start, title, hint }: EditorProps) {
+function Editor({ course, own, start, title, hint, offerReady }: EditorProps) {
   const navigate = useNavigate();
   const [content, setContent] = useState(() => start ?? blank);
   const [open, setOpen] = useState<Place | undefined>(
@@ -179,6 +183,38 @@ function Editor({ course, own, start, title, hint }: EditorProps) {
       <Back to="/ajustes/induccion" />
       <h1>{title}</h1>
       <p className="muted">{hint}</p>
+
+      {offerReady && content === blank && (
+        <section className="stack">
+          <h2>Capacitaciones listas</h2>
+          <p className="muted">
+            Traen lecciones, dibujos y examen. Antes de publicar, revisala con salud ocupacional y
+            ponele lo propio de tu planta.
+          </p>
+          <ul className="list">
+            {readyCourses.map((ready) => (
+              <li key={ready.name}>
+                <button
+                  className="line"
+                  onClick={() => {
+                    setContent(ready.content);
+                    setOpen(undefined);
+                  }}
+                >
+                  <span className="grow">
+                    <b>{ready.name}</b>
+                    <small>
+                      Lecciones: {ready.content.lessons.length}. Preguntas:{' '}
+                      {ready.content.questions.length}.
+                    </small>
+                  </span>
+                  <b>Usar</b>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <h2>Lecciones</h2>
       <ol className="editor">
@@ -380,6 +416,13 @@ function LessonFields({ lesson, name, onChange }: FieldsProps<Lesson> & { lesson
       </label>
       <PictureInput
         title="Dibujo"
+        name={name}
+        value={lesson.picture}
+        onChange={(picture) => {
+          onChange({ ...lesson, picture });
+        }}
+      />
+      <SituationInput
         name={name}
         value={lesson.picture}
         onChange={(picture) => {

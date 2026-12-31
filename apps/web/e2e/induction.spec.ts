@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { readyCourses } from '../src/ready-courses.js';
 import { enterPassword, expectNoOverflow, newCompany, sign, watch } from './manager.js';
 
 let company: Awaited<ReturnType<typeof newCompany>>;
@@ -18,6 +19,10 @@ async function takeCourse(page: Page, answers: string[]) {
   await page.getByRole('button', { name: 'Siguiente' }).click();
   await expect(heading(page, 'Si suena la alarma')).toBeVisible();
   await page.getByRole('button', { name: 'Ir al examen' }).click();
+  await answerExam(page, answers);
+}
+
+async function answerExam(page: Page, answers: string[]) {
   for (const [i, answer] of answers.entries()) {
     const last = i === answers.length - 1;
     const next = page.getByRole('button', { name: last ? 'Entregar el examen' : 'Siguiente' });
@@ -317,6 +322,39 @@ test('una persona no pasa, hace su inducción sola en su celular, recibe su equi
     // In words on a phone, and counted on a computer.
     const pending = page.getByText(/^(Por hacer: primeros auxilios|1 curso por hacer)$/);
     await expect(pending.filter({ visible: true })).toBeVisible();
+  });
+
+  await test.step('una capacitación lista se revisa, se publica y se hace con sus dibujos', async () => {
+    const name = 'Peatones y montacargas';
+    const course = readyCourses.find((one) => one.name === name)?.content;
+    if (!course) throw new Error(`Missing ${name}`);
+    await page.goto(company.at('/ajustes/cursos/nuevo'));
+    await page.getByLabel('Nombre del curso').fill(name);
+    await page.getByRole('checkbox', { name: 'Bodega' }).check();
+    await page.getByRole('button', { name: 'Seguir con las lecciones' }).click();
+    await page.getByRole('button', { name: `${name} Lecciones: 7` }).click();
+    await expect(heading(page, 'Capacitaciones listas')).toBeHidden();
+    await page.getByRole('button', { name: 'Cuidado con la parte de atrás' }).click();
+    await expect(page.getByRole('radio', { name: 'Al girar' })).toBeChecked();
+    await expectNoOverflow(page);
+    await page.getByRole('button', { name: 'Publicar' }).click();
+    await expect(page.getByText('Lecciones: 7. Preguntas: 6.')).toBeVisible();
+
+    await phone.reload();
+    await phone.getByRole('button', { name: `Hacer el curso: ${name}` }).click();
+    for (const [index, lesson] of course.lessons.entries()) {
+      await expect(heading(phone, lesson.title)).toBeVisible();
+      await expect(phone.locator('.scene.situation > svg')).toBeVisible();
+      await expectNoOverflow(phone);
+      const last = index === course.lessons.length - 1;
+      await phone.getByRole('button', { name: last ? 'Ir al examen' : 'Siguiente' }).click();
+    }
+    await answerExam(
+      phone,
+      course.questions.map(({ options, answer }) => options[answer] ?? ''),
+    );
+    await expect(phone.getByText(`${name} vale hasta el`)).toBeVisible();
+    await expectNoOverflow(phone);
   });
 
   await outside.close();
