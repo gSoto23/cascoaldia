@@ -533,12 +533,15 @@ Sin dependencias nuevas.
 | Clave del PIN | El PIN se guarda mezclado con `AUTH_SECRET`. Si esa clave cambia, cada persona crea su PIN de nuevo | Con solo la base robada no se pueden adivinar |
 | Intentos | Cinco PIN equivocados y solo un enlace nuevo lo abre. El celular que ya estaba adentro sigue. Desde una misma red, 20 fallos cada 15 minutos | Cuatro números se adivinan si nadie cuenta |
 | Celular | Recuerda a la persona 90 días. Prestado por el administrador, la olvida al volver al expediente | No hay que escribir el PIN cada día |
+| Afiche | Una hoja carta en PDF, con el código que lleva al perfil de esa planta, para pegarla en la pared. Pedido por Gerardo el 30 de diciembre de 2026 | Lo dibuja el servidor, así sale igual en cualquier computadora. El código solo no deja entrar: la primera vez sigue haciendo falta el enlace personal |
 | Contacto de emergencia | Nombre y teléfono. Lo pide el perfil la primera vez, y también lo escribe el administrador o viene en el Excel. Se borra cuando la persona se va | Es un dato de otra persona: lo ve solo el administrador |
 | Foto | La sube la persona y la aprueba el administrador antes de que la vea el guarda | Una foto cambiada dejaría entrar a otro con ese carné |
 | Reemplazo de equipo | La persona lo pide para algo que ya recibió y dice por qué: gastado, dañado, perdido o no le queda. El administrador lo entrega, lo pide o dice que no | Lo que nunca se entregó ya sale en la lista del administrador |
 | Dónde se ve | En Hoy y en Pedidos. Cuenta como algo que hace falta hoy, y se cierra solo con la entrega firmada | El administrador no lleva otra lista |
 | Reemplazo y portería | Pedirlo no cambia quién pasa. La portería sigue con las fechas | Nadie debería quedar afuera por avisar que algo se dañó |
 | Cédula | No se imprime en el carné ni llega al celular del guarda. Se guarda sin guiones | El guarda no la necesita |
+
+Dependencias nuevas del servidor, las dos para el afiche: `@fontsource/familjen-grotesk` 5.3.1 es la letra de RadarEPP en un archivo que el PDF acepta (la 6 ya no lo trae), y `uqr` 0.1.3 dibuja el código, igual que en la web.
 
 ### Pie de página y textos legales
 

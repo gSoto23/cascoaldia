@@ -16,7 +16,7 @@ import {
 import { Fragment, type ReactNode, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { AccountSection, useAccount } from './Account.js';
-import { explainError, send, useData } from './api.js';
+import { download, explainError, send, useData } from './api.js';
 import { Banner } from './Banner.js';
 import { CourseList } from './CourseSettings.js';
 import { QrCode } from './Badge.js';
@@ -164,18 +164,36 @@ export function Settings() {
 /** For someone who already has a PIN and changes phone. */
 function WorkersAddress() {
   const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
   const address = addressAt('/perfil');
+
+  async function take() {
+    setBusy(true);
+    setMessage('Preparando el afiche…');
+    try {
+      await download('/reports/poster');
+      setMessage('');
+    } catch (problem) {
+      setMessage(explainError(problem));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <section className="stack">
       <h2>Perfil de los usuarios</h2>
       <p>
-        Con este código entran a su carné y sus cursos, con su cédula y su PIN. Podés pegarlo en la
-        entrada. La primera vez cada persona necesita su propio enlace, que se crea en su
-        expediente.
+        Con este código entran a su carné y sus cursos, con su cédula y su PIN. Descargá el afiche y
+        pegalo donde todos lo vean. La primera vez cada persona necesita su propio enlace, que se
+        crea en su expediente.
       </p>
       <div className="pairing">
         <QrCode code={address} alt="Código para entrar al perfil" />
       </div>
+      <button className="pill main" disabled={busy} onClick={() => void take()}>
+        Descargar el afiche en PDF
+      </button>
       <button
         className="pill gray"
         onClick={() => {

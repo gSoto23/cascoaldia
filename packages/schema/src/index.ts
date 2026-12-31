@@ -5,6 +5,7 @@ export * from './contractors.js';
 export * from './equipment.js';
 export * from './gate.js';
 export * from './induction.js';
+export * from './logo.js';
 export * from './orders.js';
 export * from './people.js';
 export * from './profile.js';

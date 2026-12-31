@@ -322,3 +322,15 @@ test('another company has nothing to take out', async () => {
   expect((await pdf(other, 'between/entries', range)).text).toContain('No hay nada registrado.');
   expect((await plant.browser.send(`/api/reports/people/${person}/docx`)).status).toBe(400);
 });
+
+test('the poster takes the workers to the profile of their own company', async () => {
+  const [one, other] = [await newPlant(app, owner), await newPlant(app, owner)];
+  for (const plant of [one, other]) {
+    const response = await plant.browser.send('/api/reports/poster');
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toBe('application/pdf');
+    expect(response.headers.get('content-disposition')).toContain('afiche-radarepp.pdf');
+    const file = Buffer.from(await response.arrayBuffer()).toString('latin1');
+    expect(file).toContain(`/${plant.id}/perfil)`);
+  }
+});

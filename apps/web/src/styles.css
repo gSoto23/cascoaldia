@@ -596,6 +596,7 @@ body:has(.shell, .solo) {
 
 .exam-top {
   display: flex;
+  gap: 12px;
 }
 .exam h1 {
   font-size: 32px;
@@ -3739,18 +3740,24 @@ fieldset legend {
   font-weight: 700;
 }
 
-.top:has(.listen, .voice) {
+.top:has(.listen, .voice, .close) {
   right: 0;
   /* What is under the space between the buttons can be tapped. */
   pointer-events: none;
 }
 
-.top:has(.listen, .voice) > * {
+.top:has(.listen, .voice, .close) > * {
   pointer-events: auto;
 }
 
-.voice {
+.voice,
+.close {
   margin-left: auto;
+}
+
+.voice + .close,
+.listen + .close {
+  margin-left: 0;
 }
 
 .listen {

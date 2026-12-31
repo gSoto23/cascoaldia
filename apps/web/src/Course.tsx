@@ -148,6 +148,17 @@ export function Course({ course, name, onClose, onDeliver }: Props) {
       <Icon name="back" />
     </button>
   );
+  // Who only looks may leave from anywhere: there is nothing to lose.
+  const controls = (
+    <>
+      {control}
+      {!onDeliver && (
+        <button className="round close" aria-label="Cerrar" onClick={onClose}>
+          <Icon name="close" />
+        </button>
+      )}
+    </>
+  );
   const bar = (
     <div
       className="steps"
@@ -170,7 +181,7 @@ export function Course({ course, name, onClose, onDeliver }: Props) {
         bar={bar}
         heading={heading}
         silent={silent}
-        control={control}
+        control={controls}
         finished={finished}
         // The manager only looks.
         waits={Boolean(onDeliver && lesson.activity && !finished)}
@@ -190,7 +201,7 @@ export function Course({ course, name, onClose, onDeliver }: Props) {
     <main className="exam">
       <div className="exam-top">
         {back}
-        {control}
+        {controls}
       </div>
       {bar}
       <h1 ref={heading} tabIndex={-1} id="question">

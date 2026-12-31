@@ -22,6 +22,7 @@ import type { Manager } from '../access/access.service.js';
 import { Validate } from '../validate.js';
 import { drawExcel } from './excel.js';
 import { drawPdf } from './pdf.js';
+import { drawPoster } from './poster.js';
 import { fileName, type Report } from './report.js';
 import { ReportsService } from './reports.service.js';
 
@@ -35,6 +36,15 @@ export class ReportsController {
     @Query('search', new Validate(searchSchema)) search: string,
   ): Promise<ReportPeople> {
     return this.reports.findPeople(companyId, search);
+  }
+
+  /** For the wall: how the workers get to their badge and their courses. */
+  @Get('poster')
+  async poster(@CurrentManager() { companyId }: Manager): Promise<StreamableFile> {
+    return new StreamableFile(await drawPoster(await this.reports.poster(companyId)), {
+      type: types.pdf,
+      disposition: 'attachment; filename="afiche-radarepp.pdf"',
+    });
   }
 
   @Get('people/:id/:format')
