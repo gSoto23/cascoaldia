@@ -35,7 +35,7 @@ Está apagado hasta poner `SPEECH_KEY` y `SPEECH_VOICE`, la clave y la voz de El
 
 ## Voz de la biblioteca
 
-Cada lección y cada pregunta del examen se puede escuchar con el botón «Escuchar». En el examen lee la pregunta y las opciones en orden, sin decir cuál es la correcta. El texto siempre queda.
+Cada lección y cada pregunta del examen suena sola al abrirse. Un botón pequeño la calla, también en las que siguen, o la repite. Si el celular bloquea el sonido, sale el botón «Escuchar». En el examen lee la pregunta y las opciones en orden, sin decir cuál es la correcta. El texto siempre queda.
 
 - La voz se ofrece solo si el texto es exactamente el grabado: el audio nunca contradice al texto.
 - Es la voz «Mike - Warm, Deep & Smooth» de ElevenLabs, modelo `eleven_v4`, grabada una sola vez con el plan Starter, que permite el uso comercial. Los audios están en `apps/web/public/narration`. El celular no se conecta con ElevenLabs, y a ElevenLabs solo se le manda el texto de las lecciones y del examen.
