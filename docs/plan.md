@@ -669,4 +669,6 @@ Medido el 30 de diciembre de 2026 en esta computadora. Los tiempos sirven para c
 | Listas de portería de 500 personas | 69 por segundo | 26 por segundo |
 | Escaneos guardados | 38.800 de 38.800 | 38.800 de 38.800 |
 
+En stage, el 31 de diciembre de 2026, 800 escaneos a la vez se guardaron sin una falla. Los resultados y cómo repetir la prueba están en [carga.md](carga.md).
+
 Con 800 celulares, renovar la lista cada dos minutos pide unas 7 por segundo. Es lo que primero va a pedir un servidor más grande.
