@@ -1,5 +1,9 @@
 import { ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import {
+  accidentAgents,
+  accidentForms,
+  accidentTraumas,
+  bodyParts,
   type DataRequest,
   reasonText,
   requestName,
@@ -7,6 +11,7 @@ import {
   writtenSizes,
 } from '@radarepp/schema';
 import type { Manager } from '../access/access.service.js';
+import { AccidentsService } from '../accidents/accidents.service.js';
 import { ContractorsService } from '../contractors/contractors.service.js';
 import { Database, type Transaction } from '../db/database.js';
 import { EquipmentService } from '../equipment/equipment.service.js';
@@ -43,6 +48,7 @@ const purposes: [string, string][] = [
   ['Firma', 'Dejar constancia de lo que recibió.'],
   ['Cursos y respuestas', 'Comprobar que recibió la capacitación.'],
   ['Ingresos', 'Controlar quién entra y saber quién estuvo en la planta.'],
+  ['Accidentes', 'Avisar al seguro, investigar por qué pasaron y evitar que se repitan.'],
   ['Contacto de emergencia', 'Llamarlo si a la persona le pasa algo.'],
 ];
 
@@ -60,6 +66,7 @@ export class CopyService {
     @Inject(GateService) private readonly gate: GateService,
     @Inject(OrdersService) private readonly orders: OrdersService,
     @Inject(PinsService) private readonly pins: PinsService,
+    @Inject(AccidentsService) private readonly accidents: AccidentsService,
   ) {}
 
   async forManager(manager: Manager, requestId: string): Promise<Report> {
@@ -121,8 +128,18 @@ export class CopyService {
       (await this.equipment.catalog(companyId)).equipment.map((item) => [item.id, item.name]),
     );
     const found = await this.database.withCompany(companyId, (tx) => this.read(tx, id, maker));
-    const { heading, person, deliveries, exams, permits, payrolls, entries, kept, requests } =
-      found;
+    const {
+      heading,
+      person,
+      deliveries,
+      exams,
+      permits,
+      payrolls,
+      entries,
+      kept,
+      requests,
+      accidents,
+    } = found;
     const { asked, ordered } = found.orders;
 
     const signatures: Cell[] = [];
@@ -359,6 +376,33 @@ export class CopyService {
             [states[request.state], request.question, request.answer].filter(Boolean).join('\n'),
           ]),
         ),
+        section(
+          'Accidentes',
+          [
+            ['Fecha', 0.14],
+            ['Qué pasó', 0.36],
+            ['Lesión', 0.3],
+            ['Dejó de trabajar', 0.1],
+            ['Volvió', 0.1],
+          ],
+          // Who saw it is someone else.
+          accidents.map((one) => [
+            day(one.occurredOn),
+            [one.where, one.activity, one.story].join('\n'),
+            [
+              one.form && accidentForms[one.form],
+              one.agent && accidentAgents[one.agent],
+              one.trauma && accidentTraumas[one.trauma],
+              (one.bodyParts ?? []).map((part) => bodyParts[part]).join(', '),
+              one.injuryDetail,
+              one.firstAid,
+            ]
+              .filter(Boolean)
+              .join('\n'),
+            day(one.stoppedOn),
+            day(one.returnedOn),
+          ]),
+        ),
       ],
     };
   }
@@ -375,6 +419,7 @@ export class CopyService {
       orders: await this.orders.askedBy(tx, id),
       kept: await this.pins.kept(tx, id),
       requests: await this.requests.of(tx, id),
+      accidents: await this.accidents.of(tx, id),
     };
   }
 }

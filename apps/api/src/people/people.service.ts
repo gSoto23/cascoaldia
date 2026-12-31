@@ -315,6 +315,15 @@ export class PeopleService {
     return new Map(found.map((person) => [person.id, person.name]));
   }
 
+  /** Name and kind by id, also of those who left. */
+  async kinds(tx: Transaction, ids: string[]) {
+    const found = await tx
+      .select({ id: people.id, name: people.name, kind: people.kind })
+      .from(people)
+      .where(inArray(people.id, ids));
+    return new Map(found.map((person) => [person.id, person]));
+  }
+
   /** Also of those who left. Only for the copy of the whole account. */
   async allNames(tx: Transaction): Promise<Map<string, string>> {
     const found = await tx.select({ id: people.id, name: people.name }).from(people);

@@ -6,6 +6,7 @@ import type { Readable } from 'node:stream';
 import { setImmediate as breathe } from 'node:timers/promises';
 import yazl from 'yazl';
 import type { Manager } from '../access/access.service.js';
+import { accidentTopics } from '../accidents/copy.js';
 import { AdministrationService } from '../administration/administration.service.js';
 import { contractorTopics, documentFiles } from '../contractors/copy.js';
 import { Database, type Transaction } from '../db/database.js';
@@ -57,6 +58,7 @@ export const topics: Topic[] = [
   ...contractorTopics,
   ...gateTopics,
   ...profileTopics,
+  ...accidentTopics,
   requestsTopic,
   copiesTopic,
 ];

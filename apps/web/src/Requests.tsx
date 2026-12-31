@@ -325,7 +325,12 @@ export function NewRequest() {
       hint="Para lo que llega en papel, por teléfono o en persona. Los días cuentan desde que la recibiste."
     >
       {!person ? (
-        <ChoosePerson onChoose={setPerson} />
+        <ChoosePerson
+          onChoose={setPerson}
+          onNobody={() => {
+            setPerson({ id: null, name: '' });
+          }}
+        />
       ) : (
         <Form
           action="Registrar la solicitud"
@@ -387,7 +392,13 @@ export function NewRequest() {
   );
 }
 
-function ChoosePerson({ onChoose }: { onChoose: (person: Someone) => void }) {
+interface ChoosePersonProps {
+  onChoose: (person: { id: string; name: string }) => void;
+  /** For someone who is not on the list. Without it, only those of the list. */
+  onNobody?: () => void;
+}
+
+export function ChoosePerson({ onChoose, onNobody }: ChoosePersonProps) {
   const [search, setSearch] = useState('');
   const wanted = useSettled(search.trim());
   const { data, error } = useData(
@@ -417,6 +428,7 @@ function ChoosePerson({ onChoose }: { onChoose: (person: Someone) => void }) {
               <small>{active ? position : `${position}. Ya no viene a la planta`}</small>
             </span>
             <button
+              type="button"
               className="pill gray small"
               aria-label={`Elegir a ${name}`}
               onClick={() => {
@@ -430,14 +442,11 @@ function ChoosePerson({ onChoose }: { onChoose: (person: Someone) => void }) {
         {wanted && data?.found === 0 && <li className="line">No hay nadie con ese dato.</li>}
         {error && <li className="line bad">{error}</li>}
       </ul>
-      <button
-        className="link"
-        onClick={() => {
-          onChoose({ id: null, name: '' });
-        }}
-      >
-        No está en la lista
-      </button>
+      {onNobody && (
+        <button className="link" onClick={onNobody}>
+          No está en la lista
+        </button>
+      )}
     </div>
   );
 }

@@ -242,6 +242,37 @@ const rows: Record<string, (company: string) => Record<string, unknown>> = {
     token_hash: company,
     state: 'approved',
   }),
+  accidents: (company) => ({
+    company_id: company,
+    id: sameId(company),
+    occurred_on: '2026-01-01',
+    occurred_at: '08:00',
+    shift: '',
+    place: 'usual',
+    where_exactly: 'Bodega',
+    route: '',
+    activity: 'Inventada',
+    story: 'Inventada',
+    equipment: 'yes',
+    witnesses: '[]',
+    person_id: sameId(company),
+    form: 'fall',
+    agent: 'other',
+    trauma: 'hit',
+    body_parts: '["hand"]',
+    injury_detail: '',
+    first_aid: '',
+    fatal: false,
+    registered_by: 'Persona Inventada',
+  }),
+  accident_settings: (company) => ({
+    company_id: company,
+    policy: '',
+    workplace: '',
+    email: '',
+    phone: '',
+    representative: '',
+  }),
   account_copies: (company) => ({
     company_id: company,
     id: sameId(company),
@@ -382,6 +413,7 @@ test('a row cannot point to something of another company', async () => {
     ['replacements', 'person_id'],
     ['data_requests', 'person_id'],
     ['join_requests', 'person_id'],
+    ['accidents', 'person_id'],
   ] as const) {
     const fresh = randomUUID();
     const row = { ...rows[table]?.(A), [column]: B };
@@ -495,6 +527,16 @@ test('what someone asked about their data can only be completed and answered', a
   }
   const answered = await asCompanyA(() => app.query(`update data_requests set outcome = 'done'`));
   expect(answered.rowCount).toBe(1);
+});
+
+test('an accident is never deleted, and who wrote it stays', async () => {
+  for (const statement of [
+    `update accidents set registered_by = 'Otra'`,
+    'delete from accidents',
+    'delete from accident_settings',
+  ]) {
+    await expect(asCompanyA(() => app.query(statement))).rejects.toMatchObject({ code: '42501' });
+  }
 });
 
 test('what someone wrote to join is only approved or refused', async () => {

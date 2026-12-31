@@ -18,6 +18,7 @@ const all = [
   { to: '/personal', icon: 'person', name: 'Usuarios' },
   { to: '/contratistas', icon: 'barrier', name: 'Contratistas' },
   { to: '/ingresos', icon: 'document', name: 'Ingresos' },
+  { to: '/accidentes', icon: 'cross', name: 'Accidentes' },
   { to: '/ajustes', icon: 'settings', name: 'Ajustes' },
 ] as const;
 /** Pages that are not in the menu, and the one they are opened from. */

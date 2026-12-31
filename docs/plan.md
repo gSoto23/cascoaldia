@@ -212,6 +212,26 @@ La cuenta es la responsable de los datos y RadarEPP los trata por encargo. Eso e
 - Lo pedido no se puede cambiar ni borrar. Solo se completa y se responde.
 - El aviso por correo a los administradores no dice quién la hizo.
 
+### Accidentes de trabajo
+
+Sección propia en el menú, con los días que lleva la planta sin accidentes.
+
+| Obligación | Cómo la cumple el sistema |
+| --- | --- |
+| Avisar al INS en 8 días hábiles desde que ocurrió ([Código de Trabajo](https://www.tse.go.cr/pdf/normativa/codigodetrabajo.pdf), arts. 214 y 221) | Fecha límite en Hoy hasta que se anota el aviso. Los feriados no se descuentan: la fecha puede salir antes, nunca después |
+| Los datos del aviso (art. 222) | PDF en el orden del [formulario del INS](https://www.grupoins.com/media/qsclb1pi/1000648-aviso-accidente-o-enfermedad-edit.pdf), versión 09/2025, con lo que falta marcado. No es el formulario ni se manda solo |
+| Averiguar cómo pasó (art. 214) | Actos, condiciones, causas y acciones con responsable y fecha |
+
+- La cuenta empieza de nuevo con cada persona lesionada en el trabajo, también de un contratista. No la cortan los accidentes de trayecto ni los incidentes sin lesión. Cuando es distinta, se muestra también la cuenta de los que dejaron a alguien sin trabajar. Es una decisión del producto: no encontramos una norma del país que la defina.
+- Los días sin trabajar no cuentan el del accidente, como pide la [resolución de la OIT de 1998](https://webapps.ilo.org/public/spanish/bureau/stat/download/res/occinj.pdf).
+- Salario, cuenta bancaria, dirección y otros datos que solo pide el INS no se guardan: van de la pantalla al PDF.
+- El informe para jefaturas no trae cédula, testigos ni detalle de la lesión. El expediente completo sí.
+- El aviso de un contratista le toca a su empresa.
+- Un accidente no se borra. Si se registró por error, se anula con el motivo y deja de contar.
+- Bodega no ve esta sección.
+- **Falta:** enfermedades del trabajo, que usan otras casillas del formulario, y las tasas de frecuencia y gravedad, que necesitan las horas trabajadas.
+- **No recibe datos reales hasta que el abogado responda la pregunta sobre la lesión.**
+
 ### Cierre de cuenta
 
 1. El cliente avisa por escrito que se va.
@@ -239,6 +259,7 @@ Se construye en la primera versión, con doble candado: el administrador lo habi
 - [ ] ¿Basta el permiso escrito para la ficha médica, o debe manejarla un profesional de salud?
 - [ ] ¿Qué valor tiene la firma hecha con el dedo en la entrega de equipo?
 - [ ] ¿Guardar los datos en Estados Unidos exige una cláusula o un permiso adicional?
+- [ ] ¿Con qué base y con qué resguardo puede la planta guardar la lesión de un accidente de trabajo, y por cuánto tiempo?
 - [ ] ¿Qué condiciones tendría confirmar la cara del trabajador con la cámara?
 
 ## Servidores y costos
