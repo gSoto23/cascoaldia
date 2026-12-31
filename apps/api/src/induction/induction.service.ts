@@ -34,8 +34,6 @@ import {
   inductionLinks,
 } from './schema.js';
 
-/** A link must not let anyone fill the database. */
-
 const conflict = (code: Conflict['code']) => new ConflictException({ code } satisfies Conflict);
 
 /** Courses and exams. It knows people only by id. */
