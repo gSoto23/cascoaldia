@@ -2,6 +2,7 @@ import { readdir } from 'node:fs/promises';
 import { expect, type Page, test } from '@playwright/test';
 import { library } from '../../api/src/induction/library.js';
 import { enterPassword, expectNoOverflow, newCompany, sign, watch } from './manager.js';
+import { practice } from './practice.js';
 
 let company: Awaited<ReturnType<typeof newCompany>>;
 
@@ -419,7 +420,7 @@ test('una persona no pasa, hace su inducción sola en su celular, recibe su equi
     await phone.getByRole('button', { name: `Hacer el curso: ${name}` }).click();
     for (const [index, lesson] of course.lessons.entries()) {
       await expect(heading(phone, lesson.title)).toBeVisible();
-      await expect(phone.locator('.scene.situation > svg')).toBeVisible();
+      await expect(phone.locator('.scene.situation > svg:not(.spots)')).toBeVisible();
       await expectNoOverflow(phone);
       await expectVoice(phone);
       if (index === 0) {
@@ -433,7 +434,11 @@ test('una persona no pasa, hace su inducción sola en su celular, recibe su equi
         await expectVoice(phone);
       }
       const last = index === course.lessons.length - 1;
-      await phone.getByRole('button', { name: last ? 'Ir al examen' : 'Siguiente' }).click();
+      const next = phone.getByRole('button', { name: last ? 'Ir al examen' : 'Siguiente' });
+      if (lesson.activity) await expect(next).toBeDisabled();
+      await practice(phone, lesson);
+      await expectNoOverflow(phone);
+      await next.click();
     }
     await answerExam(
       phone,

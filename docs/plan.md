@@ -526,7 +526,7 @@ Sin dependencias nuevas.
 | Otros cursos | Aparte de la inducción. Se asignan por puesto, desde el curso o desde el puesto, y también a una sola persona | El puesto ya decide el equipo, y siempre hay excepciones |
 | Curso obligatorio | Lo marca el administrador en cada curso. Sin él no se pasa en la portería; si no es obligatorio, solo queda pendiente. La inducción siempre es obligatoria | No todo curso debe dejar a alguien afuera |
 | Curso sin publicar | No se le pide a nadie | Nadie debe quedar afuera por algo que no puede hacer |
-| Biblioteca de cursos | Cursos terminados, con dibujos propios, voz y examen. El administrador solo escoge quién los hace: un puesto o toda la planta. La primera es [Peatones y montacargas](capacitaciones.md). Decidido por Gerardo el 30 de diciembre de 2026 | Reemplaza las capacitaciones que se abrían en el editor. El editor queda para lo propio de cada planta |
+| Biblioteca de cursos | Cursos terminados, con dibujos propios, voz y examen. El administrador solo escoge quién los hace: un puesto o toda la planta. Hay [diez cursos interactivos](capacitaciones.md), en borrador hasta la revisión profesional. Decidido por Gerardo el 30 de diciembre de 2026 | Reemplaza las capacitaciones que se abrían en el editor. El editor queda para lo propio de cada planta |
 | Quitar un curso | Deja de pedirse, y sus exámenes quedan en el historial | Los exámenes son constancia |
 | Permiso | La persona acepta los términos y condiciones, y queda guardada la versión y la fecha. El texto lo aprueba el abogado | Gerardo confirmó que ya tiene la autorización legal |
 | Enlace | Sirve una vez, para crear el PIN. Uno nuevo cambia el PIN y saca a los celulares que tenía | Quien encuentre un enlace viejo no puede entrar |

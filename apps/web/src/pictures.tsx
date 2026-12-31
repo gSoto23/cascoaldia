@@ -1,5 +1,5 @@
 import type { Lesson, Picture, Situation } from '@radarepp/schema';
-import { situations } from './Forklift.js';
+import { situations } from './scenes/index.js';
 import { Sign } from './signs.js';
 
 export const pictureNames: Record<Picture, string> = {
@@ -43,7 +43,8 @@ const groups: [string, Picture[]][] = [
   ['Otro', ['other']],
 ];
 
-export const situationNames: Record<Situation, string> = {
+/** The ones offered to a plant that writes its own course. The rest belong to the library. */
+export const situationNames: Partial<Record<Situation, string>> = {
   'forklift-distance': 'Dejar espacio',
   'forklift-blind': 'No te ve',
   'forklift-turn': 'Al girar',

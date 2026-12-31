@@ -5,7 +5,7 @@ import { asked, spoken } from './spoken.js';
 const files: Record<string, string | undefined> = recordings;
 
 /** Only while it says exactly what was recorded: a voice must not contradict the text. */
-const recordingOf = (text: string) => {
+export const recordingOf = (text: string) => {
   const file = files[text];
   return file && `/narration/${file}`;
 };
