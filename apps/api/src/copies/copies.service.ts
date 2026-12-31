@@ -20,6 +20,7 @@ import { peopleTopic, photoFiles } from '../people/copy.js';
 import { PeopleService } from '../people/people.service.js';
 import { requestsTopic } from '../privacy/copy-topic.js';
 import { profileTopics } from '../profile/copy.js';
+import { brandTopic } from '../brand/copy.js';
 import { drawExcel } from '../reports/excel.js';
 import { type Cell, fileName, written } from '../reports/report.js';
 import { ReportsService } from '../reports/reports.service.js';
@@ -59,6 +60,7 @@ export const topics: Topic[] = [
   ...gateTopics,
   ...profileTopics,
   ...accidentTopics,
+  brandTopic,
   requestsTopic,
   copiesTopic,
 ];

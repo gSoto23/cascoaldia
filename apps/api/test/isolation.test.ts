@@ -273,6 +273,7 @@ const rows: Record<string, (company: string) => Record<string, unknown>> = {
     phone: '',
     representative: '',
   }),
+  company_brands: (company) => ({ company_id: company, color: '#1557d6' }),
   account_copies: (company) => ({
     company_id: company,
     id: sameId(company),
@@ -534,6 +535,7 @@ test('an accident is never deleted, and who wrote it stays', async () => {
     `update accidents set registered_by = 'Otra'`,
     'delete from accidents',
     'delete from accident_settings',
+    'delete from company_brands',
   ]) {
     await expect(asCompanyA(() => app.query(statement))).rejects.toMatchObject({ code: '42501' });
   }

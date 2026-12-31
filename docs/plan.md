@@ -232,6 +232,13 @@ Sección propia en el menú, con los días que lleva la planta sin accidentes.
 - **Falta:** enfermedades del trabajo, que usan otras casillas del formulario, y las tasas de frecuencia y gravedad, que necesitan las horas trabajadas.
 - **No recibe datos reales hasta que el abogado responda la pregunta sobre la lesión.**
 
+### Marca de la cuenta en los PDF
+
+- En Ajustes, el administrador pone el logo y un color. Salen arriba en todos los reportes y en el afiche. Sin logo sale el nombre de la empresa.
+- RadarEPP va solo en el pie, pequeño y gris. Decidido por Gerardo el 31 de diciembre de 2026: sin marca de agua.
+- El logo se vuelve a dibujar sobre blanco, que es como se imprime. Uno blanco se rechaza porque no se vería.
+- Los Excel no llevan logo.
+
 ### Cierre de cuenta
 
 1. El cliente avisa por escrito que se va.

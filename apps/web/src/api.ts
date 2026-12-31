@@ -16,6 +16,7 @@ const conflicts: Record<Conflict['code'], string> = {
   PIN_TOO_EASY: 'Ese PIN es muy fácil de adivinar. Probá con otro.',
   NAME_TAKEN: 'Ya existe uno con ese nombre.',
   IMAGE_REJECTED: 'No se pudo usar esa foto. Probá con otra.',
+  LOGO_INVISIBLE: 'Ese logo casi no se ve sobre blanco. Usá la versión a color o en negro.',
   SIGNATURE_EMPTY: 'Falta la firma.',
   COURSE_CHANGED: 'Alguien más la cambió mientras la editabas. Volvé a abrirla.',
   EXAM_CHANGED: 'Este curso cambió. Volvé a abrirlo para hacer el examen.',

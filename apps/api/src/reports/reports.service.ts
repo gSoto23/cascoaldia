@@ -14,6 +14,7 @@ import {
   writtenSizes,
 } from '@radarepp/schema';
 import { AccessService, type Manager } from '../access/access.service.js';
+import { BrandService } from '../brand/brand.service.js';
 import { ContractorsService } from '../contractors/contractors.service.js';
 import { Database, type Transaction } from '../db/database.js';
 import { describeError } from '../db/errors.js';
@@ -58,6 +59,7 @@ export class ReportsService {
     @Inject(InductionService) private readonly induction: InductionService,
     @Inject(ContractorsService) private readonly contractors: ContractorsService,
     @Inject(GateService) private readonly gate: GateService,
+    @Inject(BrandService) private readonly brand: BrandService,
   ) {}
 
   findPeople(companyId: string, search: string): Promise<ReportPeople> {
@@ -65,9 +67,13 @@ export class ReportsService {
   }
 
   async poster(companyId: string): Promise<Poster> {
-    const company = await this.database.withCompany(companyId, (tx) => this.access.company(tx));
+    const { company, brand } = await this.database.withCompany(companyId, async (tx) => ({
+      company: await this.access.company(tx),
+      brand: await this.brand.printed(tx),
+    }));
     if (!company) throw new ForbiddenException();
-    return { company: company.name, address: `${await this.access.addressOf(companyId)}/perfil` };
+    const address = `${await this.access.addressOf(companyId)}/perfil`;
+    return { company: company.name, brand, address };
   }
 
   async person(manager: Manager, id: string): Promise<Report> {
@@ -335,6 +341,7 @@ export class ReportsService {
     const now = new Date();
     return {
       company: company.name,
+      brand: await this.brand.printed(tx),
       made: `Hecho el ${written(dayOf(now))} a las ${hour(now.toISOString())} por ${name}`,
     };
   }

@@ -879,6 +879,28 @@ textarea {
   }
 }
 
+/* As the top of a printed page. */
+.letterhead {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 0;
+  border-bottom: 3px solid var(--line);
+  background: #fff;
+}
+
+.letterhead img {
+  max-width: 200px;
+  max-height: 54px;
+}
+
+input[type='color'] {
+  width: 96px;
+  height: 52px;
+  padding: 6px;
+}
+
 /* Six names in the menu, whole. */
 @media (width < 500px) {
   .menu a:not(.pill) {

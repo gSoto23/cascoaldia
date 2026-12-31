@@ -60,6 +60,8 @@ import { PinsService } from './profile/pins.service.js';
 import { AccidentReportsService } from './accidents/accident-reports.service.js';
 import { AccidentsController } from './accidents/accidents.controller.js';
 import { AccidentsService } from './accidents/accidents.service.js';
+import { BrandController } from './brand/brand.controller.js';
+import { BrandService } from './brand/brand.service.js';
 import {
   ProfileController,
   EntranceController,
@@ -106,6 +108,7 @@ class AppModule {
         ManagersController,
         CopiesController,
         AccidentsController,
+        BrandController,
       ],
       providers: [
         { provide: ENV, useValue: env },
@@ -142,6 +145,7 @@ class AppModule {
         BillingService,
         CopiesService,
         AccidentsService,
+        BrandService,
         AccidentReportsService,
         { provide: APP_GUARD, useClass: AccessGuard },
         { provide: APP_FILTER, useClass: ErrorsFilter },

@@ -1,6 +1,7 @@
 export * from './copies.js';
 export * from './access.js';
 export * from './accidents.js';
+export * from './brand.js';
 export * from './administration.js';
 export * from './billing.js';
 export * from './contractors.js';

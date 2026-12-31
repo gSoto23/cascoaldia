@@ -53,7 +53,7 @@ const sheetFile = ({ widths, rows, titled }: Sheet) =>
     .join('')}</cols><sheetData>${rows.join('')}</sheetData></worksheet>`;
 
 /** A sheet with the data of the report, and one for each section. */
-export function drawExcel(report: Report): Buffer {
+export function drawExcel(report: Omit<Report, 'brand'>): Buffer {
   const { title, company, made, facts, sections } = report;
   const sheets: Sheet[] = [
     {

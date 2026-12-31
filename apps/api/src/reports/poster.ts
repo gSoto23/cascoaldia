@@ -3,9 +3,11 @@ import PDFDocument from 'pdfkit';
 import { fileURLToPath } from 'node:url';
 import { encode } from 'uqr';
 import { collect, known } from './pdf.js';
+import type { PrintedBrand } from './report.js';
 
 export interface Poster {
   company: string;
+  brand: PrintedBrand;
   /** Where the code takes them. */
   address: string;
 }
@@ -69,7 +71,7 @@ const worker = [
 ] as const;
 
 /** One letter page for the wall, with the code that takes the workers to their profile. */
-export function drawPoster({ company, address }: Poster): Promise<Buffer> {
+export function drawPoster({ company, brand, address }: Poster): Promise<Buffer> {
   const doc = new PDFDocument({
     size: 'LETTER',
     margin: 0,
@@ -79,20 +81,20 @@ export function drawPoster({ company, address }: Poster): Promise<Buffer> {
   const { width, height } = doc.page;
 
   drawWall();
-  drawLogo();
+  drawCompany();
   doc
-    .font(MEDIUM, 14)
+    .font(BOLD, 56)
     .fillColor(INK)
-    .text(known(company), 330, 44, { width: width - MARGIN - 330, align: 'right' });
-  doc.font(BOLD, 56).text('Tu carné y tus cursos, en tu celular', MARGIN, 100, {
-    width: width - MARGIN * 2,
-    characterSpacing: -2.4,
-    lineGap: -12,
-  });
+    .text('Tu carné y tus cursos, en tu celular', MARGIN, 100, {
+      width: width - MARGIN * 2,
+      characterSpacing: -2.4,
+      lineGap: -12,
+    });
   drawWorker();
   drawPhone();
   drawCode();
   drawSteps();
+  drawMaker();
   doc.end();
   return done;
 
@@ -113,12 +115,40 @@ export function drawPoster({ company, address }: Poster): Promise<Buffer> {
     doc.restore();
   }
 
-  function drawLogo() {
-    doc.save().translate(MARGIN, 36).scale(0.36);
-    doc.path(logo.rings).fill(INK).path(logo.beam).fill('#ffffff').restore();
-    doc.save().translate(84, 44).scale(0.17);
-    doc.path(logo.radar).fill(INK).path(logo.tape).fill(INK);
-    doc.translate(logo.eppAt, 0).path(logo.epp).fill(LIME).restore();
+  /** The poster is of the plant: its logo on white, as it was made, or its name. */
+  function drawCompany() {
+    if (!brand.logo) {
+      doc
+        .font(BOLD, 24)
+        .fillColor(INK)
+        .text(known(company), MARGIN, 40, {
+          width: width - MARGIN * 2,
+          height: 30,
+          ellipsis: true,
+        });
+      return;
+    }
+    // A PNG says its size here.
+    const [across, down] = [brand.logo.readUInt32BE(16), brand.logo.readUInt32BE(20)];
+    const scale = Math.min(190 / across, 40 / down);
+    const [wide, high] = [across * scale, down * scale];
+    doc.roundedRect(MARGIN, 28, wide + 24, 56, 14).fill('#ffffff');
+    doc.image(brand.logo, MARGIN + 12, 28 + (56 - high) / 2, { width: wide });
+  }
+
+  /** Small, in the corner. */
+  function drawMaker() {
+    doc
+      .save()
+      .translate(width - MARGIN - 82, 738)
+      .scale(0.13);
+    doc.path(logo.rings).fill(GRAY).path(logo.beam).fill(GRAY).restore();
+    doc
+      .font(MEDIUM, 11)
+      .fillColor(GRAY)
+      .text('RadarEPP', width - MARGIN - 64, 737.5, {
+        lineBreak: false,
+      });
   }
 
   function drawWorker() {

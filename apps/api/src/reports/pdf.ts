@@ -1,12 +1,16 @@
+import { logo } from '@radarepp/schema';
 import PDFDocument from 'pdfkit';
 import { type Cell, type Report, type Section, written } from './report.js';
 
 const INK = '#12261f';
 const GRAY = '#4a5b55';
+/** Readable, and still quieter than the rest. */
+const LIGHT = '#6b7a75';
 const LINE = '#dfe6e3';
 const MARGIN = 42;
 /** Between two columns. */
 const GAP = 8;
+const LOGO = { width: 150, height: 40 };
 const PHOTO = 110;
 const SIGNATURE = { width: 84, height: 28 };
 
@@ -38,14 +42,18 @@ export function drawPdf(report: Report): Promise<Buffer> {
     size: 'LETTER',
     margin: MARGIN,
     bufferPages: true,
-    info: { Title: `${report.title}: ${report.about}`, Author: 'RadarEPP' },
+    info: {
+      Title: `${report.title}: ${report.about}`,
+      Author: known(report.company),
+      Creator: 'RadarEPP',
+    },
   });
   const done = collect(doc);
   const width = doc.page.width - MARGIN * 2;
   // Leaves room for the number of the page.
   const bottom = doc.page.height - MARGIN - 18;
 
-  doc.font('Helvetica').fontSize(10).fillColor(GRAY).text(known(report.company));
+  drawLetterhead();
   doc.font('Helvetica-Bold').fontSize(22).fillColor(INK).text(known(report.title));
   doc.font('Helvetica').fontSize(9).fillColor(GRAY).text(known(report.made)).moveDown(1);
   for (const [name, value] of report.facts) {
@@ -77,14 +85,44 @@ export function drawPdf(report: Report): Promise<Buffer> {
       .fontSize(8)
       .fillColor(GRAY)
       .text(known(`${report.title}: ${report.about}`), MARGIN, bottom + 14, {
-        width: width - 100,
+        width: width - 170,
         height: 10,
         ellipsis: true,
       })
       .text(`Página ${page + 1} de ${count}`, MARGIN, bottom + 14, { width, align: 'right' });
+    // Small and gray: the page is of the account.
+    const at = MARGIN + width - 122;
+    doc
+      .save()
+      .translate(at, bottom + 13)
+      .scale(0.08);
+    doc.path(logo.rings).fill(LIGHT).path(logo.beam).fill(LIGHT).restore();
+    doc
+      .fontSize(7)
+      .fillColor(LIGHT)
+      .text('RadarEPP', at + 11, bottom + 14.5, { lineBreak: false });
   }
   doc.end();
   return done;
+
+  /** The logo of the account, or its name, over a thin line of its color. */
+  function drawLetterhead() {
+    const { color, logo: own } = report.brand;
+    const name = known(report.company);
+    if (own) {
+      doc.image(own, MARGIN, MARGIN - 8, { fit: [LOGO.width, LOGO.height], valign: 'center' });
+      const right = { width: width - LOGO.width - 20, align: 'right' as const };
+      doc.font('Helvetica').fontSize(10).fillColor(GRAY);
+      const height = doc.heightOfString(name, right);
+      doc.text(name, MARGIN + LOGO.width + 20, MARGIN - 8 + (LOGO.height - height) / 2, right);
+      doc.y = MARGIN - 8 + LOGO.height + 8;
+    } else {
+      doc.font('Helvetica-Bold').fontSize(12).fillColor(INK).text(name).moveDown(0.5);
+    }
+    doc.rect(MARGIN, doc.y, width, color ? 2 : 0.6).fill(color ?? LINE);
+    doc.x = MARGIN;
+    doc.y += 14;
+  }
 
   function drawSection({ title, columns, rows }: Section) {
     const total = columns.reduce((sum, column) => sum + column.width, 0);
