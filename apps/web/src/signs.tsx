@@ -1,6 +1,6 @@
 import type { Picture, Situation } from '@radarepp/schema';
 import type { ReactNode } from 'react';
-import { situations } from './Forklift.js';
+import { situations } from './scenes/index.js';
 import { products } from './Worker.js';
 
 /** Blue circle: something to do. Green square: go. Red octagon: stop. Yellow triangle: attention. */
@@ -481,6 +481,8 @@ interface ScreenProps {
   scene: keyof typeof scenes;
   /** Goes in the place of the drawing. */
   video?: ReactNode;
+  /** Of the size of the drawing, to touch it. */
+  over?: ReactNode;
   /** Floats over the scene. */
   top?: ReactNode;
   /** Leaves more room under the scene. */
@@ -489,7 +491,7 @@ interface ScreenProps {
 }
 
 /** One big drawing: on top on a phone, on the left on a computer. */
-export function Screen({ scene, video, top, short, children }: ScreenProps) {
+export function Screen({ scene, video, over, top, short, children }: ScreenProps) {
   return (
     <main className="screen">
       <div
@@ -501,6 +503,7 @@ export function Screen({ scene, video, top, short, children }: ScreenProps) {
         aria-hidden={!top}
       >
         {video || scenes[scene]}
+        {over}
         {top && <div className="top">{top}</div>}
       </div>
       <div className="content">{children}</div>

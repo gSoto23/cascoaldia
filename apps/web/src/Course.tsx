@@ -1,9 +1,10 @@
 import type { CourseContent, CourseMaterial, ExamInput, ExamResult } from '@radarepp/schema';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ReactNode, type RefObject, useEffect, useRef, useState } from 'react';
+import { Activity, useFinding } from './Activity.js';
 import { explainError } from './api.js';
 import { written } from './dates.js';
 import { mediaAddress } from './media.js';
-import { narrationOf, questionNarrationOf } from './narration.js';
+import { narrationOf, questionNarrationOf, recordingOf } from './narration.js';
 import { Icon, Screen, Sign } from './signs.js';
 import { useVoice } from './voice.js';
 
@@ -37,9 +38,26 @@ export function Course({ course, name, onClose, onDeliver }: Props) {
 
   const lesson = step.show === 'lesson' ? lessons[step.index] : undefined;
   const question = step.show === 'question' ? questions[step.index] : undefined;
+  // By lesson. Whoever goes back does not have to repeat it.
+  const [done, setDone] = useState<number[]>([]);
+  /** What the last thing they did explains, instead of the beginning of the lesson. */
+  const [said, setSaid] = useState<{ step: Step; text: string }>();
+  const at = step.show === 'lesson' ? step.index : -1;
+  const finished = done.includes(at);
+  const doing = {
+    onSay: (text: string) => {
+      setSaid({ step, text });
+    },
+    onDone: () => {
+      setDone((before) => [...before, at]);
+    },
+  };
   const recorded = lesson?.media?.kind === 'audio' ? mediaAddress(lesson.media) : undefined;
+  const explained = said?.step === step ? said.text : undefined;
   const { silent, control } = useVoice(
-    recorded ?? (lesson ? narrationOf(lesson) : question && questionNarrationOf(question)),
+    explained
+      ? recordingOf(explained)
+      : (recorded ?? (lesson ? narrationOf(lesson) : question && questionNarrationOf(question))),
   );
 
   async function deliver() {
@@ -143,56 +161,26 @@ export function Course({ course, name, onClose, onDeliver }: Props) {
   );
 
   if (lesson) {
-    const last = index === lessons.length - 1;
-    const { media } = lesson;
     return (
-      <Screen
-        scene={lesson.picture}
-        video={
-          media?.kind === 'video' && (
-            <video
-              key={media.id}
-              src={mediaAddress(media)}
-              controls
-              autoPlay={!silent}
-              playsInline
-              preload="metadata"
-            />
-          )
-        }
-        top={
-          <>
-            {back}
-            {control}
-          </>
-        }
-      >
-        {bar}
-        <h1 ref={heading} tabIndex={-1}>
-          {lesson.title}
-        </h1>
-        {lesson.text && <p className="big">{lesson.text}</p>}
-        {lesson.doTip && (
-          <p className="row tip">
-            <Sign tone="go" show="check" size={38} label="Sí" />
-            {lesson.doTip}
-          </p>
-        )}
-        {lesson.dontTip && (
-          <p className="row tip">
-            <Sign tone="stop" show="cross" size={40} label="No" />
-            {lesson.dontTip}
-          </p>
-        )}
-        <button
-          className="pill main"
-          onClick={() => {
-            setStep(last ? { show: 'question', index: 0 } : { show, index: index + 1 });
-          }}
-        >
-          {last ? 'Ir al examen' : 'Siguiente'}
-        </button>
-      </Screen>
+      <LessonScreen
+        // Another lesson starts its activity again.
+        key={index}
+        lesson={lesson}
+        back={back}
+        bar={bar}
+        heading={heading}
+        silent={silent}
+        control={control}
+        finished={finished}
+        // The manager only looks.
+        waits={Boolean(onDeliver && lesson.activity && !finished)}
+        last={index === lessons.length - 1}
+        onNext={() => {
+          const last = index === lessons.length - 1;
+          setStep(last ? { show: 'question', index: 0 } : { show, index: index + 1 });
+        }}
+        {...doing}
+      />
     );
   }
 
@@ -240,6 +228,78 @@ export function Course({ course, name, onClose, onDeliver }: Props) {
         {last ? (onDeliver ? 'Entregar el examen' : 'Terminar') : 'Siguiente'}
       </button>
     </main>
+  );
+}
+
+interface LessonProps {
+  lesson: Props['course']['lessons'][number];
+  back: ReactNode;
+  bar: ReactNode;
+  heading: RefObject<HTMLHeadingElement | null>;
+  silent: boolean;
+  control: ReactNode;
+  finished: boolean;
+  waits: boolean;
+  last: boolean;
+  onNext: () => void;
+  onSay: (text: string) => void;
+  onDone: () => void;
+}
+
+function LessonScreen(props: LessonProps) {
+  const { lesson, back, bar, heading, silent, control, finished, waits, last, onNext } = props;
+  const { media, activity } = lesson;
+  const finding = useFinding({ activity, onSay: props.onSay, onDone: props.onDone });
+  return (
+    <Screen
+      scene={lesson.picture}
+      video={
+        media?.kind === 'video' && (
+          <video
+            key={media.id}
+            src={mediaAddress(media)}
+            controls
+            autoPlay={!silent}
+            playsInline
+            preload="metadata"
+          />
+        )
+      }
+      over={finding.over}
+      top={
+        <>
+          {back}
+          {control}
+        </>
+      }
+    >
+      {bar}
+      <h1 ref={heading} tabIndex={-1}>
+        {lesson.title}
+      </h1>
+      {lesson.text && <p className="big">{lesson.text}</p>}
+      {finding.under}
+      {activity && <Activity activity={activity} onSay={props.onSay} onDone={props.onDone} />}
+      {(!activity || finished) && (
+        <>
+          {lesson.doTip && (
+            <p className="row tip">
+              <Sign tone="go" show="check" size={38} label="Sí" />
+              {lesson.doTip}
+            </p>
+          )}
+          {lesson.dontTip && (
+            <p className="row tip">
+              <Sign tone="stop" show="cross" size={40} label="No" />
+              {lesson.dontTip}
+            </p>
+          )}
+        </>
+      )}
+      <button className="pill main" disabled={waits} onClick={onNext}>
+        {last ? 'Ir al examen' : 'Siguiente'}
+      </button>
+    </Screen>
   );
 }
 

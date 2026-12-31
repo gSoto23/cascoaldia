@@ -1,5 +1,6 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import {
+  courseContentSchema,
   coursesSchema,
   examResultSchema,
   librarySchema,
@@ -16,6 +17,7 @@ import pg from 'pg';
 import { afterAll, beforeAll, expect, inject, test } from 'vitest';
 import { createApp } from '../src/app.js';
 import { exampleCourse } from '../src/db/seed-course.js';
+import { library } from '../src/induction/library.js';
 import { Browser, testEnv } from './browser.js';
 import { newPlant } from './plant.js';
 
@@ -224,6 +226,25 @@ test('a lesson can show a situation, and equipment cannot', async () => {
     return (await browser.send('/api/equipment', input)).status;
   };
   expect([await add('helmet'), await add('forklift-turn')]).toEqual([201, 400]);
+});
+
+test.each(library)('$name can be learned and passed', ({ content }) => {
+  expect(courseContentSchema.parse(content)).toEqual(content);
+  for (const { activity } of content.lessons) {
+    if (activity?.kind === 'choose') {
+      expect(activity.options.filter(({ right }) => right)).toHaveLength(1);
+    }
+    if (activity?.kind === 'sort') {
+      // Every group is used, and none is missing.
+      const used = new Set(activity.items.map(({ group }) => group));
+      expect([...used].sort()).toEqual(activity.groups.map((_, i) => i));
+    }
+  }
+  // Always choosing the same place does not pass.
+  for (const place of [0, 1, 2]) {
+    const right = content.questions.filter(({ answer }) => answer === place);
+    expect(right.length).toBeLessThan(content.minCorrect);
+  }
 });
 
 test('a course of the library arrives finished, and the plant only chooses who takes it', async () => {

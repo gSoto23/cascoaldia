@@ -28,6 +28,60 @@ export const situationSchema = z.enum([
   'forklift-signal',
   'forklift-load',
   'forklift-report',
+  'day-gate',
+  'day-map',
+  'day-shortcut',
+  'day-signs',
+  'day-cut',
+  'day-odd',
+  'epp-helmets',
+  'epp-inspect',
+  'epp-tasks',
+  'epp-earplug',
+  'epp-drill',
+  'epp-spare',
+  'hazard-hunt',
+  'hazard-hunt-two',
+  'hazard-cable',
+  'hazard-report',
+  'hazard-near',
+  'hazard-levels',
+  'quake-start',
+  'quake-cover',
+  'quake-racks',
+  'quake-exit',
+  'quake-meeting',
+  'quake-help',
+  'fire-start',
+  'fire-decide',
+  'fire-extinguisher',
+  'fire-use',
+  'fire-kinds',
+  'fire-smoke',
+  'load-plan',
+  'load-box',
+  'load-route',
+  'load-lift',
+  'load-team',
+  'load-twinge',
+  'chem-bottle',
+  'chem-label',
+  'chem-symbols',
+  'chem-mix',
+  'chem-eye',
+  'chem-spill',
+  'machine-jam',
+  'machine-points',
+  'machine-guard',
+  'machine-who',
+  'machine-stop',
+  'machine-lock',
+  'heat-morning',
+  'heat-water',
+  'heat-signs',
+  'heat-emergency',
+  'heat-confused',
+  'heat-first-aid',
 ]);
 export type Situation = z.infer<typeof situationSchema>;
 
@@ -46,6 +100,66 @@ export type Media = z.infer<typeof mediaSchema>;
 export const speechInputSchema = z.object({ text: text(1500) });
 export type SpeechInput = z.infer<typeof speechInputSchema>;
 
+/** The drawings of the labels of chemicals that the library teaches. */
+export const chemicalSymbolSchema = z.enum(['flame', 'corrosion', 'skull', 'health']);
+export type ChemicalSymbol = z.infer<typeof chemicalSymbolSchema>;
+
+/** What someone does in a lesson to learn it. It is practice: a mistake explains, and costs nothing. */
+export const activitySchema = z.discriminatedUnion('kind', [
+  /** Decide in a situation, and see what comes of it. */
+  z.object({
+    kind: z.literal('choose'),
+    ask: text(300),
+    options: z
+      .array(z.object({ text: text(160), right: z.boolean(), then: text(300) }))
+      .min(2)
+      .max(4),
+  }),
+  /** Touch places of the drawing. The coordinates are the ones of the drawing. */
+  z.object({
+    kind: z.literal('find'),
+    ask: text(300),
+    /** To explore an object: the places are marked from the start. */
+    marked: z.boolean(),
+    spots: z
+      .array(
+        z.object({
+          x: z.number(),
+          y: z.number(),
+          size: z.number().min(24).max(90).default(30),
+          name: text(80),
+          then: text(300),
+        }),
+      )
+      .min(2)
+      .max(6),
+  }),
+  z.object({
+    kind: z.literal('sort'),
+    ask: text(300),
+    groups: z.array(text(40)).min(2).max(3),
+    items: z
+      .array(
+        z.object({
+          text: text(120),
+          symbol: chemicalSymbolSchema.optional(),
+          group: z.int().min(0).max(2),
+          then: text(300),
+        }),
+      )
+      .min(3)
+      .max(8),
+  }),
+  /** The steps are written in their right order. */
+  z.object({
+    kind: z.literal('order'),
+    ask: text(300),
+    steps: z.array(text(120)).min(3).max(6),
+    then: text(300),
+  }),
+]);
+export type Activity = z.infer<typeof activitySchema>;
+
 const lessonFields = z.object({
   title: text(80),
   picture: z.enum([...pictureSchema.options, ...situationSchema.options]),
@@ -53,9 +167,12 @@ const lessonFields = z.object({
   doTip: tip,
   dontTip: tip,
   media: mediaSchema.optional(),
+  activity: activitySchema.optional(),
 });
-/** A video or an audio can explain it without a text. */
-export const lessonSchema = lessonFields.refine(({ text, media }) => text !== '' || media);
+/** A video, an audio or something to do can explain it without a text. */
+export const lessonSchema = lessonFields.refine(
+  ({ text, media, activity }) => text !== '' || media || activity,
+);
 export type Lesson = z.infer<typeof lessonSchema>;
 
 export const questionSchema = z

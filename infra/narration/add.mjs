@@ -3,8 +3,7 @@
 import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { library } from '../../apps/api/src/induction/library.ts';
-import { asked, spoken } from '../../apps/web/src/spoken.ts';
+import { asked, explanations, spoken } from '../../apps/web/src/spoken.ts';
 
 // "Mike - Warm, Deep & Smooth", from the ElevenLabs voice library.
 const VOICE = 'zpQNO3iiCSokg5wc4RGZ';
@@ -12,10 +11,16 @@ const folder = new URL('../../apps/web/public/narration/', import.meta.url);
 const list = new URL('../../apps/web/src/recordings.json', import.meta.url);
 const recorded = process.argv[2] ?? '.';
 
+const courses = new URL('../../apps/api/src/induction/library/', import.meta.url);
+const library = [];
+for (const file of readdirSync(courses)) {
+  library.push(...Object.values(await import(new URL(file, courses).href)));
+}
+
 const recordings = {};
 const missing = [];
 const texts = library.flatMap(({ content }) => [
-  ...content.lessons.map(spoken),
+  ...content.lessons.flatMap((lesson) => [spoken(lesson), ...explanations(lesson)]),
   ...content.questions.map(asked),
 ]);
 for (const text of texts) {
