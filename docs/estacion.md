@@ -14,10 +14,12 @@ Con `SITE=https://stage.radarepp.com npm start -w apps/station` usa el sitio pub
 
 ## Qué hace
 
+Mientras espera, un dibujo animado repite los pasos: escanear, retroceder a la marca, quedarse quieto y pasar con el verde. Muestra solo los pasos de esa estación. Si nadie tiene que contestar por guantes o lentes, ese paso no sale. Debajo, la cámara sigue leyendo carnés.
+
 1. La persona escanea su carné con el lector o con la cámara. Primero corre la regla de ingreso de siempre.
 2. Si pasa, la pantalla pregunta por el equipo que la cámara no reconoce, como guantes o lentes. La persona contesta antes de retroceder. Si no contesta en 20 segundos, cuenta como que le falta.
 3. Después la cámara busca el casco, el chaleco y la cara. El equipo cuenta como visto cuando sale en dos fotos seguidas.
-4. A los 10 segundos pide mostrar lo que falta, y espera 10 más.
+4. A los 10 segundos pide mostrar lo que falta, y espera 10 más. Un dibujo al lado de la cámara enseña cómo: ponerse el casco, ponerse el chaleco o mirar de frente.
 5. Si algo no se vio o no se confirmó, la persona pasa con un aviso o no pasa. Lo decide el administrador para cada tipo de equipo.
 6. Cuando no pasa por la estación, el guarda puede dejarla pasar con su nombre y el PIN. Queda escrito en Ingresos.
 

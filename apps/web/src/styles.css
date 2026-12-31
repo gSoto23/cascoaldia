@@ -3665,6 +3665,287 @@ fieldset legend {
   align-content: center;
 }
 
+/* Waiting: how it works is what is seen from far. The camera is for who comes close. */
+.gate.station.ready:has(.guide) {
+  grid-template: auto minmax(0, 1fr) auto / auto 1fr;
+  gap: 24px 32px;
+  height: 100dvh;
+}
+
+.ready:has(.guide) > header,
+.guide svg {
+  grid-column: 1 / -1;
+}
+
+.guide {
+  display: contents;
+}
+
+.guide svg {
+  width: 100%;
+  height: 100%;
+  border-radius: 28px;
+}
+
+.guide ol {
+  display: grid;
+  grid-area: 3 / 2;
+  align-content: space-evenly;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: clamp(17px, 3.5vw, 38px);
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: left;
+  text-wrap: balance;
+}
+
+.guide li {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  color: #a9b8b3;
+  transition: color 0.3s;
+}
+
+.guide li b {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.7em;
+  height: 1.7em;
+  border-radius: 50%;
+  background: #2b423a;
+}
+
+.guide li[aria-current] {
+  color: #fff;
+}
+
+.guide li[aria-current] b {
+  background: var(--blue);
+}
+
+.gate.station.ready:has(.guide) .camera {
+  width: 18dvh;
+}
+
+/* On the mark. */
+.guide .person {
+  transform: translate(98px, 340px) scale(1.1);
+  transition:
+    transform 1.5s ease-in-out,
+    opacity 0.4s;
+}
+
+.guide :is(.arm, .forearm) {
+  transition: transform 0.6s ease-in-out;
+}
+
+.guide .fades {
+  opacity: 0;
+  transition: opacity 0.35s;
+}
+
+/* At the reader. */
+.guide :is(.scan, .ask) .person {
+  transform: translate(174px, 194px) scale(0.8);
+}
+
+.guide :is(.scan, .ask) .arm {
+  transform: rotate(-48deg);
+}
+
+.guide :is(.scan, .ask) .forearm {
+  transform: rotate(-52deg);
+}
+
+/* Through the door, after the green. */
+.guide .pass .person {
+  opacity: 0;
+  transform: translate(33px, 160px) scale(0.62);
+  transition-delay: 0.4s, 1.7s;
+}
+
+.guide .out .person {
+  transform: translate(50px, 888px) scale(1.5);
+  transition: none;
+}
+
+.guide .scan .of-scan,
+.guide .ask .of-ask,
+.guide :is(.back, .look) .of-back,
+.guide .look .of-look,
+.guide .pass .of-pass {
+  opacity: 1;
+}
+
+/* The badge has to get there first. */
+.guide .scan :is(.arm, .forearm) {
+  transition-delay: 1.1s;
+}
+
+.guide .scan .of-scan {
+  transition-delay: 1.7s;
+}
+
+.example {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 16px;
+  align-content: center;
+  padding: 20px;
+  border-radius: 28px;
+  background: var(--lime);
+  color: var(--ink);
+  font-size: clamp(20px, 3.4vw, 38px);
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.example svg {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.example p {
+  min-height: 2.3em;
+}
+
+/* What to do, next to what the camera sees. */
+.gate.station.looking:has(.example) {
+  grid-template: auto auto minmax(0, 1fr) / 1fr 1fr;
+}
+
+.looking:has(.example) > :is(header, .wanted) {
+  grid-column: 1 / -1;
+}
+
+.looking:has(.example) > .example {
+  grid-area: 3 / 1;
+  align-self: center;
+  aspect-ratio: 1 / 2;
+  max-height: 100%;
+}
+
+.looking:has(.example) > .view {
+  grid-area: 3 / 2;
+}
+
+.gate.station.looking:has(.example) .camera {
+  aspect-ratio: 1 / 2;
+  width: 100%;
+}
+
+/* The station is a tall screen. On a computer, to try it, it stays tall. */
+@media (orientation: landscape) {
+  .gate.station:is(.ready:has(.guide), .looking) {
+    max-width: 56.25dvh;
+  }
+
+  .station:is(.ready:has(.guide), .looking) h1 {
+    font-size: 5dvh;
+  }
+
+  .station:is(.ready:has(.guide), .looking) header p,
+  .looking .wanted {
+    font-size: 2.2dvh;
+  }
+
+  .guide ol,
+  .example {
+    font-size: 1.9dvh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guide * {
+    transition: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .guide .walking {
+    animation: step 0.36s ease-in-out infinite alternate;
+  }
+
+  /* Until it gets to the reader. */
+  .guide .scan .walking {
+    animation-iteration-count: 4;
+  }
+
+  .guide .look .sweep {
+    animation: sweep 1.9s ease-in-out infinite alternate;
+  }
+
+  .station.looking .camera::before {
+    animation: down 2.2s ease-in-out infinite alternate;
+  }
+
+  .guide .look .tick {
+    animation: tick 0.4s 1s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  .guide .look .tick + .tick {
+    animation-delay: 1.8s;
+  }
+
+  .example .piece {
+    animation: put-on 0.6s cubic-bezier(0.3, 1.3, 0.5, 1) both;
+  }
+
+  .example .frame {
+    transform-origin: 120px 76px;
+    animation: frame 0.8s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes step {
+  from {
+    transform: translateY(0) rotate(-1.4deg);
+  }
+
+  to {
+    transform: translateY(-7px) rotate(1.4deg);
+  }
+}
+
+@keyframes sweep {
+  to {
+    transform: translateY(410px);
+  }
+}
+
+@keyframes down {
+  to {
+    top: calc(100% - 6px);
+  }
+}
+
+@keyframes tick {
+  from {
+    transform: scale(0);
+  }
+}
+
+@keyframes put-on {
+  from {
+    opacity: 0;
+    transform: translateY(-64px);
+  }
+}
+
+@keyframes frame {
+  to {
+    transform: scale(0.9);
+  }
+}
+
 .station.looking .camera {
   aspect-ratio: 3 / 4;
   width: min(100%, 48dvh);
@@ -3672,6 +3953,17 @@ fieldset legend {
 
 .station.looking .camera::after {
   display: none;
+}
+
+/* The station is looking. */
+.station.looking .camera::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto;
+  height: 6px;
+  background: var(--lime);
+  box-shadow: 0 0 28px 8px #d3f91d88;
 }
 
 /* As a mirror, so people move to the right side. */
