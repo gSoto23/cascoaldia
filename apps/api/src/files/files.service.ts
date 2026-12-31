@@ -5,6 +5,7 @@ import {
   S3Client,
 } from '@aws-sdk/client-s3';
 import { Inject, Injectable, type OnApplicationShutdown } from '@nestjs/common';
+import { Readable } from 'node:stream';
 import { ENV, type Env } from '../env.js';
 
 /** The local server needs an address and keys. On AWS, the server's own role is enough. */
@@ -18,6 +19,8 @@ export const openFiles = (at: {
 }) =>
   new S3Client({
     region: at.region,
+    // The store refuses the small pieces in which a phone sends a file.
+    requestStreamBufferSize: 64 * 1024,
     ...(at.patience && {
       requestHandler: {
         connectionTimeout: at.patience,
@@ -31,22 +34,26 @@ export const openFiles = (at: {
 
 /** A save waits inside a transaction: a store that does not answer would hold the database. */
 const PATIENCE = 10_000;
+/** A video comes at the pace of the phone that sends it. */
+const VIDEO_PATIENCE = 15 * 60_000;
 
 /** Private files. Nobody gets an address: they leave only through a route that checks access. */
 @Injectable()
 export class FilesService implements OnApplicationShutdown {
   private readonly client: S3Client;
+  private readonly slow: S3Client;
   private readonly bucket: string;
 
   constructor(@Inject(ENV) env: Env) {
     this.bucket = env.FILES_BUCKET;
-    this.client = openFiles({
+    const at = {
       region: env.FILES_REGION,
       endpoint: env.FILES_ENDPOINT,
       key: env.FILES_KEY,
       secret: env.FILES_SECRET,
-      patience: PATIENCE,
-    });
+    };
+    this.client = openFiles({ ...at, patience: PATIENCE });
+    this.slow = openFiles({ ...at, patience: VIDEO_PATIENCE });
   }
 
   async save(key: string, body: Buffer, type: string): Promise<void> {
@@ -63,6 +70,33 @@ export class FilesService implements OnApplicationShutdown {
     return Buffer.from(await Body.transformToByteArray());
   }
 
+  /** Without keeping it in memory. If whoever sends it leaves, nothing is saved. */
+  async saveStream(key: string, body: Readable, size: number, type: string): Promise<void> {
+    const left = new AbortController();
+    body.once('error', () => {
+      left.abort();
+    });
+    await this.slow.send(
+      new PutObjectCommand({
+        Bucket: this.bucket,
+        Key: key,
+        Body: body,
+        ContentLength: size,
+        ContentType: type,
+      }),
+      { abortSignal: left.signal },
+    );
+  }
+
+  /** A part, as a player asks for it, or all of it. */
+  async readStream(key: string, range?: string) {
+    const { Body, ContentLength, ContentRange } = await this.client.send(
+      new GetObjectCommand({ Bucket: this.bucket, Key: key, Range: range }),
+    );
+    if (!(Body instanceof Readable)) throw new Error(`Empty file: ${key}`);
+    return { body: Body, size: ContentLength, range: ContentRange };
+  }
+
   async remove(keys: string[]): Promise<void> {
     await this.client.send(
       new DeleteObjectsCommand({
@@ -74,5 +108,6 @@ export class FilesService implements OnApplicationShutdown {
 
   onApplicationShutdown(): void {
     this.client.destroy();
+    this.slow.destroy();
   }
 }

@@ -4,6 +4,14 @@ import { daySchema, pictureSchema } from './equipment.js';
 /** Exams of one course that a person can take in a day: a link must not fill the database. */
 export const MAX_ATTEMPTS_A_DAY = 10;
 
+/** About a minute of a phone's video. Larger ones are slow to open in a plant. */
+export const MAX_VIDEO_MEGABYTES = 100;
+export const MAX_AUDIO_MEGABYTES = 20;
+/** Of all the videos and audios of a company together. */
+export const MAX_MEDIA_GIGABYTES = 5;
+/** What a company can turn into voice in a month: it costs by the letter. */
+export const MAX_SPOKEN_A_MONTH = 15_000;
+
 const text = (max: number) => z.string().trim().min(1).max(max);
 const tip = z.string().trim().max(160);
 
@@ -23,13 +31,31 @@ export const situationSchema = z.enum([
 ]);
 export type Situation = z.infer<typeof situationSchema>;
 
-export const lessonSchema = z.object({
+export const mediaKindSchema = z.enum(['video', 'audio']);
+export type MediaKind = z.infer<typeof mediaKindSchema>;
+
+/** What the plant uploaded, or the voice made from its text. */
+export const mediaSchema = z.object({
+  id: z.uuid(),
+  kind: mediaKindSchema,
+  /** Exactly what the voice says. Missing when a person recorded it. */
+  says: z.string().max(1500).optional(),
+});
+export type Media = z.infer<typeof mediaSchema>;
+
+export const speechInputSchema = z.object({ text: text(1500) });
+export type SpeechInput = z.infer<typeof speechInputSchema>;
+
+const lessonFields = z.object({
   title: text(80),
   picture: z.enum([...pictureSchema.options, ...situationSchema.options]),
-  text: text(1000),
+  text: z.string().trim().max(1000),
   doTip: tip,
   dontTip: tip,
+  media: mediaSchema.optional(),
 });
+/** A video or an audio can explain it without a text. */
+export const lessonSchema = lessonFields.refine(({ text, media }) => text !== '' || media);
 export type Lesson = z.infer<typeof lessonSchema>;
 
 export const questionSchema = z
@@ -108,6 +134,8 @@ export const coursesSchema = z.object({
   /** The inductions. */
   courses: z.array(courseSchema),
   extra: z.array(extraCourseSchema),
+  /** If a text can be turned into voice here. */
+  speech: z.boolean(),
 });
 export type Courses = z.infer<typeof coursesSchema>;
 
@@ -148,7 +176,12 @@ export type AttemptDetail = z.infer<typeof attemptDetailSchema>;
 /** What someone reads and answers, without the right answers. */
 export const courseMaterialSchema = z.object({
   versionId: z.uuid(),
-  lessons: z.array(lessonSchema),
+  lessons: z.array(
+    lessonFields.extend({
+      /** A phone cannot send its token when it plays a file, so each one brings its own ticket. */
+      media: mediaSchema.extend({ ticket: z.string() }).optional(),
+    }),
+  ),
   questions: z.array(z.object({ text: z.string(), options: z.array(z.string()) })),
   minCorrect: z.int(),
 });

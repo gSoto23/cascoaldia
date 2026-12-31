@@ -25,6 +25,9 @@ const defaults = {
   // Empty, the stations do not compare faces: docs/estacion.md.
   FACES_KEY: '',
   FACES_SECRET: '',
+  // Empty, the editor does not turn text into voice: docs/capacitaciones.md.
+  SPEECH_KEY: '',
+  SPEECH_VOICE: '',
   // Empty hides the button. How to fill them: docs/acceso.md.
   GOOGLE_CLIENT_ID: '',
   GOOGLE_CLIENT_SECRET: '',

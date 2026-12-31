@@ -1,14 +1,15 @@
-import type { CourseMaterial, ExamInput, ExamResult } from '@radarepp/schema';
+import type { CourseContent, CourseMaterial, ExamInput, ExamResult } from '@radarepp/schema';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { explainError } from './api.js';
 import { written } from './dates.js';
+import { mediaAddress } from './media.js';
 import { narrationOf, questionNarrationOf } from './narration.js';
 import { Icon, Screen, Sign } from './signs.js';
 
 type Step = { show: 'lesson' | 'question'; index: number } | { show: 'result'; result: ExamResult };
 
 interface Props {
-  course: Omit<CourseMaterial, 'versionId'>;
+  course: Pick<CourseContent, 'lessons' | 'minCorrect'> & Pick<CourseMaterial, 'questions'>;
   /** What they passed: `Tu inducción` or the name of the course. */
   name: string;
   onClose: () => void;
@@ -136,10 +137,22 @@ export function Course({ course, name, onClose, onDeliver }: Props) {
   const lesson = show === 'lesson' ? lessons[index] : undefined;
   if (lesson) {
     const last = index === lessons.length - 1;
-    const narration = narrationOf(lesson);
+    const { media } = lesson;
+    const narration = media?.kind === 'audio' ? mediaAddress(media) : narrationOf(lesson);
     return (
       <Screen
         scene={lesson.picture}
+        video={
+          media?.kind === 'video' && (
+            <video
+              key={media.id}
+              src={mediaAddress(media)}
+              controls
+              playsInline
+              preload="metadata"
+            />
+          )
+        }
         top={
           <>
             {back}
@@ -151,7 +164,7 @@ export function Course({ course, name, onClose, onDeliver }: Props) {
         <h1 ref={heading} tabIndex={-1}>
           {lesson.title}
         </h1>
-        <p className="big">{lesson.text}</p>
+        {lesson.text && <p className="big">{lesson.text}</p>}
         {lesson.doTip && (
           <p className="row tip">
             <Sign tone="go" show="check" size={38} label="Sí" />

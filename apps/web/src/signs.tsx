@@ -351,6 +351,9 @@ const pictures = {
       />
     </>
   ),
+  video: (color: string) => (
+    <path d="M10 26h54v48H10zM70 44l20-14v40L70 56z" fill={color} strokeLinejoin="round" />
+  ),
   pause: (color: string) => <path d="M24 16h18v68H24zM58 16h18v68H58z" fill={color} />,
   next: (color: string) => (
     <path d="M12 50h70M54 20l30 30-30 30" fill="none" stroke={color} strokeWidth="13" />
@@ -476,6 +479,8 @@ const scenes = {
 
 interface ScreenProps {
   scene: keyof typeof scenes;
+  /** Goes in the place of the drawing. */
+  video?: ReactNode;
   /** Floats over the scene. */
   top?: ReactNode;
   /** Leaves more room under the scene. */
@@ -484,14 +489,18 @@ interface ScreenProps {
 }
 
 /** One big drawing: on top on a phone, on the left on a computer. */
-export function Screen({ scene, top, short, children }: ScreenProps) {
+export function Screen({ scene, video, top, short, children }: ScreenProps) {
   return (
     <main className="screen">
       <div
-        className={`scene ${scene} ${scene in situations ? 'situation' : ''} ${short ? 'short' : ''}`}
+        className={
+          video
+            ? 'scene video'
+            : `scene ${scene} ${scene in situations ? 'situation' : ''} ${short ? 'short' : ''}`
+        }
         aria-hidden={!top}
       >
-        {scenes[scene]}
+        {video || scenes[scene]}
         {top && <div className="top">{top}</div>}
       </div>
       <div className="content">{children}</div>

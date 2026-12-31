@@ -12,8 +12,8 @@ import { Entries } from './Entries.js';
 import { OrderPage, Orders } from './Orders.js';
 import { Reports } from './Reports.js';
 import { Today } from './Today.js';
-import { CourseForm, ExtraCourseForm } from './CourseForm.js';
-import { CourseDetails, LibraryCoursePage } from './CourseSettings.js';
+import { CourseForm, NewCourse, OwnCourseForm } from './CourseForm.js';
+import { LibraryCoursePage } from './CourseSettings.js';
 import { AttemptPage } from './PersonCourses.js';
 import { ImportPeople } from './ImportPeople.js';
 import { People } from './People.js';
@@ -104,9 +104,8 @@ export function Manager({ me, onChange, onSignOut }: Props) {
           <Route path="/ajustes/equipo/:id" element={<EquipmentForm />} />
           <Route path="/ajustes/induccion/:audience" element={<CourseForm />} />
           <Route path="/ajustes/biblioteca/:key" element={<LibraryCoursePage />} />
-          <Route path="/ajustes/cursos/nuevo" element={<CourseDetails />} />
-          <Route path="/ajustes/cursos/:id" element={<CourseDetails />} />
-          <Route path="/ajustes/cursos/:id/contenido" element={<ExtraCourseForm />} />
+          <Route path="/ajustes/cursos/nuevo" element={<NewCourse />} />
+          <Route path="/ajustes/cursos/:id" element={<OwnCourseForm />} />
           <Route path="/inducciones/:id" element={<AttemptPage />} />
           <Route path="*" element={<Navigate to="/hoy" replace />} />
         </Routes>

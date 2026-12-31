@@ -4,7 +4,7 @@ import { and, eq, isNull } from 'drizzle-orm';
 import type { Manager } from '../access/access.service.js';
 import { Database, type Transaction } from '../db/database.js';
 import { explain } from '../db/errors.js';
-import { InductionService, material, published } from './induction.service.js';
+import { InductionService, published } from './induction.service.js';
 import { library } from './library.js';
 import { courses, personCourses, positionCourses } from './schema.js';
 
@@ -164,7 +164,8 @@ export class CoursesService {
 
   /** What to read and answer in each one. */
   async materials(tx: Transaction) {
-    return new Map([...(await this.versions(tx))].map(([id, one]) => [id, material(one)]));
+    const versions = [...(await this.versions(tx))];
+    return new Map(versions.map(([id, one]) => [id, this.induction.material(one)]));
   }
 
   private active(tx: Transaction) {

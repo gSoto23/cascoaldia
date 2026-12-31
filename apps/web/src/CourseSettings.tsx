@@ -5,7 +5,6 @@ import {
   type Course,
   type Courses,
   coursesSchema,
-  createdSchema,
   type ExtraCourse,
   type LibraryCourse,
   librarySchema,
@@ -15,7 +14,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { explainError, send, useData } from './api.js';
 import { Confirm } from './Confirm.js';
 import { Course as Preview } from './Course.js';
-import { field, Form } from './Form.js';
+import { Form } from './Form.js';
 import { Next } from './Settings.js';
 import { Back, FormPage, Shell, Waiting } from './Shell.js';
 
@@ -110,144 +109,60 @@ export function CourseList({ courses, extra, library }: Courses & { library: Lib
   );
 }
 
-/** Its name, if it stops someone, and which positions need it. What it teaches is in the editor. */
-export function CourseDetails() {
-  const { id } = useParams();
-  const { data, error, reload } = useData(coursesSchema, '/courses');
-  const { data: catalog, error: catalogError } = useData(catalogSchema, '/catalog');
-  const course = data?.extra.find((one) => one.id === id && !one.library);
-  if (!data || !catalog || (id && !course)) {
-    return (
-      <Shell>
-        <Back to="/ajustes/induccion" />
-        <Waiting
-          error={error ?? catalogError ?? (data && 'Ese curso ya no existe.')}
-          onRetry={reload}
-        />
-      </Shell>
-    );
-  }
-  return <Details course={course} catalog={catalog} />;
-}
-
-function Details({ course, catalog }: { course: ExtraCourse | undefined; catalog: Catalog }) {
-  const navigate = useNavigate();
-
-  async function save(data: FormData) {
-    const input = {
-      name: field(data, 'name'),
-      ...assignment(data),
-    };
-    try {
-      if (course) {
-        await send(`/courses/${course.id}/details`, input, 'PUT');
-        await navigate('/ajustes/induccion');
-      } else {
-        const response = await send('/courses', input);
-        const { id } = createdSchema.parse(await response.json());
-        await navigate(`/ajustes/cursos/${id}/contenido`);
-      }
-      return undefined;
-    } catch (problem) {
-      return explainError(problem);
-    }
-  }
-
-  return (
-    <FormPage
-      back="/ajustes/induccion"
-      title={course ? 'Editar el curso' : 'Crear un curso'}
-      hint={
-        course
-          ? 'Quien ya lo pasó conserva su fecha.'
-          : 'Primero decí quién lo hace. Después escribís las lecciones y el examen.'
-      }
-    >
-      <div className="stack">
-        {course && (
-          <Link className="pill gray" to={`/ajustes/cursos/${course.id}/contenido`}>
-            {course.published ? 'Editar lecciones y examen' : 'Escribir lecciones y examen'}
-          </Link>
-        )}
-        <Form action={course ? 'Guardar' : 'Seguir con las lecciones'} onSubmit={save}>
-          <label>
-            Nombre del curso
-            <input name="name" defaultValue={course?.name} maxLength={80} required />
-          </label>
-          <AssignmentFields course={course} catalog={catalog} />
-        </Form>
-        {course && <Remove course={course} />}
-      </div>
-    </FormPage>
-  );
-}
-
-const assignment = (data: FormData): Assignment => ({
-  required: data.has('required'),
-  everyone: data.get('who') === 'everyone',
-  positionIds: data.getAll('position').map(String),
-});
-
 interface AssignmentProps {
-  course: ExtraCourse | undefined;
+  value: Assignment;
   catalog: Catalog;
-  /** What is marked at first. */
-  forEveryone?: boolean;
+  onChange: (next: Assignment) => void;
 }
 
 /** Who takes it, and if it stops them at the gate. */
-function AssignmentFields({ course, catalog, forEveryone = false }: AssignmentProps) {
-  const [everyone, setEveryone] = useState(course?.everyone ?? forEveryone);
+export function AssignmentFields({ value, catalog, onChange }: AssignmentProps) {
+  const { everyone, positionIds, required } = value;
+  const who = (title: string, note: string, marked: boolean) => (
+    <li>
+      <label>
+        <b>
+          {title}
+          {note && <small>{note}</small>}
+        </b>
+        <input
+          type="radio"
+          name="who"
+          checked={everyone === marked}
+          onChange={() => {
+            onChange({ ...value, everyone: marked });
+          }}
+        />
+      </label>
+    </li>
+  );
   return (
     <>
       <fieldset className="choices">
         <legend>¿Quién lo hace?</legend>
         <ul>
-          <li>
-            <label>
-              <b>
-                Toda la planta<small>También los contratistas</small>
-              </b>
-              <input
-                type="radio"
-                name="who"
-                value="everyone"
-                checked={everyone}
-                onChange={() => {
-                  setEveryone(true);
-                }}
-              />
-            </label>
-          </li>
-          <li>
-            <label>
-              <b>Solo algunos puestos</b>
-              <input
-                type="radio"
-                name="who"
-                value="positions"
-                checked={!everyone}
-                onChange={() => {
-                  setEveryone(false);
-                }}
-              />
-            </label>
-          </li>
+          {who('Toda la planta', 'También los contratistas', true)}
+          {who('Solo algunos puestos', '', false)}
         </ul>
       </fieldset>
       {!everyone && (
         <fieldset className="choices">
           <legend>¿Qué puestos lo necesitan?</legend>
           <ul>
-            {catalog.positions.map((position) => (
-              <li key={position.id}>
+            {catalog.positions.map(({ id, name }) => (
+              <li key={id}>
                 <label>
-                  <b>{position.name}</b>
+                  <b>{name}</b>
                   <input
                     type="checkbox"
-                    name="position"
-                    value={position.id}
-                    defaultChecked={course?.positionIds.includes(position.id)}
+                    checked={positionIds.includes(id)}
+                    onChange={(event) => {
+                      const others = positionIds.filter((one) => one !== id);
+                      onChange({
+                        ...value,
+                        positionIds: event.target.checked ? [...others, id] : others,
+                      });
+                    }}
                   />
                 </label>
               </li>
@@ -265,13 +180,19 @@ function AssignmentFields({ course, catalog, forEveryone = false }: AssignmentPr
             pendiente.
           </small>
         </span>
-        <input name="required" type="checkbox" defaultChecked={course?.required} />
+        <input
+          type="checkbox"
+          checked={required}
+          onChange={(event) => {
+            onChange({ ...value, required: event.target.checked });
+          }}
+        />
       </label>
     </>
   );
 }
 
-function Remove({ course }: { course: ExtraCourse }) {
+export function Remove({ course }: { course: ExtraCourse }) {
   const navigate = useNavigate();
   const [removing, setRemoving] = useState(false);
   const [message, setMessage] = useState('');
@@ -344,6 +265,9 @@ interface AssignProps {
 function Assign({ ready: { key, name, about, content }, course, catalog }: AssignProps) {
   const navigate = useNavigate();
   const [looking, setLooking] = useState(false);
+  const [choice, setChoice] = useState<Assignment>(
+    course ?? { required: false, everyone: true, positionIds: [] },
+  );
   if (looking) {
     return (
       <Preview
@@ -372,9 +296,9 @@ function Assign({ ready: { key, name, about, content }, course, catalog }: Assig
         </button>
         <Form
           action={course ? 'Guardar' : 'Asignar'}
-          onSubmit={async (data) => {
+          onSubmit={async () => {
             try {
-              await send(`/library/${key}`, assignment(data), 'PUT');
+              await send(`/library/${key}`, choice, 'PUT');
               await navigate('/ajustes/induccion');
               return undefined;
             } catch (problem) {
@@ -382,7 +306,7 @@ function Assign({ ready: { key, name, about, content }, course, catalog }: Assig
             }
           }}
         >
-          <AssignmentFields course={course} catalog={catalog} forEveryone />
+          <AssignmentFields value={choice} catalog={catalog} onChange={setChoice} />
         </Form>
         {course && <Remove course={course} />}
       </div>

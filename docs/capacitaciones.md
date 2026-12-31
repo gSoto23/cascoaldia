@@ -15,12 +15,25 @@ Al asignar un curso de la biblioteca, la planta recibe una copia de esa versión
 - Llevan la línea gráfica de RadarEPP, con dibujos propios y voz artificial. Se pueden pagar generadores de voz o video si hace falta.
 - Primero se valida una sola, «Peatones y montacargas». Las demás esperan esa aprobación.
 - Las lecciones son cortas y siempre tienen todo el texto en pantalla. En tareas críticas el curso es solo teoría: no reemplaza la práctica ni autoriza a hacer el trabajo.
-- El editor queda para los cursos propios de cada planta. Falta hacerlo más simple, y que acepte video, audio y texto convertido en voz.
+- El editor queda para los cursos propios de cada planta, lo más simple posible, con video, audio, texto y texto convertido en voz.
 - Nunca se dice que un curso está avalado.
 
 Sin decidir: cuáles siguen, quién las revisa como profesional y si el banco va en el precio o aparte.
 
-## Voz
+## Cursos de la planta
+
+Son tres pasos: lecciones, examen y quién lo hace. Cada lección lleva un título y al menos una de estas cosas: un texto, un video o un audio. El dibujo y los consejos son opcionales. Nadie ve el curso hasta que se publica, y lo escrito se guarda en ese aparato por si se cierra la página.
+
+- **Límites** (`packages/schema/src/induction.ts`): 100 MB por video, 20 MB por audio y 5 GB por empresa.
+- **Formatos:** video MP4 o WebM, y audio MP3, M4A, WAV, OGG o WebM. El servidor mira qué es el archivo, no su nombre. Un video HEVC, como los del iPhone en «Alta eficiencia», se rechaza antes de subirlo porque muchos celulares no lo abren.
+- **Quién los ve:** los archivos son privados. El celular de la persona recibe un permiso firmado para cada archivo, que vence en 6 horas.
+- Lo que muestra una versión publicada no se borra. Lo demás se borra al quitarlo.
+
+### Texto convertido en voz
+
+Está apagado hasta poner `SPEECH_KEY` y `SPEECH_VOICE`, la clave y la voz de ElevenLabs, en el `.env` del servidor. La clave debe servir solo para texto a voz y tener un límite de gasto. Vacías, el botón no sale. Solo se manda el texto de la lección, y cada empresa puede convertir hasta 15 000 letras al mes. Si el texto cambia después, el curso no se publica hasta crear la voz otra vez o quitarla.
+
+## Voz de la biblioteca
 
 Cada lección y cada pregunta del examen se puede escuchar con el botón «Escuchar». En el examen lee la pregunta y las opciones en orden, sin decir cuál es la correcta. El texto siempre queda.
 

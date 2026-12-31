@@ -27,6 +27,7 @@ import { Database, type Transaction } from '../db/database.js';
 import { explain } from '../db/errors.js';
 import { dayOf, daysBetween, today } from '../today.js';
 import { grade } from './exam.js';
+import { MediaService } from './media.service.js';
 import {
   courses,
   courseVersions,
@@ -40,7 +41,10 @@ const conflict = (code: Conflict['code']) => new ConflictException({ code } sati
 /** Courses and exams. It knows people only by id. */
 @Injectable()
 export class InductionService {
-  constructor(@Inject(Database) private readonly database: Database) {}
+  constructor(
+    @Inject(Database) private readonly database: Database,
+    @Inject(MediaService) private readonly media: MediaService,
+  ) {}
 
   inductions(companyId: string): Promise<Courses['courses']> {
     return this.database.withCompany(companyId, async (tx) =>
@@ -68,6 +72,7 @@ export class InductionService {
           );
           if (found === 0) throw new NotFoundException();
         }
+        await this.media.check(tx, content);
         await this.addVersion(tx, { audience, courseId }, content, name, replaces);
       })
       .catch(explain('COURSE_CHANGED'));
@@ -235,6 +240,16 @@ export class InductionService {
     return result;
   }
 
+  /** What a person takes. Written field by field: the right answers never leave. */
+  material({ id, companyId, content }: Version): CourseMaterial {
+    return {
+      versionId: id,
+      lessons: this.media.withTickets(companyId, content.lessons),
+      questions: content.questions.map(({ text, options }) => ({ text, options })),
+      minCorrect: content.minCorrect,
+    };
+  }
+
   /** Of each induction and of each course. */
   lastVersions(tx: Transaction) {
     return tx
@@ -277,14 +292,6 @@ export const published = ({ number, createdAt, publishedBy, content }: Version) 
   publishedOn: dayOf(createdAt),
   publishedBy,
   content,
-});
-
-/** Written field by field: the right answers never leave. */
-export const material = ({ id, content }: Version): CourseMaterial => ({
-  versionId: id,
-  lessons: content.lessons,
-  questions: content.questions.map(({ text, options }) => ({ text, options })),
-  minCorrect: content.minCorrect,
 });
 
 type Row = Awaited<ReturnType<InductionService['attempts']>>[number];
