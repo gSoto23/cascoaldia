@@ -242,6 +242,11 @@ const rows: Record<string, (company: string) => Record<string, unknown>> = {
     token_hash: company,
     state: 'approved',
   }),
+  account_copies: (company) => ({
+    company_id: company,
+    id: sameId(company),
+    taken_by: 'Persona Inventada',
+  }),
 };
 
 const tables = Object.keys(rows);
@@ -418,6 +423,7 @@ test('what was signed, taught, answered or scanned cannot be changed or deleted'
     'induction_attempts',
     'induction_corrections',
     'gate_entries',
+    'account_copies',
     'gate_notices',
     'worker_terms',
     'order_items',

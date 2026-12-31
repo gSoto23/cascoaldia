@@ -23,6 +23,7 @@ import { Database, type Transaction } from '../db/database.js';
 import { describeError } from '../db/errors.js';
 import { ENV, type Env } from '../env.js';
 import { FilesService } from '../files/files.service.js';
+import { mediaKey } from './media-key.js';
 import { mediaType, SIGNATURE_BYTES } from './media-type.js';
 import { courseMedia, courseVersions } from './schema.js';
 import { SpeechService } from './speech.service.js';
@@ -33,7 +34,6 @@ const TICKET_HOURS = 6;
 const HOLD = sql`now() - interval '1 hour'`;
 
 const rejected = (code: Conflict['code']) => new ConflictException({ code } satisfies Conflict);
-const keyOf = (companyId: string, id: string) => `${companyId}/courses/${id}`;
 
 /** The videos and audios of the lessons. */
 @Injectable()
@@ -130,7 +130,7 @@ export class MediaService {
         tx.update(courseMedia).set(change).where(eq(courseMedia.id, id)),
       );
     try {
-      await save(keyOf(companyId, id));
+      await save(mediaKey(companyId, id));
     } catch (error) {
       // The voice may have been paid even if it did not arrive, so its letters stay counted.
       await settle({ size: 0 });
@@ -154,7 +154,7 @@ export class MediaService {
         .where(and(eq(courseMedia.id, id), courseMedia.ready))
         .returning({ id: courseMedia.id });
     });
-    if (removed.length > 0) await this.files.remove([keyOf(companyId, id)]);
+    if (removed.length > 0) await this.files.remove([mediaKey(companyId, id)]);
   }
 
   /** A course shows only what this company uploaded. */
@@ -207,7 +207,7 @@ export class MediaService {
     );
     if (!found) throw new NotFoundException();
     const part = range && /^bytes=\d+-\d*$/.test(range) ? range : undefined;
-    return { ...(await this.files.readStream(keyOf(companyId, id), part)), type: found.type };
+    return { ...(await this.files.readStream(mediaKey(companyId, id), part)), type: found.type };
   }
 
   private sign(about: string): string {

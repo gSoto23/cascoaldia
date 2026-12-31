@@ -17,6 +17,8 @@ import { ContractorAccessController } from './contractors/contractor-access.cont
 import { ContractorsController } from './contractors/contractors.controller.js';
 import { ContractorsService } from './contractors/contractors.service.js';
 import { LinkGuard } from './contractors/link.guard.js';
+import { CopiesController } from './copies/copies.controller.js';
+import { CopiesService } from './copies/copies.service.js';
 import { Database } from './db/database.js';
 import { ENV, type Env } from './env.js';
 import { ErrorsFilter } from './errors.filter.js';
@@ -99,6 +101,7 @@ class AppModule {
         AdministrationController,
         BillingController,
         ManagersController,
+        CopiesController,
       ],
       providers: [
         { provide: ENV, useValue: env },
@@ -133,6 +136,7 @@ class AppModule {
         CopyService,
         AdministrationService,
         BillingService,
+        CopiesService,
         { provide: APP_GUARD, useClass: AccessGuard },
         { provide: APP_FILTER, useClass: ErrorsFilter },
       ],

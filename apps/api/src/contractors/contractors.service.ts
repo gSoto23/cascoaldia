@@ -34,6 +34,7 @@ import {
   contractorWorkers,
   payrollPeople,
 } from './schema.js';
+import { documentKey } from './document-key.js';
 import { currentDocument, requirementStates } from './standing.js';
 
 const LINK_DAYS = 30;
@@ -45,8 +46,6 @@ export interface LinkHolder {
   companyId: string;
   contractorId: string;
 }
-
-const documentKey = (companyId: string, id: string) => `${companyId}/documents/${id}`;
 
 @Injectable()
 export class ContractorsService {

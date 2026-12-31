@@ -19,12 +19,20 @@ export class Database implements OnApplicationShutdown {
   }
 
   /** The only way to reach company data: outside of it, every table looks empty. */
-  withCompany<T>(companyId: string, work: (tx: Transaction) => Promise<T>): Promise<T> {
-    return this.db.transaction(async (tx) => {
-      // Local to this transaction, so the pooled connection never keeps it.
-      await tx.execute(sql`select set_config('app.company_id', ${companyId}, true)`);
-      return work(tx);
-    });
+  withCompany<T>(
+    companyId: string,
+    work: (tx: Transaction) => Promise<T>,
+    /** Everything as it was at the first question, also if someone writes meanwhile. */
+    still?: 'still',
+  ): Promise<T> {
+    return this.db.transaction(
+      async (tx) => {
+        // Local to this transaction, so the pooled connection never keeps it.
+        await tx.execute(sql`select set_config('app.company_id', ${companyId}, true)`);
+        return work(tx);
+      },
+      still && { isolationLevel: 'repeatable read', accessMode: 'read only' },
+    );
   }
 
   async ping(): Promise<void> {

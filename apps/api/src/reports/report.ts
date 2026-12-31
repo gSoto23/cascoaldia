@@ -32,7 +32,7 @@ export const written = (day: string) =>
   }).format(Date.parse(day));
 
 /** `historial-luis-araya` */
-export const fileName = ({ title, about }: Report) =>
+export const fileName = ({ title, about }: Pick<Report, 'title' | 'about'>) =>
   `${title} ${about}`
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
