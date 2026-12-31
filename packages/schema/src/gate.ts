@@ -159,6 +159,8 @@ export const entriesSchema = z.object({
       /** Null for a badge that is not on the list. */
       person: z.object({ id: z.uuid(), name: z.string() }).nullable(),
       oldList: z.boolean(),
+      /** It reached the server more than a day after the scan. Someone should ask why. */
+      late: z.boolean(),
     }),
   ),
 });

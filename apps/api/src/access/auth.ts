@@ -1,7 +1,9 @@
 import { betterAuth } from 'better-auth';
 import { APIError, BASE_ERROR_CODES } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
+import { createAuthMiddleware, getSessionFromCtx } from 'better-auth/api';
 import { twoFactor } from 'better-auth/plugins/two-factor';
+import { eq } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { Logger } from '@nestjs/common';
 import { describeError } from '../db/errors.js';
@@ -18,6 +20,15 @@ const secondStepPaths = new Set([
   '/two-factor/verify-backup-code',
   '/callback/:id',
 ]);
+
+/** What a session that skipped the second step may still ask for: to enter, or to leave. */
+const withoutSecondStep =
+  /^\/(sign-(in|out)|get-session$|two-factor\/verify-|callback\/|(request-password-)?reset|error$|ok$)/;
+
+/** Every link to choose a password that this person still has. */
+export async function forgetLinks(db: NodePgDatabase, userId: string): Promise<void> {
+  await db.delete(schema.verification).where(eq(schema.verification.value, userId));
+}
 
 export function createAuth(env: Env, db: NodePgDatabase, mail: MailService) {
   return betterAuth({
@@ -36,6 +47,7 @@ export function createAuth(env: Env, db: NodePgDatabase, mail: MailService) {
       minPasswordLength: 12,
       resetPasswordTokenExpiresIn: HOUR,
       revokeSessionsOnPasswordReset: true,
+      onPasswordReset: ({ user }) => forgetLinks(db, user.id),
       // eslint-disable-next-line @typescript-eslint/require-await -- the type asks for a promise
       sendResetPassword: async ({ user, token }) => {
         // The link goes to the address of that person, wherever it was asked for.
@@ -84,6 +96,15 @@ export function createAuth(env: Env, db: NodePgDatabase, mail: MailService) {
       additionalFields: {
         secondStep: { type: 'boolean', required: false, defaultValue: false, input: false },
       },
+    },
+    hooks: {
+      before: createAuthMiddleware(async (context) => {
+        if (withoutSecondStep.test(context.path)) return;
+        const found = await getSessionFromCtx(context);
+        if (found?.user.twoFactorEnabled && !found.session.secondStep) {
+          throw APIError.from('UNAUTHORIZED', BASE_ERROR_CODES.SESSION_EXPIRED);
+        }
+      }),
     },
     databaseHooks: {
       session: {

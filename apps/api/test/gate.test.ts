@@ -335,6 +335,7 @@ describe('entries', () => {
       reasons: second.reasons,
       person: { id: plant.beto, name: 'Beto Dos' },
       oldList: false,
+      late: false,
     });
   });
 
@@ -407,8 +408,13 @@ describe('entries', () => {
     expect((await plant.entries()).entries).toEqual([]);
     expect(await plant.entries(`?day=${yesterday}`)).toMatchObject({
       day: yesterday,
-      entries: [{ id: late.id, oldList: true }],
+      entries: [{ id: late.id, oldList: true, late: false }],
     });
+    // A phone can invent the past, but not when it told it.
+    const past = plant.entry({ scannedAt: `${addDays(today(), -9)}T18:00:00.000Z` });
+    await record(phone, [past]);
+    const { entries } = await plant.entries(`?day=${addDays(today(), -9)}`);
+    expect(entries).toMatchObject([{ id: past.id, late: true }]);
     expect((await plant.manager.send('/api/entries?day=ayer')).status).toBe(400);
   });
 });

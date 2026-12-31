@@ -1,4 +1,4 @@
-import { LINK_HEADER, managersSchema, peopleSchema } from '@radarepp/schema';
+import { LINK_HEADER, managersSchema, peopleSchema, rosterSchema } from '@radarepp/schema';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { randomBytes, randomUUID } from 'node:crypto';
@@ -104,6 +104,21 @@ describe('the warehouse', () => {
       deliveries: [],
       exams: [],
     });
+  });
+
+  test('cannot find out who has not taken a course by searching', async () => {
+    const plant = await newPlant(app, owner);
+    await plant.person('Ana Mora', 'M');
+    const { browser } = await newManager(plant.id, 'warehouse');
+    const ask = async (query: string) => (await browser.send(`/api/people?${query}`)).status;
+    for (const state of ['induction', 'course', 'soon', 'photo']) {
+      expect(await ask(`view=deliver&state=${state}`)).toBe(403);
+    }
+    expect(await ask('view=pending')).toBe(403);
+    expect(await ask('view=deliver&state=missing')).toBe(200);
+    const counts = async (one: Browser) =>
+      rosterSchema.parse(await (await one.send('/api/people')).json()).counts.induction;
+    expect([await counts(browser), await counts(plant.browser)]).toEqual([0, 1]);
   });
 });
 

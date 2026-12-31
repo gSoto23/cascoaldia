@@ -430,6 +430,7 @@ const entrySection = (title: string, entries: Entry[], named: boolean): Section 
     entry.passed ? 'Pasó' : 'No pasó',
     [
       ...entry.reasons.map(reasonText),
+      ...(entry.late ? ['Se registró más de un día después.'] : []),
       ...(entry.passed && entry.oldList
         ? ['Lista de más de un día: lo decidió el administrador.']
         : []),

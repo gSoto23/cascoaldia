@@ -142,6 +142,7 @@ export function Entries() {
                         {reasonText(reason)}
                       </small>
                     ))}
+                    {entry.late && <small>Se registró más de un día después</small>}
                     {entry.oldList && (
                       <small>
                         Con una lista de más de un día

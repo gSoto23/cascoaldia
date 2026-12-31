@@ -1,4 +1,6 @@
+import type { Conflict } from '@radarepp/schema';
 import {
+  ConflictException,
   ForbiddenException,
   Inject,
   Injectable,
@@ -18,11 +20,13 @@ import { openPool } from '../db/pool.js';
 import { readToken } from '../link-token.js';
 import { MailService } from '../mail.service.js';
 import { accountOf, addressOf, isAdministrator, slugAt } from './accounts.js';
-import { type Auth, createAuth, passwordAddress } from './auth.js';
+import { type Auth, createAuth, forgetLinks, passwordAddress } from './auth.js';
 import { administrators, companies, managers, user } from './schema.js';
 
 /** Someone may not open the invitation the same day. */
 const INVITATION_DAYS = 7;
+/** Of one company in a day, so nobody uses the invitations to fill the mail of others. */
+const MAX_INVITATIONS = 50;
 
 export interface Manager {
   id: string;
@@ -42,6 +46,8 @@ export class AccessService implements OnApplicationShutdown {
   readonly providers: Providers;
   private readonly pool: pg.Pool;
   private readonly db: NodePgDatabase;
+  /** In memory: there is one server. */
+  private readonly invitations = new Map<string, { count: number; until: number }>();
 
   constructor(
     @Inject(ENV) private readonly env: Env,
@@ -101,13 +107,15 @@ export class AccessService implements OnApplicationShutdown {
     return found.user;
   }
 
-  /** Mails a new manager the way to choose a password. It uses the same link as a forgotten one. */
+  /** Mails a new manager the way to choose a password. The link before this one stops working. */
   async invite(
     person: { id: string; name: string; email: string },
     { name: company, slug }: { name: string; slug: string },
   ) {
+    this.countInvitation(slug);
     const address = addressOf(this.env.APP_URL, slug);
     const token = randomBytes(24).toString('base64url');
+    await forgetLinks(this.db, person.id);
     const { internalAdapter } = await this.auth.$context;
     await internalAdapter.createVerificationValue({
       identifier: `reset-password:${token}`,
@@ -130,6 +138,16 @@ Si se te vence, abrí esa misma página y tocá «¿Olvidaste tu contraseña?».
 RadarEPP
 `,
     });
+  }
+
+  private countInvitation(slug: string): void {
+    const now = Date.now();
+    const before = this.invitations.get(slug);
+    const today = before && before.until > now ? before : { count: 0, until: now + 86_400_000 };
+    if (today.count >= MAX_INVITATIONS) {
+      throw new ConflictException({ code: 'INVITATIONS_FULL' } satisfies Conflict);
+    }
+    this.invitations.set(slug, { ...today, count: today.count + 1 });
   }
 
   async describe({

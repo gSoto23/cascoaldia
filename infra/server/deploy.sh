@@ -13,7 +13,10 @@ if compose pull --quiet --policy missing && compose run --rm -T prepare && start
   exit
 fi
 
-compose logs --tail 40 api || true
+# Kept here: what a publication prints can be read by anyone.
+failed=$base/failed-$(basename "$release").log
+(umask 077 && compose logs --tail 200 api >"$failed" 2>&1) || true
+echo "Its records are on the server: $failed"
 if [[ -n $previous ]]; then
   start "$previous"
   echo "It did not start. Back to: $(basename "$previous")"
