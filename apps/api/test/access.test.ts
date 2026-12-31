@@ -165,6 +165,12 @@ describe('password and second step', () => {
     expect(response.status).toBe(400);
   });
 
+  test('a stranger cannot fill the memory of the server', async () => {
+    const stranger = newBrowser();
+    const email = `${'a'.repeat(100_000)}@planta-ejemplo.test`;
+    expect((await stranger.signIn(email)).status).toBe(413);
+  });
+
   test('guessing passwords is cut off', async () => {
     const email = await newManager(plants[0].id);
     const browser = newBrowser();

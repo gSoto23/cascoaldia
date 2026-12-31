@@ -1,3 +1,4 @@
+import { TIME_ZONE } from '@radarepp/rules';
 import { PAIRING_MINUTES, pairingSchema, type Phones as List } from '@radarepp/schema';
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -81,7 +82,7 @@ const moment = (value: string) =>
     month: 'short',
     hour: 'numeric',
     minute: '2-digit',
-    timeZone: 'America/Costa_Rica',
+    timeZone: TIME_ZONE,
   }).format(new Date(value));
 
 /** The code appears only once, so it lives here until the manager leaves. */

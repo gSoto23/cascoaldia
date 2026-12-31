@@ -2,6 +2,16 @@
 
 Vienen escritas en `apps/web/src/ready-courses.ts`. Se ofrecen al escribir un curso nuevo; quien administra las revisa, les pone lo propio de su planta y las publica. Nada se publica solo.
 
+## Lo decidido
+
+- RadarEPP trae un banco global de capacitaciones. Salud ocupacional de cada planta escoge cuáles toma cada persona, por puesto.
+- Llevan la línea gráfica de RadarEPP, con dibujos propios y voz artificial. Se pueden pagar generadores de voz o video si hace falta.
+- Primero se valida una sola, «Peatones y montacargas». Las demás esperan esa aprobación.
+- Las lecciones son cortas y siempre tienen todo el texto en pantalla. En tareas críticas el curso es solo teoría: no reemplaza la práctica ni autoriza a hacer el trabajo.
+- Nada se publica solo, y nunca se dice que un curso está avalado.
+
+Sin decidir: cuáles siguen, quién las revisa como profesional y si el banco va en el precio o aparte.
+
 ## Voz
 
 Cada lección y cada pregunta del examen se puede escuchar con el botón «Escuchar». En el examen lee la pregunta y las opciones en orden, sin decir cuál es la correcta. El texto siempre queda.

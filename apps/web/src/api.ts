@@ -1,4 +1,11 @@
-import { type Conflict, conflictSchema, LINK_HEADER } from '@radarepp/schema';
+import {
+  type Conflict,
+  conflictSchema,
+  LINK_HEADER,
+  MAX_ATTEMPTS_A_DAY,
+  MAX_DOCUMENT_MEGABYTES,
+  MAX_REPORT_ROWS,
+} from '@radarepp/schema';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { z } from 'zod';
 import { profileToken } from './profile-token.js';
@@ -11,8 +18,8 @@ const conflicts: Record<Conflict['code'], string> = {
   IMAGE_REJECTED: 'No se pudo usar esa foto. Probá con otra.',
   SIGNATURE_EMPTY: 'Falta la firma.',
   COURSE_CHANGED: 'Alguien más la cambió mientras la editabas. Volvé a abrirla.',
-  TOO_MANY_ATTEMPTS: 'Ya hiciste el examen 10 veces hoy. Probá mañana o pedí ayuda.',
-  TOO_MANY_ROWS: 'Son más de 5000 líneas. Elegí menos días.',
+  TOO_MANY_ATTEMPTS: `Ya hiciste el examen ${MAX_ATTEMPTS_A_DAY} veces hoy. Probá mañana o pedí ayuda.`,
+  TOO_MANY_ROWS: `Son más de ${MAX_REPORT_ROWS} líneas. Elegí menos días.`,
   EMAIL_TAKEN: 'Ese correo ya tiene acceso.',
   ADDRESS_TAKEN: 'Esa dirección ya es de otra cuenta.',
   MAIL_NOT_SENT: 'La persona quedó agregada, pero el correo no salió. Mandale otra invitación.',
@@ -56,7 +63,14 @@ async function call(path: string, init?: RequestInit): Promise<Response> {
     const { code } = conflictSchema.parse(await response.json());
     throw new ApiError(409, conflicts[code]);
   }
-  if (response.status === 413) throw new ApiError(413, 'El archivo pesa más de 10 MB.');
+  if (response.status === 413)
+    throw new ApiError(413, `El archivo pesa más de ${MAX_DOCUMENT_MEGABYTES} MB.`);
+  if (response.status === 503) {
+    throw new ApiError(
+      503,
+      'Hay mucha gente usando el sistema. Esperá un momento y probá otra vez.',
+    );
+  }
   throw new ApiError(
     response.status,
     response.status === 404 ? 'Eso ya no existe.' : 'No se pudo guardar. Revisá los datos.',

@@ -1,4 +1,4 @@
-import { reportPeopleSchema } from '@radarepp/schema';
+import { MAX_REPORT_ROWS, reportPeopleSchema } from '@radarepp/schema';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { strFromU8, unzipSync } from 'fflate';
 import { randomUUID } from 'node:crypto';
@@ -7,7 +7,6 @@ import pg from 'pg';
 import { afterAll, beforeAll, expect, inject, test } from 'vitest';
 import { createApp } from '../src/app.js';
 import { exampleCourse } from '../src/db/seed-course.js';
-import { MAX_ROWS } from '../src/reports/reports.service.js';
 import { addDays, today } from '../src/today.js';
 import { testEnv } from './browser.js';
 import { newPlant, type Plant } from './plant.js';
@@ -304,7 +303,7 @@ test('the biggest one comes out in many pages, and one more row asks for fewer d
       [plant.id, person, count],
     );
   const range = '?from=2026-02-01&to=2026-02-01';
-  await fill(MAX_ROWS);
+  await fill(MAX_REPORT_ROWS);
   const started = Date.now();
   const { text } = await pdf(plant, 'between/entries', range);
   expect(text).toMatch(/Página 1 de \d{3}/);

@@ -1,6 +1,9 @@
 import { z } from 'zod';
 import { daySchema, pictureSchema } from './equipment.js';
 
+/** Exams of one course that a person can take in a day: a link must not fill the database. */
+export const MAX_ATTEMPTS_A_DAY = 10;
+
 const text = (max: number) => z.string().trim().min(1).max(max);
 const tip = z.string().trim().max(160);
 

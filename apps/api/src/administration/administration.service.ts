@@ -20,7 +20,7 @@ import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type pg from 'pg';
 import { AccessService } from '../access/access.service.js';
 import { account, companies, managers, user } from '../access/schema.js';
-import { explain } from '../db/errors.js';
+import { describeError, explain } from '../db/errors.js';
 import { ENV, type Env } from '../env.js';
 import { openPool } from '../db/pool.js';
 import { dayOf } from '../today.js';
@@ -129,7 +129,7 @@ export class AdministrationService implements OnApplicationShutdown {
       .where(one(userId, companyId));
     if (!found) throw new NotFoundException();
     await this.access.invite(found, found.company).catch((error: unknown) => {
-      this.logger.error('The invitation was not sent', error);
+      this.logger.error('The invitation was not sent', describeError(error));
       throw new ConflictException({ code: 'MAIL_NOT_SENT' } satisfies Conflict);
     });
   }

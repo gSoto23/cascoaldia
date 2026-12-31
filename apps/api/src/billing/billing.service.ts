@@ -25,6 +25,7 @@ import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type pg from 'pg';
 import { AccessService } from '../access/access.service.js';
 import { companies } from '../access/schema.js';
+import { describeError } from '../db/errors.js';
 import { openPool } from '../db/pool.js';
 import { ENV, type Env } from '../env.js';
 import { type Mail, MailService } from '../mail.service.js';
@@ -246,7 +247,7 @@ export class BillingService implements OnApplicationShutdown {
   start(): void {
     const work = () => {
       this.run().catch((error: unknown) => {
-        this.logger.error('The charges were not reviewed', error);
+        this.logger.error('The charges were not reviewed', describeError(error));
       });
     };
     work();
@@ -341,7 +342,7 @@ export class BillingService implements OnApplicationShutdown {
   private async tell(people: string[], mail: Omit<Mail, 'to'>): Promise<void> {
     for (const to of new Set(people)) {
       await this.mail.send({ to, ...mail }).catch((error: unknown) => {
-        this.logger.error('A notice of a charge was not sent', error);
+        this.logger.error('A notice of a charge was not sent', describeError(error));
       });
     }
   }

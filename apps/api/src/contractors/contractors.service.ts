@@ -36,7 +36,6 @@ import {
 } from './schema.js';
 import { currentDocument, requirementStates } from './standing.js';
 
-export const MAX_MEGABYTES = 10;
 const LINK_DAYS = 30;
 /** A link must not let anyone fill the database. */
 const MAX_WAITING_WORKERS = 300;
@@ -341,14 +340,16 @@ export class ContractorsService {
         }
         if (!idNumber) throw new BadRequestException();
         const { name, contractorId } = worker;
-        const personId = await this.people.placeContractor(tx, { idNumber, name, positionId });
-        // One permit for each person in a company: the new one replaces the previous one.
+        const placed = { idNumber, name, positionId };
+        const { id: personId, cameBack } = await this.people.placeContractor(tx, placed);
+        // One permit for each person in a company: the new one replaces the previous one. For
+        // someone who had left the plant, no permit from before counts again.
         await tx
           .update(contractorWorkers)
           .set({ removedAt: new Date() })
           .where(
             and(
-              eq(contractorWorkers.contractorId, contractorId),
+              cameBack ? undefined : eq(contractorWorkers.contractorId, contractorId),
               eq(contractorWorkers.personId, personId),
               isNull(contractorWorkers.removedAt),
             ),

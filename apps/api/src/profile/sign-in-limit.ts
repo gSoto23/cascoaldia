@@ -1,4 +1,4 @@
-import { HttpException, HttpStatus } from '@nestjs/common';
+import { HttpException, HttpStatus, UnauthorizedException } from '@nestjs/common';
 import type { Request } from 'express';
 
 const WINDOW = 15 * 60_000;
@@ -23,8 +23,14 @@ export class SignInLimit {
     // Counted before it runs, so many at once do not get past.
     own.count += 1;
     this.failures.set(address, own);
-    const result = await signIn();
-    own.count -= 1;
-    return result;
+    try {
+      const result = await signIn();
+      own.count -= 1;
+      return result;
+    } catch (error) {
+      // A failure of the server is not a wrong PIN.
+      if (!(error instanceof UnauthorizedException)) own.count -= 1;
+      throw error;
+    }
   }
 }

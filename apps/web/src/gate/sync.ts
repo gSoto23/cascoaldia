@@ -48,8 +48,13 @@ async function ask(
 /** Changes the code of the QR for a token of this phone, and starts clean. */
 export async function connect(code: string): Promise<Connection> {
   const previous = await recall('connection');
-  // What is still waiting belongs to the previous connection.
-  if (previous) await sendEntries(previous.token).catch(() => undefined);
+  // What is still waiting belongs to the previous connection, and is erased below. Only a phone that
+  // was disconnected loses it: any other failure stops here, to try again.
+  if (previous) {
+    await sendEntries(previous.token).catch((error: unknown) => {
+      if (!(error instanceof Refused)) throw error;
+    });
+  }
   const connection = connectionSchema.parse(await (await ask('/gate-connect', code, {})).json());
   await forget();
   await keep('connection', connection);

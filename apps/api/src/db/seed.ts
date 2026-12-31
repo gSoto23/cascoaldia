@@ -74,7 +74,9 @@ export async function addAdministrator(
   const client = new pg.Client({ connectionString: ownerUrl });
   await client.connect();
   try {
-    await createManager(drizzle(client), { ...person, administrator: true });
+    const created = await createManager(drizzle(client), { ...person, administrator: true });
+    if (!created)
+      throw new Error('That email already has access, so it was not made administrator');
   } finally {
     await client.end();
   }
@@ -233,19 +235,19 @@ interface NewManager {
   administrator?: boolean;
 }
 
-/** Needs the owner connection. Does nothing when the email already exists. */
+/** Needs the owner connection. Does nothing, and says so, when the email already exists. */
 export async function createManager(
   db: NodePgDatabase,
   { name, email, password, companyId, role, administrator }: NewManager,
-): Promise<void> {
+): Promise<boolean> {
   const hash = password && (await hashPassword(password));
-  await db.transaction(async (tx) => {
+  return db.transaction(async (tx) => {
     const [created] = await tx
       .insert(user)
       .values({ name, email, emailVerified: true })
       .onConflictDoNothing()
       .returning();
-    if (!created) return;
+    if (!created) return false;
     if (hash) {
       await tx.insert(account).values({
         userId: created.id,
@@ -256,5 +258,6 @@ export async function createManager(
     }
     if (administrator) await tx.insert(administrators).values({ userId: created.id });
     if (companyId) await tx.insert(managers).values({ userId: created.id, companyId, role });
+    return true;
   });
 }

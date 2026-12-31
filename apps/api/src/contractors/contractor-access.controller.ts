@@ -18,12 +18,13 @@ import {
   documentUploadSchema,
   type WorkerInput,
   workerInputSchema,
+  MAX_DOCUMENT_MEGABYTES,
 } from '@radarepp/schema';
 import type { Request } from 'express';
 import { Public } from '../access/access.guard.js';
 import { readFile } from '../files/body.js';
 import { Validate } from '../validate.js';
-import { ContractorsService, type LinkHolder, MAX_MEGABYTES } from './contractors.service.js';
+import { ContractorsService, type LinkHolder } from './contractors.service.js';
 import { CurrentLink, LinkGuard } from './link.guard.js';
 
 /** Public because a contractor has no account: the link they received takes its place. */
@@ -45,7 +46,11 @@ export class ContractorAccessController {
     @Query(new Validate(documentUploadSchema)) upload: DocumentUpload,
     @Req() request: Request,
   ): Promise<void> {
-    await this.contractors.addDocument(holder, upload, await readFile(request, MAX_MEGABYTES));
+    await this.contractors.addDocument(
+      holder,
+      upload,
+      await readFile(request, MAX_DOCUMENT_MEGABYTES),
+    );
   }
 
   @Post('workers')

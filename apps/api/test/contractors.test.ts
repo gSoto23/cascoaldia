@@ -384,6 +384,16 @@ describe('people of a contractor', () => {
     await plant.manager.send(`/api/people/${personId}/leave`, {});
     expect(await plant.permits()).toEqual([]);
   });
+
+  test('coming back with another company does not bring the old permit back', async () => {
+    const plant = await newPlant([]);
+    const first = await plant.worker('Ana Uno');
+    await plant.manager.send(`/api/people/${first.personId}/leave`, {});
+    const other = await plant.create('/api/contractors', { ...plant.input, name: 'Otro Taller' });
+    const second = await plant.worker('Ana Uno', { idNumber: first.idNumber }, other);
+    expect(second.personId).toBe(first.personId);
+    expect((await plant.permits()).map((permit) => permit.contractor.id)).toEqual([other]);
+  });
 });
 
 describe('the link', () => {

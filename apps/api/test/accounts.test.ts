@@ -1,4 +1,4 @@
-import { LINK_HEADER, managersSchema } from '@radarepp/schema';
+import { LINK_HEADER, managersSchema, peopleSchema } from '@radarepp/schema';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { randomBytes, randomUUID } from 'node:crypto';
@@ -97,11 +97,21 @@ describe('the warehouse', () => {
       expect(seen).not.toContain('Luis Mora');
       expect(await (await plant.browser.send(path)).text()).toContain('Luis Mora');
     }
+    const { people } = peopleSchema.parse(await (await browser.send('/api/people')).json());
+    // With the code of the badge, anyone could print a copy.
+    expect(people[0]).toMatchObject({ badgeCode: '', inductionExpiresOn: null, courses: [] });
     expect(await (await browser.send(`/api/people/${id}`)).json()).toMatchObject({
       deliveries: [],
       exams: [],
     });
   });
+});
+
+test('nobody signs with the name of someone else', async () => {
+  const plant = await newPlant(app, owner);
+  const { browser } = await newManager(plant.id, 'warehouse');
+  await browser.send('/api/auth/update-user', { name: 'Karla Méndez' });
+  expect((await browser.me()).body).toMatchObject({ name: 'Rosa Araya' });
 });
 
 describe('who enters a company', () => {

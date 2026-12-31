@@ -80,7 +80,7 @@ Es un solo sistema dividido en módulos, no varios servicios sueltos. Así hay u
 Celular del guarda · Lista del día y regla de · ingreso, sin internet\
 Administrador · Celular o computadora · Misma aplicación web\
 Usuario y contratista · Enlace personal que vence, · sin cuenta\
-Servidor Lightsail, Docker · Caddy · HTTPS y web instalable · API en NestJS · Permisos, reglas, módulos · y bitácora · Tareas programadas · Vencimientos, avisos, PDF · y borrado por plazo\
+Servidor Lightsail, Docker · Caddy · HTTPS y web instalable · API en NestJS · Permisos, reglas y módulos · Tareas programadas · Cobros, avisos y PDF\
 PostgreSQL · Administrado y privado · Respaldo de 7 días\
 Archivos privados · Fotos, firmas y PDF\
 Avisos · Correo y notificaciones\
@@ -99,7 +99,7 @@ La regla que decide quién pasa se escribe una sola vez y corre igual en el celu
 | Validación | Zod, compartido entre web y servidor | Los datos se validan con la misma definición |
 | Datos | Drizzle, con migraciones en SQL | Consultas con tipos y SQL que se puede leer |
 | Acceso | Better Auth | Contraseña, segundo paso, Google y Microsoft sin programarlos a mano |
-| Tareas | pg-boss, sobre la misma base | Evita agregar y mantener Redis |
+| Tareas | Un reloj dentro del servidor, para los cobros | Hay un solo servidor. Con dos habría que pasarlo a la base, para que no corra dos veces |
 | Pruebas | Vitest y Playwright | Reglas, permisos y recorridos completos |
 
 La [conexión de Better Auth con NestJS](https://better-auth.com/docs/integrations/nestjs) la mantiene la comunidad, no el fabricante. Se prueba en la primera fase, antes de depender de ella.
@@ -127,7 +127,7 @@ Todas las empresas comparten una base, y la propia base impide que una vea datos
 | Equipo | Catálogo, matriz por puesto, entrega, firma, vencimiento, pedido |
 | Portería | Escaneo, resultado, motivos, celular y hora |
 | Módulos | Ficha médica en tablas separadas; resultado de la cámara, sin la foto |
-| Bitácora | Quién vio o cambió qué y cuándo; solo se agrega, no se edita |
+| Bitácora | **Sin construir.** Quién vio o cambió qué y cuándo, también las entradas del súper administrador. Hoy cada entrega, aprobación y corrección guarda solo el nombre de quien la hizo |
 | Contratistas | Empresa, requisitos exigidos, documentos con vencimiento y aprobación, personas asignadas por fechas |
 
 Las entregas y los exámenes no se modifican. Si hay un error, se registra una corrección y queda el original.
@@ -188,11 +188,11 @@ La guía de verificación es OWASP ASVS, nivel 2.
 | Se filtra una clave | Ninguna en el repositorio, revisión automática y cambio programado |
 | Entra una dependencia dañina | Versiones fijas, revisión automática y actualizaciones con pruebas |
 
-Las fotos y firmas son privadas y se abren con enlaces de pocos minutos.
+Las fotos y firmas son privadas. No tienen dirección propia: salen solo por una ruta que revisa quién las pide.
 
 ## Cumplimiento en Costa Rica
 
-La cuenta es la responsable de los datos y RadarEPP los trata por encargo. Eso exige un contrato por escrito. Los plazos salen del [reglamento de la Ley 8968](https://www.tse.go.cr/pdf/normativa/reglamentoleyproteccionpersona.pdf), leído en su texto de 2013; el abogado debe confirmar si hubo cambios.
+La cuenta es la responsable de los datos y RadarEPP los trata por encargo. Eso exige un contrato por escrito. **Sin construir al 30 de diciembre de 2026:** la pantalla de solicitudes, la exportación completa, el procedimiento de incidentes y el borrado por plazo. Hacen falta antes de la primera empresa con datos reales. Los plazos salen del [reglamento de la Ley 8968](https://www.tse.go.cr/pdf/normativa/reglamentoleyproteccionpersona.pdf), leído en su texto de 2013; el abogado debe confirmar si hubo cambios.
 
 | Obligación | Cómo la cumple el sistema |
 | --- | --- |
@@ -221,7 +221,7 @@ Todo queda en Virginia, Estados Unidos: Lightsail [no tiene región en México n
 | Recurso | Plan | Al mes |
 | --- | --- | --- |
 | Servidor | 2 GB de memoria, 2 procesadores, 60 GB | $12 |
-| PostgreSQL administrado | 2 GB, 80 GB, cifrado | $30 |
+| PostgreSQL administrado | 2 GB, 80 GB, cifrado. Stage usa el de $15: ver `docs/stage.md` | $30 |
 | Archivos | 100 GB | $3 |
 | Copias del servidor | Unos 40 GB, estimado | $2 |
 | **Total** |  | **$47** |
@@ -239,7 +239,7 @@ Cada cambio corre completo en GitHub, con su propia base temporal, antes de publ
 ### Respaldos
 
 - **Base:** restauración a cualquier momento de los [últimos 7 días](https://docs.aws.amazon.com/en_us/lightsail/latest/userguide/amazon-lightsail-faq-databases.html).
-- **Copia externa:** una por día, cifrada, en otra cuenta de AWS, guardada 35 días. Protege si se borra la base o se pierde la cuenta.
+- **Copia externa:** una por día, en otra cuenta de AWS, guardada 35 días. La base va cifrada con una clave nuestra; las fotos, firmas y documentos van con el cifrado propio de Amazon. Protege si se borra la base o se pierde la cuenta.
 - **Prueba:** cada tres meses se restaura una copia y se anota cuánto tardó. La meta es volver en 2 horas.
 
 Un solo servidor puede caer. La portería sigue trabajando con la lista guardada mientras se recupera.
@@ -253,7 +253,7 @@ Un solo servidor puede caer. La portería sigue trabajando con la lista guardada
 | Un cliente exige disponibilidad por contrato | Segundo servidor y balanceador | +$30 a $42 |
 | Más de lo que Lightsail da | Los mismos contenedores pasan a ECS y RDS | Se cotiza |
 
-El servidor no guarda nada propio: sesiones, archivos y tareas viven fuera. Para sumar otro solo falta pasar a la base el límite de caras por minuto, que hoy se cuenta en memoria.
+El servidor no guarda nada propio: sesiones, archivos y tareas viven fuera. Para sumar otro falta pasar a la base tres cosas que hoy viven en la memoria: el límite de caras por minuto, el de PIN equivocados por dirección y el reloj de los cobros.
 
 ## Repositorio
 
@@ -279,7 +279,7 @@ CLAUDE.md       reglas de trabajo para Claude
 
 Para publicar no se guarda una clave permanente: GitHub pide a AWS [un acceso temporal al servidor](https://docs.aws.amazon.com/lightsail/2016-11-28/api-reference/API_GetInstanceAccessDetails.md). El servidor lee los archivos privados [sin claves guardadas](https://docs.aws.amazon.com/lightsail/latest/userguide/amazon-lightsail-configuring-bucket-resource-access.html).
 
-Bloquear la rama principal de un repositorio privado requiere el [plan Pro de GitHub](https://docs.github.com/en/get-started/learning-about-github/githubs-plans) en una cuenta personal. Conviene pagarlo desde el inicio.
+El repositorio es público por decisión de Gerardo, así que bloquear la rama principal no cuesta nada. **Todavía no está bloqueada.**
 
 ### Pruebas obligatorias
 
@@ -298,6 +298,8 @@ Bloquear la rama principal de un repositorio privado requiere el [plan Pro de Gi
 | Trimestral | Restaurar un respaldo, cambiar claves y revisar accesos |
 
 ## Fases
+
+**Al 30 de diciembre de 2026:** aprobadas de la 1 a la 6 y el perfil del usuario, publicadas en stage. La 7 es un prototipo de mesa. La 8 y la 9 no han empezado.
 
 Se construye todo sin pausas entre fases, y cada una termina con algo que se puede usar y comprobar.
 
@@ -323,9 +325,11 @@ AWS se crea para el primer despliegue, y conviene hacerlo al cerrar la fase 5: l
 | Una sola persona mantiene todo | Pocas piezas, todo automatizado y guía de operación en el repositorio |
 | Un error deja pasar a quien no debe | Regla única con todos los casos probados; el sistema informa y el guarda decide |
 | Un solo servidor | Portería sin internet, copias externas y plan de crecimiento |
-| La cámara se equivoca con una persona | Nunca rechaza sola: pide revisar y el guarda decide comparando la foto |
+| La cámara se equivoca con una persona | El administrador elige si avisa o detiene, y el guarda siempre puede dejar pasar con su nombre |
 
 ## Cámara: el plus de venta
+
+> Es la idea inicial. La reemplazan la «Fase 7: prototipo de la estación», más abajo, y `docs/estacion.md`.
 
 Con una sola foto en la entrada, la cámara confirma que la persona es la del carné y revisa que lleve su equipo. Se vende como módulo aparte.
 
@@ -414,10 +418,10 @@ Se agregan al plan conforme se construye. El texto de arriba es la copia del pla
 | Logo | Los anillos de un radar y el haz que encuentra algo, con «EPP» sobre un trozo de cinta reflectiva. Elegido por Gerardo el 29 de diciembre de 2026 | Usa los colores de Reflectivo y se dibuja en `Logo.tsx`, sin agregar otra letra |
 | Cuentas de Google y Microsoft | Se unen a una persona registrada solo con correo verificado por el proveedor | Una organización de Microsoft puede escribir un correo ajeno en una cuenta suya |
 | Empresa del administrador | Una por persona, en `managers` | Es lo que pide el plan; si un cliente necesita más, se cambia la llave de la tabla |
-| Tipo de administrador | `safety` hace todo; `warehouse` solo entrega equipo y maneja pedidos. Bodega no ve el contacto de emergencia, los cursos ni el historial de cada persona | Una ruta nueva queda cerrada para bodega hasta que alguien la abra |
+| Tipo de administrador | `safety` hace todo; `warehouse` solo entrega equipo y maneja pedidos. Bodega no ve el contacto de emergencia, el código del carné, los cursos ni el historial de cada persona | Una ruta nueva queda cerrada para bodega hasta que alguien la abra |
 | Dirección de cada cuenta | El dominio y el nombre: `radarepp.com/planta-ejemplo`, elegido por Gerardo el 29 de diciembre de 2026. La sesión y los enlaces solo sirven en la de su cuenta | Es más fácil de recordar que un subdominio y no pide nada nuevo en AWS. Se suma a la seguridad por fila |
 | Súper administrador | Crea las cuentas y entra a todas, siempre con segundo paso. Decidido por Gerardo el 29 de diciembre de 2026 | Da soporte y controla el servicio. La política de privacidad lo dice |
-| `packages/rules` | Se crea en la fase 5 | Ninguna función la usa todavía |
+| `packages/rules` | Se creó en la fase 5 | La usan la portería, la web y el servidor |
 
 Dependencia agregada después: `nodemailer` manda el correo por SMTP.
 
@@ -480,7 +484,7 @@ Sin dependencias nuevas.
 
 | Tema | Decisión | Por qué |
 | --- | --- | --- |
-| Regla de ingreso | Un solo código en `packages/rules`, sin dependencias. Lo usan la portería, la pantalla Hoy y el servidor, y las mismas 380 combinaciones se prueban en el servidor y en el navegador | El celular decide sin internet y no puede decir otra cosa que el sistema |
+| Regla de ingreso | Un solo código en `packages/rules`, sin dependencias. Lo usan la portería, la pantalla Hoy y el servidor, y las mismas combinaciones se prueban en el servidor y en el navegador | El celular decide sin internet y no puede decir otra cosa que el sistema |
 | Puesto sin equipo elegido | No pasa, y la pantalla dice la razón | Un puesto sin configurar no debe abrir la puerta |
 | Conectar un celular | El administrador crea un código QR de 15 minutos que sirve una vez. El celular lo cambia por una clave propia, y el servidor guarda solo su huella | El guarda no necesita cuenta, y una foto del código no sirve después |
 | PIN | De 4 números, lo elige el guarda y no sale del celular. Se pide al abrir y tras media hora sin uso; cinco errores obligan a esperar un minuto | Es un bloqueo de pantalla: no cifra los datos. Contra un celular perdido protegen la lista mínima y la desconexión |

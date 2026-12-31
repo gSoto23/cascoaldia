@@ -1,9 +1,10 @@
 import { ConflictException, ForbiddenException, Inject, Injectable, Logger } from '@nestjs/common';
-import { decide } from '@radarepp/rules';
+import { decide, TIME_ZONE } from '@radarepp/rules';
 import {
   type Attempt,
   type Conflict,
   type Entries,
+  MAX_REPORT_ROWS,
   type Range,
   type ReportKind,
   type ReportPeople,
@@ -15,6 +16,7 @@ import {
 import { AccessService, type Manager } from '../access/access.service.js';
 import { ContractorsService } from '../contractors/contractors.service.js';
 import { Database, type Transaction } from '../db/database.js';
+import { describeError } from '../db/errors.js';
 import { EquipmentService, type PersonDelivery } from '../equipment/equipment.service.js';
 import { GateService } from '../gate/gate.service.js';
 import { InductionService } from '../induction/induction.service.js';
@@ -23,7 +25,6 @@ import { dayOf, today } from '../today.js';
 import { type Cell, type Report, type Section, written } from './report.js';
 
 /** More than this takes too long to draw, and nobody reads it. */
-export const MAX_ROWS = 5000;
 /** Signatures read at the same time. */
 const AT_ONCE = 8;
 /** Enough to find someone. With more, it is faster to write another letter. */
@@ -35,7 +36,7 @@ const hour = (moment: string) =>
   new Intl.DateTimeFormat('es-CR', {
     hour: 'numeric',
     minute: '2-digit',
-    timeZone: 'America/Costa_Rica',
+    timeZone: TIME_ZONE,
   }).format(new Date(moment));
 
 const day = (value: string | null | undefined): Cell => (value ? { day: value } : '');
@@ -73,7 +74,7 @@ export class ReportsService {
       deliveries: await this.equipment.history(tx, id),
       exams: await this.induction.history(tx, id),
       companies: await this.contractors.permitsOf(tx, id),
-      entries: few(await this.gate.scansOf(tx, [id], MAX_ROWS + 1)),
+      entries: few(await this.gate.scansOf(tx, [id], MAX_REPORT_ROWS + 1)),
     }));
     const { heading, person, deliveries, exams, companies, entries } = found;
     const contractor = person.kind === 'contractor';
@@ -186,7 +187,7 @@ export class ReportsService {
         ...history,
         heading: await this.heading(tx, manager),
         names: await this.people.names(tx, ids),
-        scans: few(await this.gate.scansOf(tx, ids, MAX_ROWS + 1)),
+        scans: few(await this.gate.scansOf(tx, ids, MAX_REPORT_ROWS + 1)),
       };
     });
     const { contractor, documents, workers, heading, names, scans } = found;
@@ -271,7 +272,7 @@ export class ReportsService {
   /** One thing between two days, for everyone. */
   async between(manager: Manager, kind: ReportKind, range: Range): Promise<Report> {
     const { companyId } = manager;
-    const limit = MAX_ROWS + 1;
+    const limit = MAX_REPORT_ROWS + 1;
     const [heading, section] = await this.database.withCompany(companyId, async (tx) => {
       const named = async <T extends { personId: string }>(rows: T[]) => {
         const names = await this.people.names(tx, [...new Set(rows.map((row) => row.personId))]);
@@ -372,14 +373,14 @@ export class ReportsService {
       return { signature: await this.equipment.signature(companyId, id) };
     } catch (error) {
       // One lost file must not take the rest of the history with it, and it must be said.
-      this.logger.error(`The signature of ${id} could not be read`, error);
+      this.logger.error(`The signature of ${id} could not be read`, describeError(error));
       return 'No se pudo leer la firma';
     }
   }
 }
 
 function few<T>(rows: T[]): T[] {
-  if (rows.length > MAX_ROWS) {
+  if (rows.length > MAX_REPORT_ROWS) {
     throw new ConflictException({ code: 'TOO_MANY_ROWS' } satisfies Conflict);
   }
   return rows;
