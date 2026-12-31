@@ -1,12 +1,15 @@
 import type { AccessDenied, Me } from '@radarepp/schema';
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, useCallback, useEffect, useState } from 'react';
 import { auth, loadMe } from './access.js';
-import { Administrator } from './Administrator.js';
-import { Manager } from './Manager.js';
 import { SetUpSecondStep } from './SetUpSecondStep.js';
 import { SignIn } from './SignIn.js';
 import { Screen } from './signs.js';
 import { base } from './base.js';
+
+const Administrator = lazy(async () => ({
+  default: (await import('./Administrator.js')).Administrator,
+}));
+const Manager = lazy(async () => ({ default: (await import('./Manager.js')).Manager }));
 
 type State = Me | AccessDenied | { code: 'LOADING' | 'OFFLINE' };
 

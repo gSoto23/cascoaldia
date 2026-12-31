@@ -13,6 +13,7 @@ import { type Brand, type BrandInput, brandInputSchema } from '@radarepp/schema'
 import type { Request } from 'express';
 import { CurrentManager } from '../access/access.guard.js';
 import type { Manager } from '../access/access.service.js';
+import { KeptByBrowser } from '../files/kept.js';
 import { readFile } from '../files/body.js';
 import { Validate } from '../validate.js';
 import { BrandService } from './brand.service.js';
@@ -36,6 +37,7 @@ export class BrandController {
   }
 
   @Get('logo')
+  @KeptByBrowser()
   async logo(@CurrentManager() { companyId }: Manager): Promise<StreamableFile> {
     return new StreamableFile(await this.brand.logo(companyId), { type: 'image/png' });
   }

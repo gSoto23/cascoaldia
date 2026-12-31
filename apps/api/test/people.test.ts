@@ -274,7 +274,15 @@ describe('people', () => {
     const original = await portrait();
     expect((await sharp(original).metadata()).exif).toBeDefined();
     const path = `/api/people/${person}/photo`;
+    const missing = await browser.send(path);
+    expect(missing.status).toBe(404);
+    expect(missing.headers.get('cache-control')).toBeNull();
     expect((await browser.send(path, original, 'PUT')).status).toBe(204);
+
+    // The browser keeps it, and only for this session.
+    const { headers } = await browser.send(`${path}/small`);
+    expect(headers.get('cache-control')).toBe('private, max-age=604800');
+    expect(headers.get('vary')).toContain('Cookie');
 
     const full = await sharp(await (await browser.send(path)).arrayBuffer()).metadata();
     expect(full).toMatchObject({ format: 'jpeg', width: 800, height: 1000 });

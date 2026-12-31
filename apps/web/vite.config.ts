@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
 
-/** Writes `sw.js` with every file of the build, so the gate opens without signal. */
+/** Writes `sw.js` with what the gate needs, so it opens without signal. */
 function serviceWorker(): Plugin {
   return {
     name: 'service-worker',
@@ -12,7 +12,22 @@ function serviceWorker(): Plugin {
       const built = Object.values(bundle);
       // Their names carry a hash of what is inside, except this one.
       const page = built.find((file) => file.fileName === 'index.html');
-      const files = built.map((file) => (file === page ? '/' : `/${file.fileName}`)).sort();
+      const chunks = built.filter((file) => file.type === 'chunk');
+      const needed = new Set<string>();
+      const add = (name: string) => {
+        if (needed.has(name)) return;
+        needed.add(name);
+        chunks.find(({ fileName }) => fileName === name)?.imports.forEach(add);
+      };
+      const start = chunks.find(({ isEntry }) => isEntry);
+      const gate = chunks.find(({ facadeModuleId }) => facadeModuleId?.endsWith('/gate/Gate.tsx'));
+      if (!start || !gate) this.error('The gate is not in the build');
+      add(start.fileName);
+      add(gate.fileName);
+      const files = built
+        .filter((file) => file.type === 'asset' || needed.has(file.fileName))
+        .map((file) => (file === page ? '/' : `/${file.fileName}`))
+        .sort();
       const source = readFileSync(new URL('sw.js', import.meta.url), 'utf8');
       const version = createHash('sha256')
         .update(JSON.stringify([files, page?.type === 'asset' && page.source, source]))

@@ -807,7 +807,7 @@ function OwnPhoto({ name, photoId }: { name: string; photoId: string | null }) {
     if (!photoId) return undefined;
     let address = '';
     let closed = false;
-    fetchPhoto().then(
+    fetchPhoto(photoId).then(
       (blob) => {
         if (closed) return;
         address = URL.createObjectURL(blob);
@@ -831,7 +831,8 @@ function OwnPhoto({ name, photoId }: { name: string; photoId: string | null }) {
   );
 }
 
-const fetchPhoto = async () => (await send('/profile/photo', undefined, 'GET')).blob();
+const fetchPhoto = async (id: string) =>
+  (await send(`/profile/photo?v=${id}`, undefined, 'GET')).blob();
 
 type Photo = NonNullable<Data['own']>['photo'];
 
