@@ -339,6 +339,19 @@ const pictures = {
       <path d="M44 38l-8 14M62 38l-8 14M80 38l-8 14" stroke={hole} strokeWidth="6" />
     </>
   ),
+  sound: (color: string) => (
+    <>
+      <path d="M10 36h18l24-20v68L28 64H10z" fill={color} />
+      <path
+        d="M66 36q10 14 0 28M78 24q20 26 0 52"
+        fill="none"
+        stroke={color}
+        strokeWidth="9"
+        strokeLinecap="round"
+      />
+    </>
+  ),
+  pause: (color: string) => <path d="M24 16h18v68H24zM58 16h18v68H58z" fill={color} />,
   next: (color: string) => (
     <path d="M12 50h70M54 20l30 30-30 30" fill="none" stroke={color} strokeWidth="13" />
   ),

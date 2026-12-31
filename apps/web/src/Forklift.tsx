@@ -164,9 +164,10 @@ const warehouse = (
 );
 const floorAbove = <path d="M-900-600h2200v1800h-2200z" fill={floor} />;
 
+/** The buttons of the lesson float over the empty space above. */
 function Situated({ children }: { children: ReactNode }) {
   return (
-    <svg viewBox="0 0 400 300" aria-hidden="true">
+    <svg viewBox="0 -50 400 350" aria-hidden="true">
       {children}
     </svg>
   );

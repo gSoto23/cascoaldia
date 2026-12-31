@@ -1,4 +1,10 @@
-import type { CourseContent } from '@radarepp/schema';
+import type { CourseContent, Lesson } from '@radarepp/schema';
+
+/** What the voice says in a lesson, one line for each pause. */
+export const spoken = ({ title, text, doTip, dontTip }: Lesson) =>
+  [`${title}.`, text, doTip && `Sí: ${doTip}`, dontTip && `No: ${dontTip}`]
+    .filter(Boolean)
+    .join('\n');
 
 /**
  * Courses that are already written. The manager reads one, adds what is particular to the plant

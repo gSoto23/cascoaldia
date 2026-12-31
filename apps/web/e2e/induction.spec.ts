@@ -336,6 +336,12 @@ test('una persona no pasa, hace su inducción sola en su celular, recibe su equi
     await expect(heading(page, 'Capacitaciones listas')).toBeHidden();
     await page.getByRole('button', { name: 'Cuidado con la parte de atrás' }).click();
     await expect(page.getByRole('radio', { name: 'Al girar' })).toBeChecked();
+    const voiced = page.getByText('Esta lección se puede escuchar.');
+    await expect(voiced).toBeVisible();
+    const title = page.getByLabel('Título');
+    await title.fill('Otra cosa');
+    await expect(voiced).toBeHidden();
+    await title.fill('Cuidado con la parte de atrás');
     await expectNoOverflow(page);
     await page.getByRole('button', { name: 'Publicar' }).click();
     await expect(page.getByText('Lecciones: 7. Preguntas: 6.')).toBeVisible();
@@ -346,6 +352,16 @@ test('una persona no pasa, hace su inducción sola en su celular, recibe su equi
       await expect(heading(phone, lesson.title)).toBeVisible();
       await expect(phone.locator('.scene.situation > svg')).toBeVisible();
       await expectNoOverflow(phone);
+      const source = await phone.locator('audio').getAttribute('src');
+      const file = await phone.request.get(source ?? '');
+      expect(file.headers()['content-type']).toBe('audio/mpeg');
+      // Each lesson starts quiet, also after leaving another one while it played.
+      await phone.getByRole('button', { name: 'Escuchar' }).click();
+      await expect(phone.getByRole('button', { name: 'Pausar' })).toBeVisible();
+      if (index === 0) {
+        await phone.getByRole('button', { name: 'Pausar' }).click();
+        await expect(phone.getByRole('button', { name: 'Escuchar' })).toBeVisible();
+      }
       const last = index === course.lessons.length - 1;
       await phone.getByRole('button', { name: last ? 'Ir al examen' : 'Siguiente' }).click();
     }

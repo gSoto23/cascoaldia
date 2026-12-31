@@ -522,7 +522,7 @@ Sin dependencias nuevas.
 | Otros cursos | Aparte de la inducción. Se asignan por puesto, desde el curso o desde el puesto, y también a una sola persona | El puesto ya decide el equipo, y siempre hay excepciones |
 | Curso obligatorio | Lo marca el administrador en cada curso. Sin él no se pasa en la portería; si no es obligatorio, solo queda pendiente. La inducción siempre es obligatoria | No todo curso debe dejar a alguien afuera |
 | Curso sin publicar | No se le pide a nadie | Nadie debe quedar afuera por algo que no puede hacer |
-| Capacitaciones listas | Vienen escritas en el sistema, con dibujos propios. Se ofrecen al escribir un curso, y quien administra las revisa y las publica. La primera es [Peatones y montacargas](capacitaciones.md) | Cada planta tiene sus rutas y su señal: nada se publica solo |
+| Capacitaciones listas | Vienen escritas en el sistema, con dibujos propios y voz. Se ofrecen al escribir un curso, y quien administra las revisa y las publica. La primera es [Peatones y montacargas](capacitaciones.md) | Cada planta tiene sus rutas y su señal: nada se publica solo |
 | Quitar un curso | Deja de pedirse, y sus exámenes quedan en el historial | Los exámenes son constancia |
 | Permiso | La persona acepta los términos y condiciones, y queda guardada la versión y la fecha. El texto lo aprueba el abogado | Gerardo confirmó que ya tiene la autorización legal |
 | Enlace | Sirve una vez, para crear el PIN. Uno nuevo cambia el PIN y saca a los celulares que tenía | Quien encuentre un enlace viejo no puede entrar |

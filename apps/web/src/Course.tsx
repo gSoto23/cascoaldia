@@ -2,6 +2,7 @@ import { type CourseMaterial, type ExamResult, examResultSchema } from '@radarep
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { explainError, send } from './api.js';
 import { written } from './dates.js';
+import { narrationOf } from './narration.js';
 import { Icon, Screen, Sign } from './signs.js';
 
 type Step = { show: 'lesson' | 'question'; index: number } | { show: 'result'; result: ExamResult };
@@ -129,8 +130,17 @@ export function Course({ course, name, onClose }: Props) {
   const lesson = show === 'lesson' ? lessons[index] : undefined;
   if (lesson) {
     const last = index === lessons.length - 1;
+    const narration = narrationOf(lesson);
     return (
-      <Screen scene={lesson.picture} top={back}>
+      <Screen
+        scene={lesson.picture}
+        top={
+          <>
+            {back}
+            {narration && <Listen key={narration} src={narration} />}
+          </>
+        }
+      >
         {bar}
         <h1 ref={heading} tabIndex={-1}>
           {lesson.title}
@@ -202,6 +212,53 @@ export function Course({ course, name, onClose }: Props) {
         {last ? 'Entregar el examen' : 'Siguiente'}
       </button>
     </main>
+  );
+}
+
+/** Reads the lesson out loud, only when asked: there may be people around. */
+function Listen({ src }: { src: string }) {
+  const audio = useRef<HTMLAudioElement>(null);
+  const [state, setState] = useState<'quiet' | 'playing' | 'failed'>('quiet');
+
+  // An audio keeps playing after it leaves the page.
+  useEffect(() => {
+    const element = audio.current;
+    return () => {
+      element?.pause();
+    };
+  }, []);
+
+  function toggle() {
+    const element = audio.current;
+    if (!element) return;
+    if (state === 'playing') {
+      element.pause();
+      return;
+    }
+    // After a failure it does not ask for the file again by itself.
+    if (state === 'failed') element.load();
+    element.play().catch((problem: unknown) => {
+      // Pausing before it starts also ends here.
+      if (!(problem instanceof DOMException && problem.name === 'AbortError')) setState('failed');
+    });
+  }
+
+  return (
+    <button className="listen" onClick={toggle}>
+      <Icon name={state === 'playing' ? 'pause' : 'sound'} />
+      {{ quiet: 'Escuchar', playing: 'Pausar', failed: 'Reintentar' }[state]}
+      <audio
+        ref={audio}
+        src={src}
+        preload="none"
+        onPlay={() => {
+          setState('playing');
+        }}
+        onPause={() => {
+          setState('quiet');
+        }}
+      />
+    </button>
   );
 }
 

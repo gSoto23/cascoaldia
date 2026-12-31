@@ -2,6 +2,18 @@
 
 Vienen escritas en `apps/web/src/ready-courses.ts`. Se ofrecen al escribir un curso nuevo; quien administra las revisa, les pone lo propio de su planta y las publica. Nada se publica solo.
 
+## Voz
+
+Cada lección lista se puede escuchar con el botón «Escuchar». El texto siempre queda.
+
+- Si alguien cambia lo que dice una lección, su voz deja de ofrecerse: el audio nunca contradice al texto.
+- Es la voz `es-CR-MariaNeural` de Azure Speech, grabada una sola vez. Los audios están en `apps/web/public/narration`. El celular no se conecta con Azure, y a Azure solo se le manda el texto de las lecciones.
+- Al cambiar un texto en `ready-courses.ts` hay que grabarlo de nuevo. Solo graba lo que falta:
+
+```bash
+SPEECH_KEY=$(security find-generic-password -a radarepp -s radarepp-azure-voz -w) node infra/narration/record.mjs
+```
+
 ## Peatones y montacargas
 
 **Estado: borrador. Falta la revisión de una persona profesional en salud ocupacional.** Los textos y los dibujos son propios. Ninguna de las entidades citadas la avala.
