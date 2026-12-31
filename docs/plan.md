@@ -207,7 +207,7 @@ La cuenta es la responsable de los datos y RadarEPP los trata por encargo. Eso e
 - La persona la hace en su perfil. Lo que llega en papel lo registra el administrador, que confirma haber visto la cédula o la autorización. Sirve también para quien no está en la lista, como un contacto de emergencia.
 - Los 5 días van de lunes a viernes, sin contar el primero. Los feriados no se descuentan: la fecha puede salir antes de lo que manda la ley, nunca después.
 - Se puede pedir más información una sola vez. Con la respuesta empiezan otros 5 días. El sistema no cierra sola una solicitud sin contestar: lo decide el administrador.
-- La copia trae todo lo guardado sobre la persona y nada de otras: no dice quién entregó, corrigió o dejó pasar, ni muestra el contacto de emergencia. No incluye el registro de avisos que ya se mandaron por correo, que repite ingresos que sí aparecen.
+- La copia trae todo lo guardado sobre la persona y nada de otras: no dice quién entregó, corrigió o dejó pasar, ni muestra el contacto de emergencia. No incluye el registro de avisos que ya se mandaron por correo, que repite ingresos que sí aparecen, ni un pedido para unirse sin terminar, que solo tiene el nombre y la cédula y se borra a los 3 días.
 - La persona la descarga desde su perfil solo cuando la planta respondió que sí.
 - Lo pedido no se puede cambiar ni borrar. Solo se completa y se responde.
 - El aviso por correo a los administradores no dice quién la hizo.
@@ -218,7 +218,7 @@ Se construye en la primera versión, con doble candado: el administrador lo habi
 
 ### Preguntas para el abogado
 
-- [ ] ¿Basta el PIN del perfil para comprobar la identidad de quien hace una solicitud (art. 15)?
+- [ ] ¿Bastan la cédula y el PIN del perfil para comprobar la identidad de quien hace una solicitud (art. 15)? El PIN se crea y se cambia con solo la cédula.
 - [ ] ¿Cuánto se guarda cada tipo de dato, y qué puede negarse a borrar la planta (arts. 11 y 26)?
 - [ ] ¿Hay que inscribir la base ante PRODHAB, y quién la inscribe: el cliente o RadarEPP?
 - [ ] ¿Basta el permiso escrito para la ficha médica, o debe manejarla un profesional de salud?
@@ -533,7 +533,10 @@ Sin dependencias nuevas.
 
 | Tema | Decisión | Por qué |
 | --- | --- | --- |
-| Entrada | Cédula y un PIN de 4 números, que la persona crea la primera vez con el enlace que le da el administrador. Después su celular lo recuerda | La cédula sola es fácil de conseguir: otro podría mostrar el carné o hacer el curso |
+| Entrada | Una cosa a la vez: la cédula y después un PIN de 4 números. El celular recuerda la cédula, y al volver pide solo el PIN | Pedido por Gerardo. El PIN es de cada cédula: dos personas pueden escoger los mismos números sin confundirse |
+| Primera vez | La persona escanea el afiche y escribe su cédula. Si está en la lista, crea su PIN y entra. Si no está, pone su nombre y su celular muestra un código de 4 números; el administrador lo compara, escoge el puesto y aprueba, y el PIN se crea en ese mismo celular. El enlace personal sigue funcionando | Decidido por Gerardo el 31 de diciembre de 2026: solo se aprueba a quien no está en la lista |
+| PIN olvidado | La persona escribe otra vez su cédula y crea uno nuevo, sin aprobación. El anterior deja de servir y se cierran los demás celulares | Decidido por Gerardo el 31 de diciembre de 2026 |
+| Pedidos para unirse | Vencen a los 3 días, y se borran al usarse o la siguiente vez que alguien los consulta. Hasta 300 a la vez por cuenta y 100 cada 15 minutos por red | La ruta es pública: nadie debe poder llenar la lista de otro |
 | Foto y contacto de emergencia | Se piden la primera vez. La foto se puede dejar para después, y todo se cambia en “Actualizar mis datos” | El perfil diario queda solo con carné, cursos y equipo |
 | Otros cursos | Aparte de la inducción. Se asignan por puesto, desde el curso o desde el puesto, y también a una sola persona | El puesto ya decide el equipo, y siempre hay excepciones |
 | Curso obligatorio | Lo marca el administrador en cada curso. Sin él no se pasa en la portería; si no es obligatorio, solo queda pendiente. La inducción siempre es obligatoria | No todo curso debe dejar a alguien afuera |
@@ -543,9 +546,9 @@ Sin dependencias nuevas.
 | Permiso | La persona acepta los términos y condiciones, y queda guardada la versión y la fecha. El texto lo aprueba el abogado | Gerardo confirmó que ya tiene la autorización legal |
 | Enlace | Sirve una vez, para crear el PIN. Uno nuevo cambia el PIN y saca a los celulares que tenía | Quien encuentre un enlace viejo no puede entrar |
 | Clave del PIN | El PIN se guarda mezclado con `AUTH_SECRET`. Si esa clave cambia, cada persona crea su PIN de nuevo | Con solo la base robada no se pueden adivinar |
-| Intentos | Cinco PIN equivocados y solo un enlace nuevo lo abre. El celular que ya estaba adentro sigue. Desde una misma red, 20 fallos cada 15 minutos | Cuatro números se adivinan si nadie cuenta |
+| Intentos | Cinco PIN equivocados y hay que crear uno nuevo. El celular que ya estaba adentro sigue. Desde una misma red, cada 15 minutos: 20 fallos, 100 cédulas consultadas y 100 PIN creados | Cuatro números se adivinan si nadie cuenta |
 | Celular | Recuerda a la persona 90 días. Prestado por el administrador, la olvida al volver al expediente | No hay que escribir el PIN cada día |
-| Afiche | Una hoja carta en PDF, con el código que lleva al perfil de esa planta, para pegarla en la pared. Pedido por Gerardo el 30 de diciembre de 2026 | Lo dibuja el servidor, así sale igual en cualquier computadora. El código solo no deja entrar: la primera vez sigue haciendo falta el enlace personal |
+| Afiche | Una hoja carta en PDF, con el código que lleva al perfil de esa planta, para pegarla en la pared. Pedido por Gerardo el 30 de diciembre de 2026 | Lo dibuja el servidor, así sale igual en cualquier computadora. A quien no está en la lista lo aprueba el administrador |
 | Contacto de emergencia | Nombre y teléfono. Lo pide el perfil la primera vez, y también lo escribe el administrador o viene en el Excel. Se borra cuando la persona se va | Es un dato de otra persona: lo ve solo el administrador |
 | Foto | La sube la persona y la aprueba el administrador antes de que la vea el guarda | Una foto cambiada dejaría entrar a otro con ese carné |
 | Reemplazo de equipo | La persona lo pide para algo que ya recibió y dice por qué: gastado, dañado, perdido o no le queda. El administrador lo entrega, lo pide o dice que no | Lo que nunca se entregó ya sale en la lista del administrador |

@@ -215,6 +215,7 @@ test('una persona no pasa, hace su inducción sola en su celular, recibe su equi
   await test.step('su celular la recuerda, y en otro entra con la cédula y el PIN', async () => {
     await phone.getByRole('button', { name: 'Salir de mi perfil' }).click();
     await phone.getByLabel('Cédula').fill('1-9999-0001');
+    await phone.getByRole('button', { name: 'Seguir' }).click();
     await phone.getByLabel('PIN').fill('1111');
     await phone.getByRole('button', { name: 'Entrar' }).click();
     await expect(phone.getByRole('alert')).toContainText('La cédula o el PIN no coinciden.');
@@ -301,7 +302,7 @@ test('una persona no pasa, hace su inducción sola en su celular, recibe su equi
     await expect(heading(page, 'Al día')).toBeVisible();
     // The new PIN closed the phone that used the previous one.
     await phone.reload();
-    await expect(phone.getByText('Entrá otra vez con tu cédula y tu PIN.')).toBeVisible();
+    await expect(phone.getByText('Entrá otra vez a tu perfil.')).toBeVisible();
   });
 
   await test.step('un curso del puesto la detiene, y lo hace en su celular', async () => {
@@ -338,7 +339,7 @@ test('una persona no pasa, hace su inducción sola en su celular, recibe su equi
     await expect(heading(page, 'Le falta: montacargas')).toBeVisible();
     await expectNoOverflow(page);
 
-    await phone.getByLabel('Cédula').fill('1-9999-0001');
+    // It remembers whose phone it is.
     await phone.getByLabel('PIN').fill('1470');
     await phone.getByRole('button', { name: 'Entrar' }).click();
     await phone.getByRole('button', { name: 'Hacer el curso: Montacargas' }).click();

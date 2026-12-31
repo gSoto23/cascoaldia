@@ -2,7 +2,9 @@ import { HttpException, HttpStatus, UnauthorizedException } from '@nestjs/common
 import type { Request } from 'express';
 
 const WINDOW = 15 * 60_000;
-const MAX_FAILURES = 20;
+
+/** A whole shift can start from the Wi-Fi of the plant. */
+export const FROM_ONE_NETWORK = 100;
 
 /** One house or phone has a whole /64 of IPv6, so the first half is who they are. */
 export function networkOf(address: string): string {
@@ -14,27 +16,35 @@ export function networkOf(address: string): string {
   return [...start, ...Array<string>(Math.max(0, zeros)).fill('0'), ...end].slice(0, 4).join(':');
 }
 
-/**
- * Failed tries from one network address, so nobody tries the same PIN on a whole plant. In memory:
- * there is one server, and each person's own limit is in the database.
- */
-export class SignInLimit {
-  private failures = new Map<string, { count: number; until: number }>();
+/** Tries from one network address. In memory: there is one server. */
+export class NetworkLimit {
+  private readonly tries = new Map<string, { count: number; until: number }>();
 
-  async run<T>(request: Request, signIn: () => Promise<T>): Promise<T> {
+  constructor(private readonly max: number) {}
+
+  /** Counted before anything runs, so many at once do not get past. */
+  take(request: Request): { count: number } {
     // Caddy writes it, and drops whatever the visitor sent.
     const address = networkOf(
       request.get('x-forwarded-for')?.split(',').at(-1)?.trim() ?? request.ip ?? '',
     );
     const now = Date.now();
-    for (const [key, { until }] of this.failures) if (until < now) this.failures.delete(key);
-    const own = this.failures.get(address) ?? { count: 0, until: now + WINDOW };
-    if (own.count >= MAX_FAILURES) {
+    for (const [key, { until }] of this.tries) if (until < now) this.tries.delete(key);
+    const own = this.tries.get(address) ?? { count: 0, until: now + WINDOW };
+    if (own.count >= this.max) {
       throw new HttpException('Too many tries', HttpStatus.TOO_MANY_REQUESTS);
     }
-    // Counted before it runs, so many at once do not get past.
     own.count += 1;
-    this.failures.set(address, own);
+    this.tries.set(address, own);
+    return own;
+  }
+
+  /**
+   * Only the failed ones count, so nobody tries the same PIN on a whole plant. Each person's own
+   * limit is in the database.
+   */
+  async signIn<T>(request: Request, signIn: () => Promise<T>): Promise<T> {
+    const own = this.take(request);
     try {
       const result = await signIn();
       own.count -= 1;

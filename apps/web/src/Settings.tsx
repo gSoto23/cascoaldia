@@ -184,9 +184,9 @@ function WorkersAddress() {
     <section className="stack">
       <h2>Perfil de los usuarios</h2>
       <p>
-        Con este código entran a su carné y sus cursos, con su cédula y su PIN. Descargá el afiche y
-        pegalo donde todos lo vean. La primera vez cada persona necesita su propio enlace, que se
-        crea en su expediente.
+        Con este código entran a su carné y sus cursos. Descargá el afiche y pegalo donde todos lo
+        vean. Cada persona escribe su cédula y crea su PIN. Si no está en tu lista, pide su acceso y
+        vos lo aprobás en <Link to="/personal/unirse">Quieren unirse</Link>.
       </p>
       <div className="pairing">
         <QrCode code={address} alt="Código para entrar al perfil" />

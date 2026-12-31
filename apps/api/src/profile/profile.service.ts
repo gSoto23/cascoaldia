@@ -4,11 +4,13 @@ import {
   ForbiddenException,
   Inject,
   Injectable,
+  NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
 import {
   type Conflict,
   type Emergency,
+  type Entrance,
   type ExamInput,
   type ExamResult,
   type Profile,
@@ -51,16 +53,40 @@ export class ProfileService {
   }
 
   /** The link serves once: with it, someone else could change the PIN later. */
-  createPin({ companyId, personId }: WorkerHolder, pin: string): Promise<{ token: string }> {
+  createPin(holder: WorkerHolder, pin: string): Promise<{ token: string }> {
+    return this.database.withCompany(holder.companyId, async (tx) => {
+      const chosen = await this.choosePin(tx, holder, pin);
+      if (!(await this.workers.useLink(tx, holder.personId))) throw new UnauthorizedException();
+      return chosen;
+    });
+  }
+
+  /** The same rules from the link, the poster or an approval. */
+  async choosePin(tx: Transaction, { companyId, personId }: WorkerHolder, pin: string) {
+    await this.who(tx, personId);
+    const { idNumber } = await this.people.record(tx, personId);
+    if (tooEasy(pin, idNumber)) {
+      throw new ConflictException({ code: 'PIN_TOO_EASY' } satisfies Conflict);
+    }
+    await this.pins.set(tx, personId, pin);
+    return { token: await this.pins.connect(tx, companyId, personId) };
+  }
+
+  /** What the phone asks for after the cédula. */
+  entrance(companyId: string, idNumber: string): Promise<Entrance> {
     return this.database.withCompany(companyId, async (tx) => {
-      await this.who(tx, personId);
-      const { idNumber } = await this.people.record(tx, personId);
-      if (tooEasy(pin, idNumber)) {
-        throw new ConflictException({ code: 'PIN_TOO_EASY' } satisfies Conflict);
-      }
-      if (!(await this.workers.useLink(tx, personId))) throw new UnauthorizedException();
-      await this.pins.set(tx, personId, pin);
-      return { token: await this.pins.connect(tx, companyId, personId) };
+      const personId = await this.people.byIdNumber(tx, idNumber);
+      if (!personId) return { next: 'join' };
+      return { next: (await this.pins.has(tx, personId)) ? 'pin' : 'choose' };
+    });
+  }
+
+  /** Whoever is on the list chooses it alone. It replaces the one they forgot. */
+  replacePin(companyId: string, { idNumber, pin }: ProfileSignIn): Promise<{ token: string }> {
+    return this.database.withCompany(companyId, async (tx) => {
+      const personId = await this.people.byIdNumber(tx, idNumber);
+      if (!personId) throw new NotFoundException();
+      return this.choosePin(tx, { companyId, personId }, pin);
     });
   }
 

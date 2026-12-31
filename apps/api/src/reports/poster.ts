@@ -34,7 +34,7 @@ const CODE = { x: 306, y: 402, size: 252 };
 
 const steps = [
   'Escaneá el código con tu celular.',
-  'Escribí tu cédula y tu PIN.',
+  'Escribí tu cédula.',
   'Mostrá tu carné y hacé tus cursos.',
 ];
 
@@ -179,7 +179,7 @@ export function drawPoster({ company, address }: Poster): Promise<Buffer> {
     });
     const area = { width: width - MARGIN * 2 };
     doc.font(BOLD, 15).text('¿Es tu primera vez?', MARGIN, 712, { ...area, continued: true });
-    doc.font(MEDIUM, 15).text(' Pedile tu enlace personal a quien lleva salud ocupacional.');
+    doc.font(MEDIUM, 15).text(' Ahí mismo creás tu PIN con tu cédula.');
     doc
       .font(MEDIUM, 11)
       .fillColor(GRAY)

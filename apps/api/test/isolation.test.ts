@@ -232,6 +232,16 @@ const rows: Record<string, (company: string) => Record<string, unknown>> = {
     detail: '',
     received_on: '2026-01-01',
   }),
+  join_requests: (company) => ({
+    company_id: company,
+    id: sameId(company),
+    person_id: sameId(company),
+    name: 'Persona Inventada',
+    id_number: '199990001',
+    code: '0000',
+    token_hash: company,
+    state: 'approved',
+  }),
 };
 
 const tables = Object.keys(rows);
@@ -366,10 +376,12 @@ test('a row cannot point to something of another company', async () => {
     ['replacements', 'equipment_id'],
     ['replacements', 'person_id'],
     ['data_requests', 'person_id'],
+    ['join_requests', 'person_id'],
   ] as const) {
     const fresh = randomUUID();
     const row = { ...rows[table]?.(A), [column]: B };
     if ('id' in row) row.id = fresh;
+    if ('token_hash' in row) row.token_hash = fresh;
 
     if ('badge_code' in row) Object.assign(row, { badge_code: fresh, employee_number: fresh });
     await expect(asCompanyA(() => insert(app, table, row))).rejects.toMatchObject({
@@ -477,6 +489,14 @@ test('what someone asked about their data can only be completed and answered', a
   }
   const answered = await asCompanyA(() => app.query(`update data_requests set outcome = 'done'`));
   expect(answered.rowCount).toBe(1);
+});
+
+test('what someone wrote to join is only approved or refused', async () => {
+  for (const change of [`name = 'Otra'`, `id_number = '199990002'`, `code = '1111'`]) {
+    await expect(
+      asCompanyA(() => app.query(`update join_requests set ${change}`)),
+    ).rejects.toMatchObject({ code: '42501' });
+  }
 });
 
 test('someone of the plant always has a number, and a delivery always a signature', async () => {

@@ -867,6 +867,18 @@ textarea {
   }
 }
 
+/* The way back takes the room of the first one, and a long name goes in two lines. */
+@media (width < 440px) {
+  .banner:has(.round) .named {
+    max-width: calc(100% - 96px);
+  }
+
+  .banner:has(.round) .drawing.people .worker:first-child,
+  .banner:has(.round) .drawing:not(.people) .worker {
+    display: none;
+  }
+}
+
 /* No room for two next to the words. */
 @media (width < 380px) {
   .shell .range {
@@ -2409,6 +2421,13 @@ body:has(.decision) {
 
 .asked {
   margin-bottom: 34px;
+}
+
+.join-code {
+  font-size: 64px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.12em;
 }
 
 .due {
@@ -4118,4 +4137,23 @@ fieldset legend {
   to {
     stroke-width: 9;
   }
+}
+
+.join {
+  max-width: 640px;
+  padding: 24px 0;
+}
+
+.join-number {
+  text-align: right;
+}
+
+.join-number b {
+  font-size: 32px;
+  letter-spacing: 0.1em;
+}
+
+.join p a,
+.join-done a {
+  color: var(--blue);
 }

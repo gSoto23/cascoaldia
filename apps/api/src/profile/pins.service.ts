@@ -5,9 +5,9 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { Database, type Transaction } from '../db/database.js';
 import { ENV, type Env } from '../env.js';
 import { newToken, readToken } from '../link-token.js';
-import { facePermissions, workerPhones, workerPins, workerTerms } from './schema.js';
+import { facePermissions, joinRequests, workerPhones, workerPins, workerTerms } from './schema.js';
 
-/** After these, only a new link opens the profile. A phone that is already in goes on. */
+/** After these, only a new PIN opens the profile. A phone that is already in goes on. */
 const MAX_FAILURES = 5;
 
 /** A phone that remembers one person of one company. */
@@ -85,6 +85,7 @@ export class PinsService {
   async close(tx: Transaction, personId: string): Promise<void> {
     await tx.delete(workerPhones).where(eq(workerPhones.personId, personId));
     await tx.delete(workerPins).where(eq(workerPins.personId, personId));
+    await tx.delete(joinRequests).where(eq(joinRequests.personId, personId));
   }
 
   async accept(tx: Transaction, personId: string, version: string): Promise<void> {

@@ -3,7 +3,7 @@ import type { Request } from 'express';
 import { InternalServerErrorException, UnauthorizedException } from '@nestjs/common';
 import { expect, test } from 'vitest';
 import { describeError, isPoolFull } from '../src/db/errors.js';
-import { SignInLimit } from '../src/profile/sign-in-limit.js';
+import { NetworkLimit } from '../src/profile/network-limit.js';
 
 test('the records say which query failed, and never the data it carried', () => {
   const cause = Object.assign(new Error('invalid value: Ana Inventada'), { code: '22021' });
@@ -26,11 +26,13 @@ test('a full pool is not a failure of the query', () => {
 });
 
 test('a failure of the server does not count as a wrong PIN', async () => {
-  const limit = new SignInLimit();
+  const limit = new NetworkLimit(20);
   const request = { get: () => '10.0.0.1' } as unknown as Request;
-  const fail = (error: Error) => limit.run(request, () => Promise.reject(error)).catch(() => 0);
+  const fail = (error: Error) => limit.signIn(request, () => Promise.reject(error)).catch(() => 0);
   for (let i = 0; i < 30; i++) await fail(new InternalServerErrorException());
-  expect(await limit.run(request, () => Promise.resolve('in'))).toBe('in');
+  expect(await limit.signIn(request, () => Promise.resolve('in'))).toBe('in');
   for (let i = 0; i < 20; i++) await fail(new UnauthorizedException());
-  await expect(limit.run(request, () => Promise.resolve('in'))).rejects.toThrow('Too many tries');
+  await expect(limit.signIn(request, () => Promise.resolve('in'))).rejects.toThrow(
+    'Too many tries',
+  );
 });

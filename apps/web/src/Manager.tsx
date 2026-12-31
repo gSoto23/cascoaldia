@@ -11,6 +11,7 @@ import { ChoosePerson, Deliver } from './Deliver.js';
 import { Entries } from './Entries.js';
 import { OrderPage, Orders } from './Orders.js';
 import { Reports } from './Reports.js';
+import { Joins } from './Joins.js';
 import { NewRequest, RequestPage, Requests } from './Requests.js';
 import { Today } from './Today.js';
 import { CourseForm, NewCourse, OwnCourseForm } from './CourseForm.js';
@@ -77,6 +78,7 @@ export function Manager({ me, onChange, onSignOut }: Props) {
         <Routes>
           <Route path="/hoy" element={<Today />} />
           <Route path="/personal" element={<People />} />
+          <Route path="/personal/unirse" element={<Joins />} />
           <Route path="/personal/nueva" element={<PersonForm />} />
           <Route path="/personal/carga" element={<ImportPeople />} />
           <Route path="/personal/carnes" element={<Badges me={me} />} />

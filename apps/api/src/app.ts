@@ -57,9 +57,12 @@ import { WorkerPhoneGuard } from './profile/phone.guard.js';
 import { PinsService } from './profile/pins.service.js';
 import {
   ProfileController,
+  EntranceController,
   ProfileSignInController,
   WorkerAccessController,
 } from './profile/profile.controller.js';
+import { JoinController, JoinsController } from './profile/join.controller.js';
+import { JoinService } from './profile/join.service.js';
 import { ProfileService } from './profile/profile.service.js';
 import { ReportsController } from './reports/reports.controller.js';
 import { ReportsService } from './reports/reports.service.js';
@@ -79,7 +82,10 @@ class AppModule {
         InductionController,
         MediaController,
         WorkerAccessController,
+        EntranceController,
         ProfileSignInController,
+        JoinController,
+        JoinsController,
         ProfileController,
         GatePhonesController,
         EntriesController,
@@ -123,6 +129,7 @@ class AppModule {
         OrdersService,
         ReportsService,
         RequestsService,
+        JoinService,
         CopyService,
         AdministrationService,
         BillingService,

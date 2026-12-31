@@ -15,7 +15,7 @@ import pg from 'pg';
 import sharp from 'sharp';
 import { afterAll, beforeAll, expect, inject, test } from 'vitest';
 import { createApp } from '../src/app.js';
-import { networkOf } from '../src/profile/sign-in-limit.js';
+import { networkOf } from '../src/profile/network-limit.js';
 import { Browser, testEnv } from './browser.js';
 import { newPlant } from './plant.js';
 

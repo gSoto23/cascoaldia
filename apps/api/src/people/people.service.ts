@@ -143,6 +143,29 @@ export class PeopleService {
   }
 
   /**
+   * For whoever asked to join from the poster, inside that transaction. Someone who left comes
+   * back with their history.
+   */
+  async join(
+    tx: Transaction,
+    person: { idNumber: string; name: string; positionId: string },
+  ): Promise<string> {
+    const positions = await this.equipment.positions(tx);
+    if (!positions.some(({ id }) => id === person.positionId)) throw new NotFoundException();
+    const [saved] = await tx
+      .insert(people)
+      .values({ ...person, badgeCode: newBadgeCode() })
+      .onConflictDoUpdate({
+        target: [people.companyId, people.idNumber],
+        set: { ...person, kind: 'plant', active: true },
+        setWhere: eq(people.active, false),
+      })
+      .returning({ id: people.id });
+    if (!saved) throw idNumberTaken();
+    return saved.id;
+  }
+
+  /**
    * For the contractors module, inside its own transaction. Creates the person, or gives the
    * position to whoever has that cédula. Refuses it for someone who works for the plant.
    */
@@ -244,6 +267,26 @@ export class PeopleService {
       .from(people)
       .where(and(eq(people.idNumber, idNumber), eq(people.active, true)));
     return person?.id;
+  }
+
+  /** Those still coming to the plant, by cédula. */
+  async byIdNumbers(tx: Transaction, idNumbers: string[]) {
+    const found = await tx
+      .select({
+        id: people.id,
+        name: people.name,
+        idNumber: people.idNumber,
+        positionId: people.positionId,
+      })
+      .from(people)
+      .where(and(inArray(people.idNumber, idNumbers), eq(people.active, true)));
+    const names = new Map((await this.equipment.positions(tx)).map((p) => [p.id, p.name]));
+    return new Map(
+      found.map(({ id, name, idNumber, positionId }) => [
+        idNumber,
+        { id, name, position: names.get(positionId) ?? '' },
+      ]),
+    );
   }
 
   /** The first ones by that name or cédula, also of those who left. */

@@ -8,7 +8,7 @@ import {
 } from '@radarepp/schema';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { z } from 'zod';
-import { profileToken } from './profile-token.js';
+import { joinToken, profileToken } from './profile-token.js';
 import { base } from './base.js';
 
 const conflicts: Record<Conflict['code'], string> = {
@@ -27,6 +27,7 @@ const conflicts: Record<Conflict['code'], string> = {
   INVITATIONS_FULL: 'Hoy ya salieron muchas invitaciones de esta cuenta. Mandala mañana.',
   REQUEST_CHANGED: 'Esta solicitud ya cambió. Volvé a abrirla.',
   REQUESTS_FULL: 'Ya hay varias solicitudes esperando respuesta. Esperá a que las atiendan.',
+  JOINS_FULL: 'Hay demasiados pedidos esperando. Avisale a tu administrador.',
   MEDIA_REJECTED: 'No se pudo usar ese archivo. Probá con un video MP4 o un audio MP3.',
   MEDIA_FULL: 'Ya no queda espacio para más videos y audios. Quitá los que no usés.',
   SPEECH_FULL: 'Ya se usó toda la voz automática de este mes. Podés subir un audio grabado.',
@@ -55,7 +56,9 @@ async function call(path: string, init?: RequestInit): Promise<Response> {
   const ofWorker = /^\/profile\b/.test(path);
   // After the `#`, so the browser never sends it with the address.
   if (withLink) headers.set(LINK_HEADER, location.hash.slice(1));
-  if (ofWorker) headers.set(LINK_HEADER, profileToken());
+  if (ofWorker) {
+    headers.set(LINK_HEADER, /^\/profile\/join\b/.test(path) ? joinToken() : profileToken());
+  }
   const response = await fetch(`${base}/api${path}`, { ...init, headers });
   if (response.ok) return response;
   if (response.status === 401 && withLink) {
@@ -180,4 +183,17 @@ export function useData<T extends z.ZodType>(schema: T, path: string) {
   }, [schema, path]);
   useEffect(() => void reload(), [reload]);
   return { data: state?.data, error: state?.error, status: state?.status, reload };
+}
+
+/** Reads again from time to time, while someone is looking. Without a time, it stops. */
+export function useRepeated(reload: () => Promise<void>, every: number | undefined) {
+  useEffect(() => {
+    if (every === undefined) return undefined;
+    const timer = setInterval(() => {
+      if (!document.hidden) void reload();
+    }, every);
+    return () => {
+      clearInterval(timer);
+    };
+  }, [reload, every]);
 }
