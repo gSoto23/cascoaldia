@@ -9,6 +9,7 @@ import {
   type BadgeOwner,
   type Badges,
   type CheckInput,
+  type DeliveryInput,
   type Conflict,
   type Emergency,
   idNumberText,
@@ -148,7 +149,12 @@ export class PeopleService {
   async placeContractor(
     tx: Transaction,
     person: { idNumber: string; name: string; positionId: string },
-  ): Promise<string> {
+  ): Promise<{ id: string; cameBack: boolean }> {
+    const [before] = await tx
+      .select({ active: people.active })
+      .from(people)
+      .where(eq(people.idNumber, person.idNumber))
+      .for('update');
     const [saved] = await tx
       .insert(people)
       .values({ ...person, kind: 'contractor', badgeCode: newBadgeCode() })
@@ -159,7 +165,7 @@ export class PeopleService {
       })
       .returning({ id: people.id });
     if (!saved) throw idNumberTaken();
-    return saved.id;
+    return { id: saved.id, cameBack: before?.active === false };
   }
 
   /** Undefined when that is not an active contractor. */
@@ -172,14 +178,24 @@ export class PeopleService {
     return saved?.id;
   }
 
-  /** Contractors bring their own equipment. The plant's people sign for what they receive. */
+  /** The plant's people sign for what they receive. */
+  async deliverEquipment(manager: Manager, input: DeliveryInput): Promise<void> {
+    await this.requireKind(manager.companyId, input.personId, 'plant');
+    await this.equipment.deliver(manager, input);
+  }
+
+  /** Contractors bring their own equipment. */
   async checkEquipment(manager: Manager, id: string, input: CheckInput): Promise<void> {
-    const [person] = await this.database.withCompany(manager.companyId, (tx) =>
+    await this.requireKind(manager.companyId, id, 'contractor');
+    await this.equipment.check(manager, id, input);
+  }
+
+  private async requireKind(companyId: string, id: string, kind: Person['kind']): Promise<void> {
+    const [person] = await this.database.withCompany(companyId, (tx) =>
       tx.select({ kind: people.kind }).from(people).where(activePerson(id)),
     );
     if (!person) throw new NotFoundException();
-    if (person.kind !== 'contractor') throw new BadRequestException();
-    await this.equipment.check(manager, id, input);
+    if (person.kind !== kind) throw new BadRequestException();
   }
 
   /** Someone still coming to the plant, inside the transaction of another module. */
@@ -450,8 +466,14 @@ export class PeopleService {
   }
 }
 
-/** The warehouse hands over equipment: who to call in an emergency is not for them. */
-export const withoutPrivate = (person: Person): Person => ({ ...person, emergency: null });
+/** The warehouse hands over equipment: emergencies, courses and the badge are not for them. */
+export const withoutPrivate = (person: Person): Person => ({
+  ...person,
+  emergency: null,
+  badgeCode: '',
+  inductionExpiresOn: null,
+  courses: [],
+});
 
 const emergencyColumns = (emergency: Emergency | null) => ({
   emergencyName: emergency?.name ?? null,

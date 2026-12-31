@@ -128,3 +128,17 @@ pg_restore --dbname "$BASE_NUEVA" --exit-on-error dump
 ## Ensayo
 
 `npm run rehearsal` publica en esta computadora igual que en el servidor, con una base cifrada cuyo dueño no es superusuario, como en AWS. Revisa el arranque, una versión rota, la copia restaurada y las alertas. Al final detiene sus contenedores y no borra nada. GitHub lo corre en cada cambio.
+
+## Cambiar una clave
+
+| Clave                        | Qué pasa al cambiarla                                                                                                                                                                 |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AUTH_SECRET`                | Todo el mundo tiene que entrar otra vez, y deja de servir lo que se guardó cifrado con ella, como el segundo paso, y cada persona crea su PIN de nuevo. **No la cambiés sin un plan** |
+| Claves de la base            | Se cambian en la base y en el `.env` del servidor a la vez, y se reinicia la API                                                                                                      |
+| Clave de Amazon para la cara | Se crea la nueva, se pone en el servidor, se prueba y se borra la vieja                                                                                                               |
+
+## Si algo sale mal
+
+1. **La versión nueva falla:** vuelve sola la anterior. Para volver a mano, se corre la publicación con la versión de antes.
+2. **La base se llenó de pedidos:** quien no alcanza turno recibe un 503 y prueba otra vez. Los celulares de portería no pierden nada. Si pasa seguido, hay que crecer.
+3. **Se filtró una clave o un dato:** cambiar la clave, guardar los registros, anotar la hora y a quién afecta, y avisarle a Gerardo ese mismo día. El procedimiento legal completo todavía no está escrito.

@@ -102,7 +102,6 @@ export const positionInputSchema = z.object({
 export type PositionInput = z.infer<typeof positionInputSchema>;
 
 export const positionSchema = positionInputSchema.extend({ id: z.uuid() });
-export type Position = z.infer<typeof positionSchema>;
 
 /** The size it is bought by. Null when it is not. */
 export const sizeKindOf = ({ picture, sized }: Pick<Equipment, 'picture' | 'sized'>) =>

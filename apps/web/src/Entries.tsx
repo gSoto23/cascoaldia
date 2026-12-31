@@ -1,3 +1,4 @@
+import { TIME_ZONE } from '@radarepp/rules';
 import { entriesSchema, passedWithAlert, reasonText } from '@radarepp/schema';
 import { Link, useSearchParams } from 'react-router';
 import { useData } from './api.js';
@@ -189,5 +190,5 @@ const hour = (moment: string) =>
   new Intl.DateTimeFormat('es-CR', {
     hour: 'numeric',
     minute: '2-digit',
-    timeZone: 'America/Costa_Rica',
+    timeZone: TIME_ZONE,
   }).format(new Date(moment));

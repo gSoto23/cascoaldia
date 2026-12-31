@@ -4,6 +4,7 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { twoFactor } from 'better-auth/plugins/two-factor';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { Logger } from '@nestjs/common';
+import { describeError } from '../db/errors.js';
 import type { Env } from '../env.js';
 import type { Mail, MailService } from '../mail.service.js';
 import { accountOf, addressOf, isAdministrator, slugAt } from './accounts.js';
@@ -24,6 +25,8 @@ export function createAuth(env: Env, db: NodePgDatabase, mail: MailService) {
     baseURL: env.APP_URL,
     secret: env.AUTH_SECRET,
     database: drizzleAdapter(db, { provider: 'pg', schema }),
+    // Names are signed on deliveries and approvals, so nobody changes their own.
+    disabledPaths: ['/update-user'],
     advanced: { database: { generateId: 'uuid' } },
 
     // Accounts are created for people, never by them.
@@ -43,7 +46,7 @@ export function createAuth(env: Env, db: NodePgDatabase, mail: MailService) {
         };
         // Nobody waits for it: a slower answer would tell that the account exists.
         send().catch((error: unknown) => {
-          new Logger('Mail').error(error);
+          new Logger('Mail').error(describeError(error));
         });
       },
     },

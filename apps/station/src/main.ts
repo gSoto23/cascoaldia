@@ -26,8 +26,10 @@ async function read(incoming: IncomingMessage): Promise<Buffer> {
 /** Everything else is the site, so the page of the station and this program share an address. */
 function pass(incoming: IncomingMessage, outgoing: ServerResponse) {
   const ask = site.protocol === 'https:' ? secureRequest : request;
+  // Only the path: with a whole address, the answer could come from somewhere else.
+  const { pathname, search } = new URL(incoming.url ?? '/', `http://${HOST}`);
   const forward = ask(
-    new URL(incoming.url ?? '/', site),
+    new URL(pathname.replace(/^\/+/, '/') + search, site),
     { method: incoming.method, headers: { ...incoming.headers, host: site.host } },
     (answer) => {
       outgoing.writeHead(answer.statusCode ?? 502, answer.headers);

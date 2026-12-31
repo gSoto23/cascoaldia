@@ -1,8 +1,9 @@
 import 'reflect-metadata';
 import { type DynamicModule, Module } from '@nestjs/common';
-import { APP_GUARD, NestFactory } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD, NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { toNodeHandler } from 'better-auth/node';
+import type { NextFunction, Request, Response } from 'express';
 import { AccessController } from './access/access.controller.js';
 import { AccessGuard } from './access/access.guard.js';
 import { AccessService } from './access/access.service.js';
@@ -18,6 +19,7 @@ import { ContractorsService } from './contractors/contractors.service.js';
 import { LinkGuard } from './contractors/link.guard.js';
 import { Database } from './db/database.js';
 import { ENV, type Env } from './env.js';
+import { ErrorsFilter } from './errors.filter.js';
 import { EquipmentController } from './equipment/equipment.controller.js';
 import { EquipmentService } from './equipment/equipment.service.js';
 import { FilesService } from './files/files.service.js';
@@ -112,9 +114,26 @@ class AppModule {
         AdministrationService,
         BillingService,
         { provide: APP_GUARD, useClass: AccessGuard },
+        { provide: APP_FILTER, useClass: ErrorsFilter },
       ],
     };
   }
+}
+
+/** An email, a password or a code. */
+const MAX_ACCESS_BYTES = 16 * 1024;
+
+/** Better Auth reads whatever arrives, from anyone. Without this, one request fills the memory. */
+function onlySmall(request: Request, response: Response, next: NextFunction): void {
+  const { 'content-length': length = '0', 'transfer-encoding': unknownLength } = request.headers;
+  if (unknownLength === undefined && Number(length) <= MAX_ACCESS_BYTES) next();
+  else response.status(413).set('Connection', 'close').end();
+}
+
+/** PostgreSQL cannot keep this character in a text. */
+function withoutNull(_: string, value: unknown): unknown {
+  if (typeof value === 'string' && value.includes('\0')) throw new Error('Unexpected character');
+  return value;
 }
 
 export async function createApp(env: Env): Promise<NestExpressApplication> {
@@ -126,9 +145,9 @@ export async function createApp(env: Env): Promise<NestExpressApplication> {
   app.disable('x-powered-by');
   app.setGlobalPrefix('api');
   app.use(readAccount);
-  app.use('/api/auth', toNodeHandler(app.get(AccessService).auth));
+  app.use('/api/auth', onlySmall, toNodeHandler(app.get(AccessService).auth));
   // Room for a spreadsheet of 2000 people. A route that takes a file reads it itself.
-  app.useBodyParser('json', { limit: '1mb' });
+  app.useBodyParser('json', { limit: '1mb', reviver: withoutNull });
   app.enableShutdownHooks();
   return app;
 }

@@ -282,6 +282,14 @@ describe('exam', () => {
     expect((await answer(right)).status).toBe(409);
   });
 
+  test('many at once do not pass the limit either', async () => {
+    const { worker } = await newPlant();
+    const { answer, access } = await worker();
+    const versionId = (await access())?.course?.versionId;
+    const all = await Promise.all(Array.from({ length: 14 }, () => answer(wrong, { versionId })));
+    expect(all.filter(({ status }) => status === 409)).toHaveLength(4);
+  });
+
   test('a correction stops it from counting and keeps the original', async () => {
     const [one, two] = await Promise.all([newPlant(), newPlant()]);
     await (await one.worker()).result(right);

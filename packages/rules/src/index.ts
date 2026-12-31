@@ -55,9 +55,12 @@ export interface Decision {
   reasons: Reason[];
 }
 
-/** The calendar day in Costa Rica, wherever this runs. */
+/** Every plant is in Costa Rica: its days begin and end there, wherever this runs. */
+export const TIME_ZONE = 'America/Costa_Rica';
+
+/** The calendar day there. */
 export function dayOf(moment: Date): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Costa_Rica' }).format(moment);
+  return new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE }).format(moment);
 }
 
 /** Everything still works on the day it expires. */

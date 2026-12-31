@@ -28,13 +28,14 @@ import {
   returnSchema,
   type WorkerInput,
   workerInputSchema,
+  MAX_DOCUMENT_MEGABYTES,
 } from '@radarepp/schema';
 import type { Request } from 'express';
 import { CurrentManager } from '../access/access.guard.js';
 import type { Manager } from '../access/access.service.js';
 import { readFile } from '../files/body.js';
 import { Validate } from '../validate.js';
-import { ContractorsService, MAX_MEGABYTES } from './contractors.service.js';
+import { ContractorsService } from './contractors.service.js';
 
 @Controller()
 export class ContractorsController {
@@ -104,7 +105,7 @@ export class ContractorsController {
       id: await this.contractors.addDocument(
         holder,
         upload,
-        await readFile(request, MAX_MEGABYTES),
+        await readFile(request, MAX_DOCUMENT_MEGABYTES),
       ),
     };
   }

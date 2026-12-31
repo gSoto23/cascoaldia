@@ -4,6 +4,9 @@ import { daySchema } from './equipment.js';
 export const formatSchema = z.enum(['pdf', 'xlsx']);
 export type Format = z.infer<typeof formatSchema>;
 
+/** More lines than this do not fit in one report. */
+export const MAX_REPORT_ROWS = 5000;
+
 /** What can be taken out between two days. */
 export const reportKindSchema = z.enum(['entries', 'deliveries', 'inductions']);
 export type ReportKind = z.infer<typeof reportKindSchema>;

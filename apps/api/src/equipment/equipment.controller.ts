@@ -23,12 +23,16 @@ import {
 } from '@radarepp/schema';
 import { AlsoForWarehouse, CurrentManager } from '../access/access.guard.js';
 import type { Manager } from '../access/access.service.js';
+import { PeopleService } from '../people/people.service.js';
 import { Validate } from '../validate.js';
 import { EquipmentService } from './equipment.service.js';
 
 @Controller()
 export class EquipmentController {
-  constructor(@Inject(EquipmentService) private readonly equipment: EquipmentService) {}
+  constructor(
+    @Inject(EquipmentService) private readonly equipment: EquipmentService,
+    @Inject(PeopleService) private readonly people: PeopleService,
+  ) {}
 
   @AlsoForWarehouse()
   @Get('catalog')
@@ -77,7 +81,7 @@ export class EquipmentController {
     @CurrentManager() manager: Manager,
     @Body(new Validate(deliveryInputSchema)) input: DeliveryInput,
   ): Promise<void> {
-    return this.equipment.deliver(manager, input);
+    return this.people.deliverEquipment(manager, input);
   }
 
   @Get('deliveries/:id/signature')

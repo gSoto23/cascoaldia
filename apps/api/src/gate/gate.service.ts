@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { TIME_ZONE } from '@radarepp/rules';
 import {
   type Entries,
   type EntriesQuery,
@@ -200,7 +201,7 @@ export class GateService {
   }
 }
 
-const startOf = (day: string) => sql`(${day}::timestamp at time zone 'America/Costa_Rica')`;
+const startOf = (day: string) => sql`(${day}::timestamp at time zone ${TIME_ZONE})`;
 
 const scannedIn = ({ from, to }: Range) =>
   and(

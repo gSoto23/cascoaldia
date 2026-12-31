@@ -192,6 +192,18 @@ describe('importing a spreadsheet', () => {
 });
 
 describe('people', () => {
+  test('a character the database cannot keep is refused before it gets there', async () => {
+    const { browser, position } = await newPlant();
+    const person = {
+      idNumber: '199990700',
+      name: 'Ana\0Mora',
+      positionId: position,
+      sizes: {},
+      emergency: null,
+    };
+    expect((await browser.send('/api/people', person)).status).toBe(400);
+  });
+
   test('two people cannot share a cédula', async () => {
     const { browser, input } = await newPlant();
     const response = await browser.send('/api/people', { ...input, name: 'Otra Persona' });
@@ -332,6 +344,13 @@ describe('deliveries', () => {
     expect((await plant.detail()).deliveries).toHaveLength(1);
   });
 
+  test("only the plant's people who still work here sign", async () => {
+    const plant = await newPlant();
+    const input = await delivery(plant);
+    await plant.browser.send(`/api/people/${input.personId}/leave`, {});
+    expect((await plant.browser.send('/api/deliveries', input)).status).toBe(404);
+  });
+
   test('without a real signature nothing is saved', async () => {
     const plant = await newPlant();
     const blank = (await stroke('none')).toString('base64');
@@ -374,6 +393,7 @@ test('one company cannot reach another one through any route', async () => {
     [`/api/people/${theirs.person}/photo`, await portrait(), 'PUT'],
     [`/api/people/${theirs.person}/badge`, {}],
     [`/api/people/${theirs.person}/leave`, {}],
+    ['/api/deliveries', await delivery(ours, { personId: theirs.person })],
     [`/api/deliveries/${theirDelivery.id}/signature`],
     [`/api/deliveries/${theirDelivery.id}/correction`, { reason: 'No es mía' }],
     [`/api/positions/${theirs.position}`, { name: 'Tomada', equipmentIds: [] }, 'PUT'],
@@ -391,7 +411,6 @@ test('one company cannot reach another one through any route', async () => {
   const mixed: [string, unknown][] = [
     ['/api/people', { ...ours.input, idNumber: '199990009', positionId: theirs.position }],
     ['/api/positions', { name: 'Mezcla', equipmentIds: [theirs.helmet] }],
-    ['/api/deliveries', await delivery(ours, { personId: theirs.person })],
     ['/api/deliveries', await delivery(ours, { equipmentIds: [theirs.helmet] })],
     ['/api/deliveries', await delivery(ours, { id: theirDelivery.id })],
   ];

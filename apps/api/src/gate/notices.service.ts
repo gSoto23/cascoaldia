@@ -4,6 +4,7 @@ import { PAPERS } from '@radarepp/rules';
 import { AccessService } from '../access/access.service.js';
 import { ContractorsService } from '../contractors/contractors.service.js';
 import { Database } from '../db/database.js';
+import { describeError } from '../db/errors.js';
 import { type Mail, MailService } from '../mail.service.js';
 import { PeopleService } from '../people/people.service.js';
 import { today } from '../today.js';
@@ -30,7 +31,7 @@ export class NoticesService {
   tell(companyId: string, passed: boolean, entries: Entry[]): void {
     if (entries.length === 0) return;
     this.send(companyId, passed, entries).catch((error: unknown) => {
-      this.logger.error('The notice of the gate was not sent', error);
+      this.logger.error('The notice of the gate was not sent', describeError(error));
     });
   }
 

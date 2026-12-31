@@ -17,9 +17,10 @@ import {
   type Courses,
   type ExamInput,
   type ExamResult,
+  MAX_ATTEMPTS_A_DAY,
   type Range,
 } from '@radarepp/schema';
-import { and, desc, eq, gt, isNotNull, isNull, type SQL } from 'drizzle-orm';
+import { and, desc, eq, gt, isNotNull, isNull, type SQL, sql } from 'drizzle-orm';
 import type { Manager } from '../access/access.service.js';
 import { Database, type Transaction } from '../db/database.js';
 import { explain } from '../db/errors.js';
@@ -34,7 +35,6 @@ import {
 } from './schema.js';
 
 /** A link must not let anyone fill the database. */
-const MAX_ATTEMPTS_A_DAY = 10;
 
 const conflict = (code: Conflict['code']) => new ConflictException({ code } satisfies Conflict);
 
@@ -194,6 +194,8 @@ export class InductionService {
       if (first.personId !== personId) throw new BadRequestException();
       return grade(first.content, first.answers, first.takenOn);
     }
+    // One exam of a person at a time, or many at once would pass the limit of the day.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${personId}, 0))`);
     // Someone may finish the version they opened, even if another one came out meanwhile.
     const [version] = await tx
       .select()

@@ -3,6 +3,9 @@ import { z } from 'zod';
 import { daySchema } from './equipment.js';
 import { idNumberSchema } from './people.js';
 
+/** The largest file that a company can send. */
+export const MAX_DOCUMENT_MEGABYTES = 10;
+
 const text = (max: number) => z.string().trim().max(max);
 
 /** What a company can be asked for. Each one starts turned off. */
