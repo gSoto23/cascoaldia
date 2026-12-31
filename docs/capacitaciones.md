@@ -4,10 +4,10 @@ Vienen escritas en `apps/web/src/ready-courses.ts`. Se ofrecen al escribir un cu
 
 ## Voz
 
-Cada lección lista se puede escuchar con el botón «Escuchar». El texto siempre queda.
+Cada lección y cada pregunta del examen se puede escuchar con el botón «Escuchar». En el examen lee la pregunta y las opciones en orden, sin decir cuál es la correcta. El texto siempre queda.
 
-- Si alguien cambia lo que dice una lección, su voz deja de ofrecerse: el audio nunca contradice al texto.
-- Es la voz «Mike - Warm, Deep & Smooth» de ElevenLabs, modelo `eleven_v4`, grabada una sola vez con el plan Starter, que permite el uso comercial. Los audios están en `apps/web/public/narration`. El celular no se conecta con ElevenLabs, y a ElevenLabs solo se le manda el texto de las lecciones.
+- Si alguien cambia lo que dice una lección o una pregunta, su voz deja de ofrecerse: el audio nunca contradice al texto.
+- Es la voz «Mike - Warm, Deep & Smooth» de ElevenLabs, modelo `eleven_v4`, grabada una sola vez con el plan Starter, que permite el uso comercial. Los audios están en `apps/web/public/narration`. El celular no se conecta con ElevenLabs, y a ElevenLabs solo se le manda el texto de las lecciones y del examen.
 - Al cambiar un texto en `ready-courses.ts` hay que grabarlo de nuevo. El primer comando dice qué falta y con qué nombre guardar cada audio; el segundo los agrega:
 
 ```bash

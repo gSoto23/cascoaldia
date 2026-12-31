@@ -3,7 +3,7 @@
 import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { readyCourses, spoken } from '../../apps/web/src/ready-courses.ts';
+import { asked, readyCourses, spoken } from '../../apps/web/src/ready-courses.ts';
 
 // "Mike - Warm, Deep & Smooth", from the ElevenLabs voice library.
 const VOICE = 'zpQNO3iiCSokg5wc4RGZ';
@@ -13,8 +13,11 @@ const recorded = process.argv[2] ?? '.';
 
 const recordings = {};
 const missing = [];
-for (const lesson of readyCourses.flatMap(({ content }) => content.lessons)) {
-  const text = spoken(lesson);
+const texts = readyCourses.flatMap(({ content }) => [
+  ...content.lessons.map(spoken),
+  ...content.questions.map(asked),
+]);
+for (const text of texts) {
   // A new text is a new file, so no phone keeps the previous voice.
   const file = `${createHash('sha256').update(`${VOICE}\n${text}`).digest('hex').slice(0, 12)}.mp3`;
   const source = join(recorded, file);

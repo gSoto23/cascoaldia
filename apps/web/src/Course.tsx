@@ -2,7 +2,7 @@ import { type CourseMaterial, type ExamResult, examResultSchema } from '@radarep
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { explainError, send } from './api.js';
 import { written } from './dates.js';
-import { narrationOf } from './narration.js';
+import { narrationOf, questionNarrationOf } from './narration.js';
 import { Icon, Screen, Sign } from './signs.js';
 
 type Step = { show: 'lesson' | 'question'; index: number } | { show: 'result'; result: ExamResult };
@@ -173,9 +173,13 @@ export function Course({ course, name, onClose }: Props) {
   const question = questions[index];
   if (!question) return null;
   const last = index === questions.length - 1;
+  const narration = questionNarrationOf(question);
   return (
     <main className="exam">
-      {back}
+      <div className="exam-top">
+        {back}
+        {narration && <Listen key={narration} src={narration} />}
+      </div>
       {bar}
       <h1 ref={heading} tabIndex={-1} id="question">
         {question.text}
@@ -215,7 +219,7 @@ export function Course({ course, name, onClose }: Props) {
   );
 }
 
-/** Reads the lesson out loud, only when asked: there may be people around. */
+/** Reads the lesson or the question out loud, only when asked: there may be people around. */
 function Listen({ src }: { src: string }) {
   const audio = useRef<HTMLAudioElement>(null);
   const [state, setState] = useState<'quiet' | 'playing' | 'failed'>('quiet');

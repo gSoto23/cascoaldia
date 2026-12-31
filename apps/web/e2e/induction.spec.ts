@@ -22,15 +22,25 @@ async function takeCourse(page: Page, answers: string[]) {
   await answerExam(page, answers);
 }
 
-async function answerExam(page: Page, answers: string[]) {
+async function answerExam(page: Page, answers: string[], voiced = false) {
   for (const [i, answer] of answers.entries()) {
     const last = i === answers.length - 1;
     const next = page.getByRole('button', { name: last ? 'Entregar el examen' : 'Siguiente' });
     await expect(next).toBeDisabled();
+    if (voiced) await expectVoice(page);
     await page.getByText(answer, { exact: true }).click();
     await expectNoOverflow(page);
     await next.click();
   }
+}
+
+/** Each step starts quiet, also after leaving another one while it played. */
+async function expectVoice(page: Page) {
+  const source = await page.locator('audio').getAttribute('src');
+  const file = await page.request.get(source ?? '');
+  expect(file.headers()['content-type']).toBe('audio/mpeg');
+  await page.getByRole('button', { name: 'Escuchar' }).click();
+  await expect(page.getByRole('button', { name: 'Pausar' })).toBeVisible();
 }
 
 /** One lesson and one question. */
@@ -342,6 +352,8 @@ test('una persona no pasa, hace su inducción sola en su celular, recibe su equi
     await title.fill('Otra cosa');
     await expect(voiced).toBeHidden();
     await title.fill('Cuidado con la parte de atrás');
+    await page.getByRole('button', { name: 'Vas a cruzar y viene' }).click();
+    await expect(page.getByText('Esta pregunta se puede escuchar.')).toBeVisible();
     await expectNoOverflow(page);
     await page.getByRole('button', { name: 'Publicar' }).click();
     await expect(page.getByText('Lecciones: 7. Preguntas: 6.')).toBeVisible();
@@ -352,12 +364,7 @@ test('una persona no pasa, hace su inducción sola en su celular, recibe su equi
       await expect(heading(phone, lesson.title)).toBeVisible();
       await expect(phone.locator('.scene.situation > svg')).toBeVisible();
       await expectNoOverflow(phone);
-      const source = await phone.locator('audio').getAttribute('src');
-      const file = await phone.request.get(source ?? '');
-      expect(file.headers()['content-type']).toBe('audio/mpeg');
-      // Each lesson starts quiet, also after leaving another one while it played.
-      await phone.getByRole('button', { name: 'Escuchar' }).click();
-      await expect(phone.getByRole('button', { name: 'Pausar' })).toBeVisible();
+      await expectVoice(phone);
       if (index === 0) {
         await phone.getByRole('button', { name: 'Pausar' }).click();
         await expect(phone.getByRole('button', { name: 'Escuchar' })).toBeVisible();
@@ -368,6 +375,7 @@ test('una persona no pasa, hace su inducción sola en su celular, recibe su equi
     await answerExam(
       phone,
       course.questions.map(({ options, answer }) => options[answer] ?? ''),
+      true,
     );
     await expect(phone.getByText(`${name} vale hasta el`)).toBeVisible();
     await expectNoOverflow(phone);

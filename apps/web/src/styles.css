@@ -594,6 +594,9 @@ body:has(.shell, .solo) {
   padding: 20px 20px 32px;
 }
 
+.exam-top {
+  display: flex;
+}
 .exam h1 {
   font-size: 32px;
 }

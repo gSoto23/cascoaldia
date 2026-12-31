@@ -13,7 +13,7 @@ import { useNavigate, useParams } from 'react-router';
 import { explainError, send, useData } from './api.js';
 import { Back, Shell, Waiting } from './Shell.js';
 import { Icon } from './signs.js';
-import { narrationOf } from './narration.js';
+import { narrationOf, questionNarrationOf } from './narration.js';
 import { PictureInput, SituationInput } from './pictures.js';
 import { readyCourses } from './ready-courses.js';
 
@@ -455,6 +455,11 @@ function QuestionFields({
   const { text, options, answer } = question;
   return (
     <>
+      {questionNarrationOf(question) && (
+        <p className="muted">
+          Esta pregunta se puede escuchar. Si cambiás lo que dice, queda solo con texto.
+        </p>
+      )}
       <label>
         Pregunta
         <input
