@@ -4,6 +4,9 @@ apps/station/models/
 dist/
 *.tsbuildinfo
 .env
+*.key
+*.pem
+*.dump
 coverage/
 playwright-report/
 test-results/

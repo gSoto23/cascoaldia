@@ -176,6 +176,7 @@ export class GateService {
       .select({
         id: gateEntries.id,
         scannedAt: gateEntries.scannedAt,
+        arrivedAt: gateEntries.createdAt,
         listMadeAt: gateEntries.listMadeAt,
         passed: gateEntries.passed,
         reasons: gateEntries.reasons,
@@ -192,11 +193,12 @@ export class GateService {
     const names = await this.people.names(tx, [
       ...new Set(found.flatMap(({ personId }) => personId ?? [])),
     ]);
-    return found.map(({ scannedAt, listMadeAt, personId, ...entry }) => ({
+    return found.map(({ scannedAt, arrivedAt, listMadeAt, personId, ...entry }) => ({
       ...entry,
       scannedAt: scannedAt.toISOString(),
       person: personId ? { id: personId, name: names.get(personId) ?? '' } : null,
       oldList: scannedAt.getTime() - listMadeAt.getTime() > LIST_HOURS * 3_600_000,
+      late: arrivedAt.getTime() - scannedAt.getTime() > LIST_HOURS * 3_600_000,
     }));
   }
 }

@@ -21,7 +21,7 @@ import {
   MAX_ATTEMPTS_A_DAY,
   type Range,
 } from '@radarepp/schema';
-import { and, desc, eq, gt, isNotNull, isNull, type SQL, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, isNotNull, isNull, lt, type SQL, sql } from 'drizzle-orm';
 import type { Manager } from '../access/access.service.js';
 import { Database, type Transaction } from '../db/database.js';
 import { explain } from '../db/errors.js';
@@ -213,7 +213,6 @@ export class InductionService {
     }
     // One exam of a person at a time, or many at once would pass the limit of the day.
     await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${personId}, 0))`);
-    // Someone may finish the version they opened, even if another one came out meanwhile.
     const [version] = await tx
       .select()
       .from(courseVersions)
@@ -222,6 +221,7 @@ export class InductionService {
       ? courseIds.includes(version.courseId)
       : version?.audience === (await this.courseFor(tx, kind))?.audience;
     if (!version || !mine) throw new BadRequestException();
+    if (await this.isOutdated(tx, version)) throw conflict('EXAM_CHANGED');
     if (answers.length !== version.content.questions.length) throw new BadRequestException();
 
     const day = today();
@@ -238,6 +238,21 @@ export class InductionService {
       .values({ id, personId, versionId, answers, correct, takenOn: day, expiresOn })
       .onConflictDoNothing();
     return result;
+  }
+
+  /** Someone may finish the version they opened, for a day after another one came out. */
+  private async isOutdated(tx: Transaction, { audience, courseId, number }: Version) {
+    const newer = await tx.$count(
+      courseVersions,
+      and(
+        courseId
+          ? eq(courseVersions.courseId, courseId)
+          : eq(courseVersions.audience, audience ?? 'plant'),
+        gt(courseVersions.number, number),
+        lt(courseVersions.createdAt, new Date(Date.now() - 86_400_000)),
+      ),
+    );
+    return newer > 0;
   }
 
   /** What a person takes. Written field by field: the right answers never leave. */

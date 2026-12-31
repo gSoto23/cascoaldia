@@ -129,6 +129,7 @@ export class AdministrationService implements OnApplicationShutdown {
       .where(one(userId, companyId));
     if (!found) throw new NotFoundException();
     await this.access.invite(found, found.company).catch((error: unknown) => {
+      if (error instanceof ConflictException) throw error;
       this.logger.error('The invitation was not sent', describeError(error));
       throw new ConflictException({ code: 'MAIL_NOT_SENT' } satisfies Conflict);
     });

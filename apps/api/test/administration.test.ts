@@ -120,6 +120,49 @@ test('a new company gets its manager, who chooses a password with the invitation
   expect(await company(id)).toMatchObject({ managers: [{ entered: true }] });
 });
 
+test('only the last invitation works, and none is left once there is a password', async () => {
+  const { browser, company } = await newAdministrator();
+  const plant = await newPlant(app, owner);
+  const email = `${randomUUID()}@planta-ejemplo.test`;
+  const input = { name: 'Rosa Araya', email, role: 'safety' };
+  await browser.send(`${at}/companies/${plant.id}/managers`, input);
+  const id = (await company(plant.id))?.managers.find((one) => one.email === email)?.id ?? '';
+  const first = (await invitation(email)).token;
+  expect((await browser.send(`${at}/managers/${id}/invitation`, {})).status).toBe(204);
+  const mails = await readMail(inject('mailUrl'), email);
+  const tokens = mails.map((mail) => /\/clave#(\S+)/.exec(mail)?.[1] ?? '');
+  const second = tokens.find((token) => token !== first) ?? '';
+  const choose = async (token: string) =>
+    (
+      await new Browser(await app.getUrl(), password, plant.id).send('/api/auth/reset-password', {
+        newPassword: password,
+        token,
+      })
+    ).status;
+  expect([await choose(first), await choose(second)]).toEqual([400, 200]);
+
+  // One that was asked for before choosing it does not survive either.
+  await browser.send('/api/auth/request-password-reset', { email });
+  await expect.poll(async () => (await invitation(email)).count).toBe(3);
+  const { rows } = await owner.query(
+    `select 1 from auth.verification v join auth.user u on u.id::text = v.value where u.email = $1`,
+    [email],
+  );
+  expect(rows).toHaveLength(1);
+});
+
+test('a company sends only so many invitations in a day', async () => {
+  const { browser, company } = await newAdministrator();
+  const plant = await newPlant(app, owner);
+  const id = (await company(plant.id))?.managers[0]?.id ?? '';
+  const invite = async () => {
+    const response = await browser.send(`${at}/managers/${id}/invitation`, {});
+    return response.status;
+  };
+  for (let i = 0; i < 50; i++) expect(await invite()).toBe(204);
+  expect(await invite()).toBe(409);
+});
+
 test('an email enters one company only, and the invitation can be sent again', async () => {
   const plant = await newPlant(app, owner);
   const { browser, email, company } = await newAdministrator();

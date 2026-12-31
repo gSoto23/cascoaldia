@@ -129,11 +129,13 @@ export const conflictSchema = z.object({
     'SPEECH_FULL',
     'SPEECH_FAILED',
     'COURSE_CHANGED',
+    'EXAM_CHANGED',
     'TOO_MANY_ATTEMPTS',
     'TOO_MANY_ROWS',
     'EMAIL_TAKEN',
     'ADDRESS_TAKEN',
     'MAIL_NOT_SENT',
+    'INVITATIONS_FULL',
   ]),
 });
 export type Conflict = z.infer<typeof conflictSchema>;

@@ -130,7 +130,10 @@ describe('password and second step', () => {
     await browser.enroll();
     await before.send('/api/auth/update-session', { secondStep: true });
     expect(await before.me()).toEqual(signedOut);
-    expect((await browser.me()).status).toBe(200);
+    // Not even with the password it can turn it off.
+    const off = await before.send('/api/auth/two-factor/disable', { password });
+    expect(off.status).toBe(401);
+    expect((await browser.me()).body).toMatchObject({ secondStep: true });
   });
 
   test('turning it off takes the password, and then the password is enough', async () => {

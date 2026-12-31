@@ -176,3 +176,17 @@ test('without a key, the manager sees that it is not available', async () => {
     await closed.close();
   }
 });
+
+test('someone who leaves takes the permission along', async () => {
+  const { id, ana, browser } = await start();
+  const open = async () =>
+    (
+      await owner.query(
+        `select 1 from face_permissions where company_id = $1 and person_id = $2 and withdrawn_at is null`,
+        [id, ana],
+      )
+    ).rows.length;
+  expect(await open()).toBe(1);
+  await browser.send(`/api/people/${ana}/leave`, {});
+  expect(await open()).toBe(0);
+});

@@ -248,7 +248,7 @@ describe('exam', () => {
   });
 
   test('keeps the exact version that was answered, and it stays valid', async () => {
-    const { worker, publish, detail, manager } = await newPlant();
+    const { companyId, worker, publish, detail, manager } = await newPlant();
     const { answer, access } = await worker();
     const versionId = (await access())?.course?.versionId;
     const [question, ...others] = exampleCourse.questions;
@@ -264,6 +264,16 @@ describe('exam', () => {
     );
     expect(seen.person.name).toBe('Persona uno');
     expect(seen.questions[0]).toEqual({ ...question, chosen: question.answer });
+
+    // A day later, the old one no longer counts.
+    await owner.query(
+      `update course_versions set created_at = now() - interval '25 hours' where company_id = $1`,
+      [companyId],
+    );
+    expect((await answer(right, { versionId })).status).toBe(409);
+    expect((await answer(right, { versionId: (await access())?.course?.versionId })).status).toBe(
+      200,
+    );
   });
 
   test('refuses answers that do not fit, and versions of another plant', async () => {

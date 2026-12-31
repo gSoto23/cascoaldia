@@ -15,6 +15,7 @@ import pg from 'pg';
 import sharp from 'sharp';
 import { afterAll, beforeAll, expect, inject, test } from 'vitest';
 import { createApp } from '../src/app.js';
+import { networkOf } from '../src/profile/sign-in-limit.js';
 import { Browser, testEnv } from './browser.js';
 import { newPlant } from './plant.js';
 
@@ -126,6 +127,15 @@ test('one network address cannot try a PIN on everybody', async () => {
   expect(await attempt(20)).toBe(429);
   // The rest of the plant goes on.
   expect((await signIn()).status).toBe(401);
+});
+
+test('changing the end of an IPv6 address does not give more tries', () => {
+  const home = networkOf('2001:db8:1:2::1');
+  expect(networkOf('2001:db8:1:2:ffff:ffff:ffff:ffff')).toBe(home);
+  expect(networkOf('2001:db8:1:3::1')).not.toBe(home);
+  expect(networkOf('2001:db8::1')).toBe('2001:db8:0:0');
+  expect(networkOf('203.0.113.7')).toBe('203.0.113.7');
+  expect(networkOf('::ffff:203.0.113.7')).not.toBe(networkOf('::ffff:203.0.113.8'));
 });
 
 test('nothing opens before accepting the terms, and what was accepted stays written', async () => {

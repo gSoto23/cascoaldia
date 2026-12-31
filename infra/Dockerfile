@@ -19,7 +19,9 @@ COPY packages/rules/package.json packages/rules/
 COPY packages/schema/package.json packages/schema/
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
-RUN npm ci --omit=dev -w apps/api --no-audit --no-fund
+# better-auth brings tools to build and test. They never run here, and some have known problems.
+RUN npm ci --omit=dev -w apps/api --no-audit --no-fund \
+  && cd node_modules && rm -rf drizzle-kit @esbuild-kit esbuild @esbuild tsx vite vitest
 COPY --from=build /repo/packages/rules/dist packages/rules/dist
 COPY --from=build /repo/packages/schema/dist packages/schema/dist
 COPY apps/api/drizzle apps/api/drizzle

@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { ForbiddenException, Inject, Injectable } from '@nestjs/common';
 import {
   expiration,
   expiresSoon,
@@ -10,6 +10,7 @@ import {
   PERSON_STATES,
   type Permits,
   type Person,
+  type PersonState,
   personStates,
   plain,
   type Roster,
@@ -26,6 +27,9 @@ const turn = (person: Person, today: string) => {
   return person.equipment.some((item) => expiration(item.expiresOn, today) === 'soon') ? 1 : 2;
 };
 
+/** What the warehouse may ask for. The rest would tell who has not taken a course. */
+const ofWarehouse: readonly PersonState[] = ['missing', 'unknown', 'contractor'];
+
 /** The people as the screens list them. It looks at everyone, and answers with one page. */
 @Injectable()
 export class RosterService {
@@ -35,6 +39,10 @@ export class RosterService {
   ) {}
 
   async find({ companyId, role }: Manager, query: RosterQuery): Promise<Roster> {
+    const safety = role === 'safety';
+    const mayAsk = (state: PersonState) => safety || ofWarehouse.includes(state);
+    if (!safety && query.view === 'pending') throw new ForbiddenException();
+    if (query.state && !mayAsk(query.state)) throw new ForbiddenException();
     const [{ today, people }, { permits }] = await Promise.all([
       this.people.list(companyId),
       this.contractors.permits(companyId),
@@ -56,18 +64,17 @@ export class RosterService {
     );
     const page = Math.min(query.page, Math.max(1, Math.ceil(found.length / query.size)));
     const shown = found.slice((page - 1) * query.size, page * query.size);
-    const safety = role === 'safety';
     return {
       today,
       total: people.length,
-      ready: ready.size,
+      ready: safety ? ready.size : 0,
       counts: Object.fromEntries(
         PERSON_STATES.map((key) => [
           key,
-          people.filter((person) => personStates[key](person, today)).length,
+          mayAsk(key) ? people.filter((person) => personStates[key](person, today)).length : 0,
         ]),
       ) as Roster['counts'],
-      courseStops: people.some((person) => stoppingCourses(person, today).length > 0),
+      courseStops: safety && people.some((person) => stoppingCourses(person, today).length > 0),
       inView: inView.length,
       found: found.length,
       page,

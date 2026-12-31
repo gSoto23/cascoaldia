@@ -384,6 +384,8 @@ export class PeopleService {
   async leave(companyId: string, id: string): Promise<void> {
     await this.changePhotos(companyId, id, async (_, tx) => {
       await this.pins.close(tx, id);
+      // If they come back, they are asked again.
+      await this.pins.allowFace(tx, id, false);
       await this.induction.removeLink(tx, id);
       return {
         active: false,
@@ -473,6 +475,7 @@ export const withoutPrivate = (person: Person): Person => ({
   badgeCode: '',
   inductionExpiresOn: null,
   courses: [],
+  proposedPhotoId: null,
 });
 
 const emergencyColumns = (emergency: Emergency | null) => ({
