@@ -43,7 +43,7 @@ const groups: [string, Picture[]][] = [
   ['Otro', ['other']],
 ];
 
-const situationNames: Record<Situation, string> = {
+export const situationNames: Record<Situation, string> = {
   'forklift-distance': 'Dejar espacio',
   'forklift-blind': 'No te ve',
   'forklift-turn': 'Al girar',

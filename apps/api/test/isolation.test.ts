@@ -110,6 +110,13 @@ const rows: Record<string, (company: string) => Record<string, unknown>> = {
     person_id: sameId(company),
     course_id: sameId(company),
   }),
+  course_media: (company) => ({
+    company_id: company,
+    id: sameId(company),
+    kind: 'video',
+    type: 'video/mp4',
+    size: 1,
+  }),
   course_versions: (company) => ({
     company_id: company,
     id: sameId(company),

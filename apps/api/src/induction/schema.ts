@@ -1,4 +1,4 @@
-import type { CourseContent } from '@radarepp/schema';
+import type { CourseContent, MediaKind } from '@radarepp/schema';
 import { sql } from 'drizzle-orm';
 import {
   boolean,
@@ -80,6 +80,24 @@ export const personCourses = pgTable(
       foreignColumns: [courses.companyId, courses.id],
     }).onDelete('cascade'),
   ],
+).enableRLS();
+
+/** Videos and audios of the lessons. The file is in the store, under the same id. */
+export const courseMedia = pgTable(
+  'course_media',
+  {
+    id: id(),
+    companyId: companyId(),
+    kind: text().$type<MediaKind>().notNull(),
+    type: text().notNull(),
+    size: integer().notNull(),
+    /** Turned into voice. It stays after the file is removed: it was already paid. */
+    spoken: integer().notNull().default(0),
+    /** Saved whole. Until then it only holds its place. */
+    ready: boolean().notNull().default(false),
+    createdAt: createdAt(),
+  },
+  (t) => [index().on(t.companyId, t.createdAt)],
 ).enableRLS();
 
 /** Every published version of a course, whole. The app can add them, never change or delete them. */

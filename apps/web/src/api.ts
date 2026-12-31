@@ -23,6 +23,10 @@ const conflicts: Record<Conflict['code'], string> = {
   EMAIL_TAKEN: 'Ese correo ya tiene acceso.',
   ADDRESS_TAKEN: 'Esa dirección ya es de otra cuenta.',
   MAIL_NOT_SENT: 'La persona quedó agregada, pero el correo no salió. Mandale otra invitación.',
+  MEDIA_REJECTED: 'No se pudo usar ese archivo. Probá con un video MP4 o un audio MP3.',
+  MEDIA_FULL: 'Ya no queda espacio para más videos y audios. Quitá los que no usés.',
+  SPEECH_FULL: 'Ya se usó toda la voz automática de este mes. Podés subir un audio grabado.',
+  SPEECH_FAILED: 'No se pudo crear la voz. Probá otra vez en un momento.',
   DOCUMENT_REJECTED: 'No se pudo usar ese archivo. Tiene que ser un PDF o una foto.',
 };
 
@@ -90,6 +94,30 @@ export function send(path: string, body?: unknown, method = 'POST'): Promise<Res
       'content-type': file ? body.type || 'application/octet-stream' : 'application/json',
     },
     body: file ? body : JSON.stringify(body),
+  });
+}
+
+/** Sends a large file and tells how much has left, from 0 to 100. `fetch` cannot tell it. */
+export function upload(path: string, file: File, onProgress: (percent: number) => void) {
+  return new Promise<unknown>((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    request.open('POST', `${base}/api${path}`);
+    request.setRequestHeader('content-type', 'application/octet-stream');
+    request.upload.onprogress = ({ loaded, total }) => {
+      onProgress(Math.round((loaded / total) * 100));
+    };
+    request.onerror = () => {
+      reject(new Error('The file did not arrive'));
+    };
+    request.onload = () => {
+      const { status, responseText } = request;
+      if (status === 201) resolve(JSON.parse(responseText));
+      else if (status === 409) {
+        const { code } = conflictSchema.parse(JSON.parse(responseText));
+        reject(new ApiError(status, conflicts[code]));
+      } else reject(new ApiError(status, 'No se pudo subir el archivo. Probá otra vez.'));
+    };
+    request.send(file);
   });
 }
 

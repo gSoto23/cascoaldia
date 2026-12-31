@@ -38,6 +38,9 @@ import { StationService } from './gate/station.service.js';
 import { HealthController } from './health.controller.js';
 import { CoursesService } from './induction/courses.service.js';
 import { InductionController } from './induction/induction.controller.js';
+import { MediaController } from './induction/media.controller.js';
+import { MediaService } from './induction/media.service.js';
+import { SpeechService } from './induction/speech.service.js';
 import { InductionService } from './induction/induction.service.js';
 import { WorkerGuard } from './induction/worker.guard.js';
 import { WorkerService } from './induction/worker.service.js';
@@ -71,6 +74,7 @@ class AppModule {
         ContractorsController,
         ContractorAccessController,
         InductionController,
+        MediaController,
         WorkerAccessController,
         ProfileSignInController,
         ProfileController,
@@ -93,6 +97,8 @@ class AppModule {
         AccessService,
         EquipmentService,
         InductionService,
+        MediaService,
+        SpeechService,
         CoursesService,
         PinsService,
         PeopleService,
@@ -148,6 +154,8 @@ export async function createApp(env: Env): Promise<NestExpressApplication> {
   app.use('/api/auth', onlySmall, toNodeHandler(app.get(AccessService).auth));
   // Room for a spreadsheet of 2000 people. A route that takes a file reads it itself.
   app.useBodyParser('json', { limit: '1mb', reviver: withoutNull });
+  // A video sent from a plant with a weak signal takes longer than the five minutes of Node.
+  app.getHttpServer().requestTimeout = 15 * 60_000;
   app.enableShutdownHooks();
   return app;
 }

@@ -6,7 +6,7 @@ import { newToken, readToken } from '../link-token.js';
 import { PeopleService } from '../people/people.service.js';
 import { dayOf, today } from '../today.js';
 import { CoursesService } from './courses.service.js';
-import { InductionService, material } from './induction.service.js';
+import { InductionService } from './induction.service.js';
 import { inductionLinks } from './schema.js';
 
 const LINK_DAYS = 7;
@@ -79,7 +79,7 @@ export class WorkerService {
       today: today(),
       position: person.position,
       expiresOn: expirations.get(person.id) ?? null,
-      course: course ? material(course) : null,
+      course: course ? this.induction.material(course) : null,
       courses: (await this.coursesOf(tx, person)).flatMap(({ id, name, required, expiresOn }) => {
         const found = materials.get(id);
         return found ? [{ id, name, required, expiresOn, material: found }] : [];

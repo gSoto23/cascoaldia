@@ -1,3 +1,4 @@
+import { readdir } from 'node:fs/promises';
 import { expect, type Page, test } from '@playwright/test';
 import { library } from '../../api/src/induction/library.js';
 import { enterPassword, expectNoOverflow, newCompany, sign, watch } from './manager.js';
@@ -47,12 +48,38 @@ async function expectVoice(page: Page) {
 async function writeCourse(page: Page) {
   await page.getByLabel('Título').fill('Antes de empezar');
   await page.getByLabel('Explicación').fill('Revisá el equipo.');
-  await page.getByRole('button', { name: /Pregunta sin texto/ }).click();
+  await page.getByRole('button', { name: 'Seguir: examen' }).click();
   await page.getByLabel('Pregunta', { exact: true }).fill('¿Cómo se maneja?');
   await page.getByLabel('Opción 1', { exact: true }).fill('Despacio');
   await page.getByLabel('Opción 2', { exact: true }).fill('Rápido');
-  await page.getByRole('button', { name: 'Publicar' }).click();
+  await page.getByRole('button', { name: 'Seguir: quién lo hace' }).click();
 }
+
+/** A second of a moving square, as a phone would record it. */
+async function recordVideo(page: Page): Promise<Buffer> {
+  const bytes = await page.evaluate(async () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 160;
+    const pen = canvas.getContext('2d');
+    const recorder = new MediaRecorder(canvas.captureStream(20), { mimeType: 'video/webm' });
+    const parts: Blob[] = [];
+    recorder.ondataavailable = ({ data }) => parts.push(data);
+    recorder.start();
+    for (let i = 0; i < 20; i++) {
+      pen?.fillRect(i * 5, i * 5, 40, 40);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    await new Promise((resolve) => {
+      recorder.onstop = resolve;
+      recorder.stop();
+    });
+    return [...new Uint8Array(await new Blob(parts).arrayBuffer())];
+  });
+  return Buffer.from(bytes);
+}
+
+const played = (page: Page) =>
+  page.locator('video').evaluate((video: HTMLVideoElement) => video.videoWidth > 0);
 
 async function createPin(page: Page, pin: string) {
   await page.getByLabel('PIN nuevo').fill(pin);
@@ -85,18 +112,21 @@ test('una persona no pasa, hace su inducción sola en su celular, recibe su equi
   await test.step('la encargada escribe la inducción', async () => {
     await page.goto(company.at('/ajustes/induccion/planta'));
     await page.getByLabel('Título').fill('Usá tu casco');
+    await page.getByRole('button', { name: 'Examen' }).first().click();
     await page.getByRole('button', { name: 'Publicar' }).click();
-    await expect(page.getByRole('alert')).toHaveText(
-      'A la lección 1 le falta el título o la explicación.',
-    );
+    await expect(page.getByRole('alert')).toContainText('A la lección 1 le falta el título');
     await page.getByLabel('Explicación').fill('Protege tu cabeza de golpes.');
-    await page.getByLabel('Qué hacer (opcional)').fill('Ajustalo bien.');
+    await page.getByText('Qué hacer y qué no (opcional)').click();
+    await page.getByLabel('Qué hacer', { exact: true }).fill('Ajustalo bien.');
     await expectNoOverflow(page);
     await page.getByRole('button', { name: 'Agregar una lección' }).click();
     await page.getByLabel('Título').fill('Si suena la alarma');
     await page.getByLabel('Explicación').fill('Caminá al punto de reunión.');
 
-    await page.getByRole('button', { name: /Pregunta sin texto/ }).click();
+    // The phone may close the page: what was written is still there.
+    await page.reload();
+    await expect(page.getByText('Seguís donde quedaste.')).toBeVisible();
+    await page.getByRole('button', { name: 'Seguir: examen' }).click();
     const write = async (text: string, options: string[], right: number) => {
       await page.getByLabel('Pregunta', { exact: true }).fill(text);
       for (const [i, option] of options.entries()) {
@@ -281,12 +311,23 @@ test('una persona no pasa, hace su inducción sola en su celular, recibe su equi
     const expediente = page.url();
     await page.goto(company.at('/ajustes/induccion'));
     await page.getByRole('link', { name: 'Crear' }).click();
-    await page.getByLabel('Nombre del curso').fill('Montacargas');
-    await page.getByLabel('Obligatorio para entrar').check();
-    await page.getByRole('checkbox', { name: 'Bodega' }).check();
+    await page.getByLabel('¿Cómo se llama el curso?').fill('Montacargas');
+    await page.getByRole('button', { name: 'Empezar' }).click();
+    await expect(heading(page, 'Montacargas')).toBeVisible();
+    await page.getByLabel('Subir un video').setInputFiles({
+      name: 'recorrido.webm',
+      mimeType: 'video/webm',
+      buffer: await recordVideo(page),
+    });
+    await expect(page.getByRole('button', { name: 'Quitar el video' })).toBeVisible();
+    await expect.poll(() => played(page)).toBe(true);
     await expectNoOverflow(page);
-    await page.getByRole('button', { name: 'Seguir con las lecciones' }).click();
     await writeCourse(page);
+    await page.getByLabel('Solo algunos puestos').check();
+    await page.getByRole('checkbox', { name: 'Bodega' }).check();
+    await page.getByLabel('Obligatorio para entrar').check();
+    await expectNoOverflow(page);
+    await page.getByRole('button', { name: 'Publicar' }).click();
     await expectNoOverflow(page);
     await expect(
       page.getByText('Obligatorio para entrar. Puestos: 1. Lecciones: 1.'),
@@ -304,6 +345,8 @@ test('una persona no pasa, hace su inducción sola en su celular, recibe su equi
     await phone.getByLabel('PIN').fill('1470');
     await phone.getByRole('button', { name: 'Entrar' }).click();
     await phone.getByRole('button', { name: 'Hacer el curso: Montacargas' }).click();
+    await expect.poll(() => played(phone)).toBe(true);
+    await expectNoOverflow(phone);
     await phone.getByRole('button', { name: 'Ir al examen' }).click();
     await phone.getByText('Despacio', { exact: true }).click();
     await phone.getByRole('button', { name: 'Entregar el examen' }).click();
@@ -318,9 +361,14 @@ test('una persona no pasa, hace su inducción sola en su celular, recibe su equi
   await test.step('otro curso, asignado solo a ella, queda pendiente sin detenerla', async () => {
     const expediente = page.url();
     await page.goto(company.at('/ajustes/cursos/nuevo'));
-    await page.getByLabel('Nombre del curso').fill('Primeros auxilios');
-    await page.getByRole('button', { name: 'Seguir con las lecciones' }).click();
+    await page.getByLabel('¿Cómo se llama el curso?').fill('Primeros auxilios');
+    await page.getByRole('button', { name: 'Empezar' }).click();
+    const [recording = ''] = await readdir('apps/web/public/narration');
+    await page.getByLabel('Subir un audio').setInputFiles(`apps/web/public/narration/${recording}`);
+    await expect(page.getByRole('button', { name: 'Quitar el audio' })).toBeVisible();
     await writeCourse(page);
+    await page.getByLabel('Solo algunos puestos').check();
+    await page.getByRole('button', { name: 'Publicar' }).click();
     await expect(page.getByText('No detiene el ingreso. Puestos: 0. Lecciones: 1.')).toBeVisible();
     await page.goto(expediente);
     await page.getByLabel('Asignarle otro curso').selectOption({ label: 'Primeros auxilios' });

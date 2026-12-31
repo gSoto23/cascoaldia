@@ -33,6 +33,7 @@ import { Validate } from '../validate.js';
 import { CoursesService } from './courses.service.js';
 import { library } from './library.js';
 import { InductionService } from './induction.service.js';
+import { SpeechService } from './speech.service.js';
 import { WorkerService } from './worker.service.js';
 
 @Controller()
@@ -41,6 +42,7 @@ export class InductionController {
     @Inject(InductionService) private readonly induction: InductionService,
     @Inject(CoursesService) private readonly extra: CoursesService,
     @Inject(WorkerService) private readonly workers: WorkerService,
+    @Inject(SpeechService) private readonly speech: SpeechService,
   ) {}
 
   @Get('courses')
@@ -48,6 +50,7 @@ export class InductionController {
     return {
       courses: await this.induction.inductions(companyId),
       extra: await this.extra.list(companyId),
+      speech: this.speech.ready,
     };
   }
 

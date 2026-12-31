@@ -17,6 +17,11 @@ const envSchema = z.object({
   FACES_KEY: z.string().default(''),
   FACES_SECRET: z.string().default(''),
   FACES_ENDPOINT: z.string().default(''),
+  /** Only to turn the text of a lesson into voice, with ElevenLabs. Without a key, nobody can. */
+  SPEECH_KEY: z.string().default(''),
+  SPEECH_VOICE: z.string().default(''),
+  SPEECH_MODEL: z.string().default('eleven_v4'),
+  SPEECH_ENDPOINT: z.string().default('https://api.elevenlabs.io'),
   SMTP_URL: z.url(),
   MAIL_FROM: z.string().min(1),
   GOOGLE_CLIENT_ID: z.string().default(''),

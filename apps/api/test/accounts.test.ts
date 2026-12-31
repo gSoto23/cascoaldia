@@ -57,7 +57,7 @@ describe('the warehouse', () => {
       const body = method === 'GET' ? undefined : {};
       // The public ones have their own key, and their own tests.
       const { status } = await stranger.send(address, body, method);
-      if (status !== 401 || /-access|-connect|\/profile/.test(path)) continue;
+      if (status !== 401 || /-access|-connect|\/profile|lesson-media/.test(path)) continue;
       if ((await browser.send(address, body, method)).status !== 403) {
         open.push(`${method} ${path}`);
       }
