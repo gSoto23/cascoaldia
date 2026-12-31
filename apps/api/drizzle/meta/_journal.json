@@ -232,6 +232,13 @@
       "when": 1798742261462,
       "tag": "0032_company_brands",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1798746008766,
+      "tag": "0033_training_pictures",
+      "breakpoints": true
     }
   ]
 }

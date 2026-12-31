@@ -634,6 +634,7 @@ Cambia la sección «Cámara: el plus de venta». Los detalles están en `docs/e
 | Si falta equipo | El administrador elige para cada uno: no revisar, avisar o no dejar pasar. Empieza en avisar. Decidido por Gerardo | Reemplaza «nunca rechaza sola». El guarda siempre puede dejar pasar, y queda su nombre |
 | Cara | Opcional en Ajustes y apagada al principio. Además, cada persona la acepta en su perfil | Decidido por Gerardo. El permiso queda escrito aparte de los términos |
 | Equipo | Lo ve un modelo en la estación misma, sin mandar la imagen | Funciona sin internet. Reemplaza «sin internet no hay cámara» |
+| Fotos para entrenar | Donde el modelo dudó o se equivocó, con la cara, solo si la planta lo enciende y la persona aceptó los términos. Se borran a los 180 días, plazo provisional | Decisión de Gerardo, del 31 de diciembre de 2026. Las condiciones están en `docs/modelo-equipo.md` |
 | Amazon | Compara solo la cara, y solo si el cliente la quiere. Decidido por Gerardo. La exclusión de IA se activa antes de producción | Con tres personas acertó las cuatro pruebas. El modelo propio de caras se quitó |
 | Dos fotos seguidas | El equipo que se ve en una sola no cuenta. Para la cara basta una, porque Amazon exige 95 y cada una cuesta | Una foto equivocada dejaría pasar a alguien sin su equipo |
 | Términos | Dicen que la imagen puede ir a Amazon. Decidido por Gerardo. El permiso de la cara sigue aparte, para que sea opcional | Aceptar los términos es obligatorio para abrir el perfil |

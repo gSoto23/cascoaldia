@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { aroundHead, type Found, inFront } from '../src/equipment.ts';
+import { aroundHead, doubtsOf, type Found, inFront } from '../src/equipment.ts';
 import { cropSquare } from '../src/image.ts';
 
 const person: Found = { kind: 0, box: [100, 0, 300, 1000], score: 0.9 };
@@ -31,4 +31,12 @@ test('what is outside of the picture is black', async () => {
   expect([data[0], data[data.length - 1]]).toEqual([0, 255]);
   const apart = await cropSquare(white, [10, 10, 14, 14], 4);
   expect(Math.max(...apart.data)).toBe(0);
+});
+
+test('says when it is not sure', () => {
+  expect(doubtsOf({ helmet: 0.99, vest: 0.9 })).toEqual([]);
+  expect(doubtsOf({ helmet: 0.02, vest: 0 })).toEqual([]);
+  expect(doubtsOf({ helmet: 0.55, vest: 0.25 })).toEqual(['helmet', 'vest']);
+  const faint: Found = { kind: 2, box: [120, 200, 280, 500], score: 0.2 };
+  expect(inFront([person, faint])).toMatchObject({ vest: false, vestScore: 0.2 });
 });

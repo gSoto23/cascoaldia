@@ -32,9 +32,13 @@ Si el programa no responde, se trata como si no hubiera visto nada, con el motiv
 - Está apagada hasta que el administrador la encienda en Ajustes.
 - Después, cada persona decide en su perfil. Puede quitar el permiso cuando quiera, y queda escrito cuándo lo dio y cuándo lo quitó.
 - Se compara solo con la foto de su carné. Quien no acepta igual pasa por la revisión de equipo.
-- Ni la estación ni el servidor guardan la imagen.
+- Ni la estación ni el servidor guardan la imagen con la que se compara la cara.
 - Los términos y la política de privacidad dicen que la imagen y la foto del carné pueden enviarse a Amazon.
 - El texto del permiso es provisional: falta la aprobación del abogado.
+
+## Fotos para mejorar el modelo
+
+Si la planta lo enciende, se guarda la foto cuando el modelo dudó o se equivocó con el equipo, solo de quien aceptó los términos. Las condiciones están en [modelo-equipo.md](modelo-equipo.md#fotos-de-los-portales).
 
 ## Internet
 

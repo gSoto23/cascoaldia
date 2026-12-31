@@ -32,6 +32,7 @@ import { ShareLink } from './ShareLink.js';
 import { Back, Shell, Waiting } from './Shell.js';
 import { Sign, type SignProps } from './signs.js';
 import { type Outfit, Worker } from './Worker.js';
+import { TrainingPermission } from './TrainingPermission.js';
 import { base } from './base.js';
 
 /** The order of the labels next to the drawing. */
@@ -303,6 +304,7 @@ export function PersonPage() {
           >
             En su celular ve su carné, hace sus cursos y manda su foto.
           </ShareLink>
+          <TrainingPermission personId={id} />
         </section>
 
         <section className="part stack">

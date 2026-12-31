@@ -1,4 +1,4 @@
-import type { EntryReason, StationSettings } from '@radarepp/schema';
+import type { EntryReason, Seen, StationSettings, TrainingPicture } from '@radarepp/schema';
 import {
   boolean,
   date,
@@ -83,5 +83,47 @@ export const gateNotices = pgTable(
 export const stationSettings = pgTable('station_settings', {
   companyId: companyId().primaryKey(),
   face: boolean().notNull(),
+  /** Keeps the pictures where the model doubted or was wrong. */
+  training: boolean().notNull().default(false),
   checks: jsonb().$type<StationSettings['checks']>().notNull(),
 }).enableRLS();
+
+/** What the model learns from. The picture is in the store, under the id. */
+export const trainingPictures = pgTable(
+  'training_pictures',
+  {
+    /** The one of the entry, so sending it twice keeps it once. */
+    id: uuid().primaryKey(),
+    companyId: companyId(),
+    personId: uuid('person_id').notNull(),
+    why: text().$type<TrainingPicture['why']>().notNull(),
+    /** What the model answered. A person says later if it was right. */
+    saw: jsonb().$type<Seen[]>().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index().on(t.companyId, t.personId),
+    index().on(t.companyId, t.createdAt),
+    foreignKey({
+      columns: [t.companyId, t.personId],
+      foreignColumns: [people.companyId, people.id],
+    }).onDelete('cascade'),
+  ],
+).enableRLS();
+
+/** Who accepted the terms, and then asked not to be used to teach the model. */
+export const trainingRefusals = pgTable(
+  'training_refusals',
+  {
+    companyId: companyId(),
+    personId: uuid('person_id').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.companyId, t.personId] }),
+    foreignKey({
+      columns: [t.companyId, t.personId],
+      foreignColumns: [people.companyId, people.id],
+    }).onDelete('cascade'),
+  ],
+).enableRLS();

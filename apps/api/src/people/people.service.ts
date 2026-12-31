@@ -315,6 +315,15 @@ export class PeopleService {
     return new Map(found.map((person) => [person.id, person.name]));
   }
 
+  /** Which of these did not leave. */
+  async stillHere(tx: Transaction, ids: string[]): Promise<Set<string>> {
+    const found = await tx
+      .select({ id: people.id })
+      .from(people)
+      .where(and(inArray(people.id, ids), eq(people.active, true)));
+    return new Set(found.map(({ id }) => id));
+  }
+
   /** Name and kind by id, also of those who left. */
   async kinds(tx: Transaction, ids: string[]) {
     const found = await tx

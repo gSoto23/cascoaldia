@@ -74,7 +74,7 @@ const portrait = () =>
   sharp({ create: { width: 800, height: 1000, channels: 3, background: '#c98' } })
     .jpeg()
     .toBuffer();
-const settings = { face: true, checks: { helmet: 'warn', vest: 'warn' } };
+const settings = { face: true, checks: { helmet: 'warn', vest: 'warn' }, training: false };
 
 /** A plant with a station, and Ana, who has a photo and accepted. */
 async function start() {

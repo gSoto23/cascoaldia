@@ -49,16 +49,46 @@ export const stationSettingsSchema = z.object({
   face: z.boolean(),
   /** By kind of equipment. What is not here is not checked. */
   checks: z.partialRecord(pictureSchema, checkSchema),
+  /** Keeps the pictures where the model doubted or was wrong. */
+  training: z.boolean(),
 });
 export type StationSettings = z.infer<typeof stationSettingsSchema>;
 
 /** As the manager sees it. Without Amazon here, nobody can turn on the face. */
-export const stationStateSchema = stationSettingsSchema.extend({ faceReady: z.boolean() });
+export const stationStateSchema = stationSettingsSchema.extend({
+  faceReady: z.boolean(),
+  /** How many are kept now. */
+  pictures: z.int(),
+});
 export type StationState = z.infer<typeof stationStateSchema>;
 
 /** If the person in front of the camera is the one of the badge. */
 export const faceAnswerSchema = z.object({ same: z.boolean() });
 export type FaceAnswer = z.infer<typeof faceAnswerSchema>;
+
+/** How long a picture is kept to teach the model. Provisional: the lawyer has to approve it. */
+export const TRAINING_DAYS = 180;
+
+/** Goes in the address, because the body is the picture itself. */
+export const trainingPictureSchema = z.object({
+  /** The one of the entry. */
+  id: z.uuid(),
+  /** The model was not sure, the guard says it missed something, or that it saw what was not there. */
+  why: z.enum(['doubt', 'missed', 'wrong']),
+  saw: z
+    .string()
+    .transform((names) => names.split(',').filter(Boolean))
+    .pipe(z.array(z.enum(STATION_SEES)).max(STATION_SEES.length)),
+});
+export type TrainingPicture = z.infer<typeof trainingPictureSchema>;
+
+export const trainingPermissionSchema = z.object({
+  accepted: z.boolean(),
+  withdrawn: z.boolean(),
+  pictures: z.int(),
+});
+export type TrainingPermission = z.infer<typeof trainingPermissionSchema>;
+export const trainingAllowedSchema = z.object({ allowed: z.boolean() });
 
 /** The least a guard needs to decide without signal. */
 export const gateListSchema = z.object({
@@ -81,6 +111,8 @@ export const gateListSchema = z.object({
       ),
       /** The plant uses it, this person accepted it, and there is a photo to compare. */
       face: z.boolean(),
+      /** The plant keeps doubtful pictures, and this person accepted it. */
+      training: z.boolean(),
       permits: z.array(permitSchema).nullable(),
     }),
   ),

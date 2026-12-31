@@ -174,6 +174,14 @@ const rows: Record<string, (company: string) => Record<string, unknown>> = {
     face: false,
     checks: '{}',
   }),
+  training_pictures: (company) => ({
+    company_id: company,
+    id: sameId(company),
+    person_id: sameId(company),
+    why: 'doubt',
+    saw: '[]',
+  }),
+  training_refusals: (company) => ({ company_id: company, person_id: sameId(company) }),
   gate_phones: (company) => ({
     company_id: company,
     id: sameId(company),

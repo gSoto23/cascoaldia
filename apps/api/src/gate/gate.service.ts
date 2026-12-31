@@ -23,6 +23,7 @@ import { NoticesService } from './notices.service.js';
 import type { Phone } from './phones.service.js';
 import { gateEntries, gatePhones } from './schema.js';
 import { StationService } from './station.service.js';
+import { TrainingService } from './training.service.js';
 
 const fingerprint = (code: string) => createHash('sha256').update(code).digest('hex');
 
@@ -37,21 +38,24 @@ export class GateService {
     @Inject(StationService) private readonly stations: StationService,
     @Inject(PinsService) private readonly pins: PinsService,
     @Inject(FacesService) private readonly faces: FacesService,
+    @Inject(TrainingService) private readonly training: TrainingService,
   ) {}
 
   /** Written field by field: a phone can get lost. */
   async list(companyId: string): Promise<GateList> {
     // Before reading, so the list never looks newer than it is.
     const madeAt = new Date().toISOString();
-    const [{ people }, { equipment }, { permits }, { station, faces }] = await Promise.all([
-      this.people.list(companyId),
-      this.equipment.catalog(companyId),
-      this.contractors.permits(companyId),
-      this.database.withCompany(companyId, async (tx) => ({
-        station: await this.stations.read(tx),
-        faces: await this.pins.facesAllowed(tx),
-      })),
-    ]);
+    const [{ people }, { equipment }, { permits }, { station, faces, training }] =
+      await Promise.all([
+        this.people.list(companyId),
+        this.equipment.catalog(companyId),
+        this.contractors.permits(companyId),
+        this.database.withCompany(companyId, async (tx) => ({
+          station: await this.stations.read(tx),
+          faces: await this.pins.facesAllowed(tx),
+          training: await this.training.allowed(tx),
+        })),
+      ]);
     const items = new Map(equipment.map((item) => [item.id, item]));
     const permitsOf = Map.groupBy(permits, (permit) => permit.personId);
     return {
@@ -79,6 +83,7 @@ export class GateService {
             expiresOn,
           })),
           face: this.faces.ready && station.face && person.photoId !== null && faces.has(person.id),
+          training: training.has(person.id),
           permits: contractor
             ? own.map(({ startsOn, endsOn, papers, onPayroll }) => ({
                 startsOn,

@@ -348,7 +348,7 @@ test('the face is used only when the plant and the person say yes, and it can be
   expect(await face()).toBeNull();
   expect((await answer(true)).status).toBe(403);
 
-  const settings = { face: true, checks: { helmet: 'warn', vest: 'warn' } };
+  const settings = { face: true, checks: { helmet: 'warn', vest: 'warn' }, training: false };
   await browser.send('/api/station-settings', settings, 'PUT');
   expect(await face()).toBe(false);
   expect((await answer(true, 'otra')).status).toBe(400);

@@ -211,6 +211,7 @@ describe('the list', () => {
       'name',
       'permits',
       'photoId',
+      'training',
     ]);
 
     // The code itself never travels, only something to compare it with.
@@ -485,9 +486,17 @@ describe('the station', () => {
     const phone = await plant.connect();
     const read = async () =>
       stationSettingsSchema.parse(await (await plant.manager.send('/api/station-settings')).json());
-    expect(await read()).toEqual({ face: false, checks: { helmet: 'warn', vest: 'warn' } });
+    expect(await read()).toEqual({
+      face: false,
+      checks: { helmet: 'warn', vest: 'warn' },
+      training: false,
+    });
 
-    const choice = { face: true, checks: { helmet: 'block', gloves: 'warn' } } as const;
+    const choice = {
+      face: true,
+      checks: { helmet: 'block', gloves: 'warn' },
+      training: true,
+    } as const;
     for (const input of [choice, choice]) {
       const saved = await plant.manager.send('/api/station-settings', input, 'PUT');
       expect(saved.status).toBe(204);

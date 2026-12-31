@@ -100,6 +100,15 @@ export class PinsService {
     return found > 0;
   }
 
+  /** Everyone who accepted the text of today. */
+  async termsAccepted(tx: Transaction): Promise<Set<string>> {
+    const found = await tx
+      .select({ personId: workerTerms.personId })
+      .from(workerTerms)
+      .where(eq(workerTerms.version, TERMS_VERSION));
+    return new Set(found.map(({ personId }) => personId));
+  }
+
   async allowFace(tx: Transaction, personId: string, allowed: boolean): Promise<void> {
     await tx
       .update(facePermissions)

@@ -16,6 +16,7 @@ import { ContractorsService } from '../contractors/contractors.service.js';
 import { Database, type Transaction } from '../db/database.js';
 import { EquipmentService } from '../equipment/equipment.service.js';
 import { GateService } from '../gate/gate.service.js';
+import { TrainingService } from '../gate/training.service.js';
 import { InductionService } from '../induction/induction.service.js';
 import { replacementReasons } from '../orders/reasons.js';
 import { OrdersService } from '../orders/orders.service.js';
@@ -48,6 +49,7 @@ const purposes: [string, string][] = [
   ['Firma', 'Dejar constancia de lo que recibió.'],
   ['Cursos y respuestas', 'Comprobar que recibió la capacitación.'],
   ['Ingresos', 'Controlar quién entra y saber quién estuvo en la planta.'],
+  ['Fotos de la estación', 'Enseñarle a la estación a reconocer mejor el equipo.'],
   ['Accidentes', 'Avisar al seguro, investigar por qué pasaron y evitar que se repitan.'],
   ['Contacto de emergencia', 'Llamarlo si a la persona le pasa algo.'],
 ];
@@ -67,6 +69,7 @@ export class CopyService {
     @Inject(OrdersService) private readonly orders: OrdersService,
     @Inject(PinsService) private readonly pins: PinsService,
     @Inject(AccidentsService) private readonly accidents: AccidentsService,
+    @Inject(TrainingService) private readonly training: TrainingService,
   ) {}
 
   async forManager(manager: Manager, requestId: string): Promise<Report> {
@@ -137,6 +140,7 @@ export class CopyService {
       payrolls,
       entries,
       kept,
+      pictures,
       requests,
       accidents,
     } = found;
@@ -333,6 +337,11 @@ export class CopyService {
           ]),
         ),
         section(
+          'Fotos de la estación',
+          [['Tomada el', 1]],
+          pictures.map((at) => [day(at)]),
+        ),
+        section(
           'Celulares que recuerdan su perfil',
           [
             ['Desde', 0.5],
@@ -418,6 +427,7 @@ export class CopyService {
       entries: await this.gate.scansOf(tx, [id], ALL),
       orders: await this.orders.askedBy(tx, id),
       kept: await this.pins.kept(tx, id),
+      pictures: await this.training.datesOf(tx, id),
       requests: await this.requests.of(tx, id),
       accidents: await this.accidents.of(tx, id),
     };

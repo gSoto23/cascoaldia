@@ -297,3 +297,96 @@ test('the person answers for what the camera does not recognize', async ({ page 
     await browser.close();
   }
 });
+
+test('keeps the pictures where the camera doubted or was wrong', async ({ page }, info) => {
+  test.skip(info.project.name === 'celular', 'It is a tall screen of its own');
+  test.setTimeout(120_000);
+  const ana = await company.person('Ana Solís Mora', {
+    induction: '2099-01-01',
+    helmet: '2099-01-01',
+  });
+  let doubts: string[] = [];
+  let equipment = ['helmet'];
+  const { browser, station, problems } = await open(page, (route) =>
+    route.fulfill({
+      json: { equipment, doubts, details: { person: [100, 50, 300, 450] } },
+    }),
+  );
+  try {
+    await page.goto(company.at('/ajustes/estacion'));
+    const keeps = page.getByLabel('Guardar las fotos dudosas');
+    await expect(keeps).not.toBeChecked();
+    await keeps.click();
+    await expect(page.getByText('Guardado.')).toBeVisible();
+    await expect(keeps).toBeChecked();
+    await expectNoOverflow(page);
+
+    const kept: { why: string | null; saw: string | null; size: number }[] = [];
+    await station.route('**/api/gate-access/people/*/training?*', async (route) => {
+      expect(route.request().url()).toContain(ana.id);
+      const { searchParams } = new URL(route.request().url());
+      const size = route.request().postDataBuffer()?.length ?? 0;
+      kept.push({ why: searchParams.get('why'), saw: searchParams.get('saw'), size });
+      await route.fulfill({ status: 204 });
+    });
+    const accept = (training: boolean) =>
+      changeList(station, (list) => ({
+        ...list,
+        checks: { ...list.checks, helmet: 'block' },
+        people: list.people.map((one) => ({ ...one, training })),
+      }));
+    const ready = () => expect(heading(station, 'Escaneá tu carné')).toBeVisible();
+
+    // Without the permission, not even the doubtful ones.
+    doubts = ['helmet'];
+    await accept(false);
+    await read(station, ana.badge);
+    await expect(heading(station, 'Pasa')).toBeVisible();
+    await expect(station.getByText('La estación se equivocó')).toBeHidden();
+    await ready();
+    expect(kept).toHaveLength(0);
+
+    await accept(true);
+    await read(station, ana.badge);
+    await expect(heading(station, 'Pasa')).toBeVisible();
+    await ready();
+    await expect.poll(() => kept).toMatchObject([{ why: 'doubt', saw: 'helmet' }]);
+    expect(kept[0]?.size).toBeGreaterThan(1000);
+
+    // When it was sure, only if someone says that it was wrong.
+    doubts = [];
+    await station.reload();
+    await ready();
+    await read(station, ana.badge);
+    await expect(heading(station, 'Pasa')).toBeVisible();
+    await ready();
+    expect(kept).toHaveLength(1);
+    await station.reload();
+    await ready();
+    await read(station, ana.badge);
+    await station.getByRole('button', { name: 'La estación se equivocó' }).click();
+    await expect(station.getByText('Gracias. Vamos a revisar esa foto.')).toBeVisible();
+    await expectNoOverflow(station);
+    await ready();
+    await expect.poll(() => kept.at(-1)?.why).toBe('wrong');
+
+    // The guard saw the helmet that the camera did not.
+    equipment = [];
+    await station.reload();
+    await ready();
+    await read(station, ana.badge);
+    await expect(heading(station, 'No pasa')).toBeVisible({ timeout: 30_000 });
+    await station.getByRole('button', { name: 'Soy el guarda' }).click();
+    await station.getByLabel('Nombre del guarda').fill('Rosa Araya');
+    await station.getByLabel('PIN').fill('2580');
+    await station.getByLabel('Sí traía el equipo').check();
+    await expectNoOverflow(station);
+    await station.getByRole('button', { name: 'Dejar pasar' }).click();
+    await expect(heading(station, 'Pasa')).toBeVisible();
+    await ready();
+    await expect.poll(() => kept.map(({ why }) => why)).toEqual(['doubt', 'wrong', 'missed']);
+    expect(problems).toEqual([]);
+  } finally {
+    await browser.close();
+  }
+});

@@ -10,7 +10,7 @@ Qué usa hoy la estación para ver el equipo de protección, qué se decidió so
 | ------------------ | ------------------------------------------------------------------------------------------------------------ |
 | Quién ve qué       | El equipo lo ve un modelo dentro de la estación. Amazon compara solo la cara, y solo si el cliente la quiere |
 | Fotos para empezar | La colección Construction-PPE                                                                                |
-| Fotos después      | Seguir con las que se toman en los portales. Tiene condiciones: ver «Fotos de los portales»                  |
+| Fotos después      | Las de la estación donde el modelo dudó o se equivocó. Ver «Fotos de los portales»                           |
 | Dónde se entrena   | En la Mac mini de 24 GB. Hasta ese momento todo se trabaja en la computadora actual, que tiene 8 GB          |
 
 Propuesto y todavía sin aprobar: que el modelo nuevo aprenda solo guantes, botas y lentes, y que casco y chaleco sigan con el actual.
@@ -110,24 +110,42 @@ Va en este documento, en una tabla nueva. Sin esto, un modelo no llega a una est
 
 ## Fotos de los portales
 
-**Hoy no se guarda ninguna.** La política de privacidad dice que la imagen de la estación se borra. Gerardo quiere usarlas más adelante; antes tiene que pasar todo esto:
+Decidido por Gerardo el 31 de diciembre de 2026: se entrena con las fotos de la estación donde el modelo dudó o se equivocó, más las de Construction-PPE. El permiso va dentro de los términos y condiciones que cada persona acepta la primera vez que entra a su perfil, y en las fotos se ve la cara. Gerardo informa que su abogado lo aprobó así.
 
-1. El abogado aprueba el texto del permiso.
-2. La planta lo activa, y cada persona acepta aparte de los términos. Quien dice que no, igual entra.
-3. Cambia la política de privacidad antes de guardar la primera foto.
-4. Se guardan solo fotos donde el modelo dudó, con la cara borrada y sin nombre ni cédula.
-5. Una persona marca el equipo. Si el modelo aprende de sus propias respuestas, repite sus errores.
-6. Se borran en un plazo fijo, todavía sin definir.
+### Cuáles se guardan
 
-La cláusula del contrato con la planta no reemplaza el permiso de cada persona.
+| Motivo          | Cuándo                                                                                                                      |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Dudó            | La seguridad del modelo quedó cerca del límite, dejó de ver una pieza que había visto en la foto anterior, o no la encontró |
+| No vio algo     | El guarda deja pasar a la persona y marca que sí lo traía                                                                   |
+| Vio algo de más | Alguien toca «La estación se equivocó» cuando pasa                                                                          |
+
+Es una foto por ingreso, y nunca más de 300 por planta en un día.
+
+### Condiciones
+
+1. Está apagado. Lo enciende el administrador de cada planta en Ajustes, Estación RADAR.
+2. Solo de quien aceptó la versión actual de los términos. Quien entra solo con el carné y nunca abrió su perfil no ha aceptado nada.
+3. La estación recorta la foto alrededor de la persona antes de mandarla. Alguien muy cerca puede salir en una esquina: esas fotos se descartan al marcarlas.
+4. La estación no guarda fotos. Si en ese momento no hay internet, se pierde.
+5. Van al espacio privado de archivos, en `training/<cuenta>/`. En la base queda de quién es, el motivo y lo que respondió el modelo.
+6. Se borran a los 180 días. También, en menos de una hora, si la persona deja la planta. El plazo está en `TRAINING_DAYS` y es provisional.
+7. Quien retira su permiso se lo dice al administrador, que lo quita en su ficha. Sus fotos se borran en el momento, y la persona sigue entrando igual.
+
+### Al entrenar
+
+- Una persona marca el equipo de cada foto. Si el modelo aprende de sus propias respuestas, repite sus errores.
+- La prueba final se hace con fotos de la estación que el modelo no vio, y no solo con las dudosas: esas no dicen cómo le va en un día normal.
+- Todas las fotos de una persona van a un solo grupo: entrenar, validar o probar.
 
 ## Qué falta
 
-| Pendiente                                                         | Quién                                     |
-| ----------------------------------------------------------------- | ----------------------------------------- |
-| Aprobar que el modelo nuevo sea solo de guantes, botas y lentes   | Gerardo                                   |
-| Fijar el error máximo aceptable por pieza                         | Gerardo, con salud ocupacional            |
-| Autorizar la descarga de los programas para entrenar              | Gerardo                                   |
-| Fotos propias con permiso escrito, desde la cámara de la estación | Gerardo; el plan de fotos no está hecho   |
-| Texto del permiso y plazo para borrar las fotos                   | Abogado                                   |
-| Descarga automática de versiones nuevas en las estaciones         | No existe: hoy el archivo se copia a mano |
+| Pendiente                                                                           | Quién                                     |
+| ----------------------------------------------------------------------------------- | ----------------------------------------- |
+| Aprobar que el modelo nuevo sea solo de guantes, botas y lentes                     | Gerardo                                   |
+| Fijar el error máximo aceptable por pieza                                           | Gerardo, con salud ocupacional            |
+| Autorizar la descarga de los programas para entrenar                                | Gerardo                                   |
+| Fotos propias con permiso escrito, desde la cámara de la estación                   | Gerardo; el plan de fotos no está hecho   |
+| Aprobar por escrito el texto final de los términos y el plazo para borrar las fotos | Abogado                                   |
+| Pantalla para marcar las fotos y pasarlas a la Mac mini                             | No existe                                 |
+| Descarga automática de versiones nuevas en las estaciones                           | No existe: hoy el archivo se copia a mano |

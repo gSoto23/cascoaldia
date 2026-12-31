@@ -29,6 +29,7 @@ import {
   EntriesController,
   GatePhonesController,
   StationSettingsController,
+  TrainingPermissionsController,
 } from './gate/gate.controller.js';
 import { FacesService } from './gate/faces.service.js';
 import { GateAccessController, GateConnectController } from './gate/gate-access.controller.js';
@@ -37,6 +38,7 @@ import { GateService } from './gate/gate.service.js';
 import { NoticesService } from './gate/notices.service.js';
 import { PhonesService } from './gate/phones.service.js';
 import { StationService } from './gate/station.service.js';
+import { TrainingService } from './gate/training.service.js';
 import { HealthController } from './health.controller.js';
 import { CoursesService } from './induction/courses.service.js';
 import { InductionController } from './induction/induction.controller.js';
@@ -97,6 +99,7 @@ class AppModule {
         GatePhonesController,
         EntriesController,
         StationSettingsController,
+        TrainingPermissionsController,
         GateConnectController,
         GateAccessController,
         OrdersController,
@@ -133,6 +136,7 @@ class AppModule {
         PhonesService,
         StationService,
         FacesService,
+        TrainingService,
         NoticesService,
         GateService,
         GateGuard,

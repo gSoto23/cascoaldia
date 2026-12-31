@@ -6,6 +6,7 @@ import {
   gateListSchema,
   LINK_HEADER,
   MAX_ENTRIES,
+  type TrainingPicture,
 } from '@radarepp/schema';
 import {
   entries,
@@ -65,6 +66,17 @@ export async function connect(code: string): Promise<Connection> {
 export async function confirmFace(token: string, personId: string, picture: Blob) {
   const response = await ask(`/gate-access/people/${personId}/face`, token, picture, 8000);
   return faceAnswerSchema.parse(await response.json()).same;
+}
+
+/** Only of who accepted it: the server checks it again. */
+export async function keepPicture(
+  token: string,
+  personId: string,
+  { id, why, saw }: TrainingPicture,
+  picture: Blob,
+): Promise<void> {
+  const about = new URLSearchParams({ id, why, saw: saw.join() });
+  await ask(`/gate-access/people/${personId}/training?${about.toString()}`, token, picture);
 }
 
 /** `held` is on the screen right now, and may still change. */
