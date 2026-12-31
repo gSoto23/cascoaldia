@@ -867,6 +867,18 @@ textarea {
   }
 }
 
+/* The way back takes the room of the first one, and a long name goes in two lines. */
+@media (width < 440px) {
+  .banner:has(.round) .named {
+    max-width: calc(100% - 96px);
+  }
+
+  .banner:has(.round) .drawing.people .worker:first-child,
+  .banner:has(.round) .drawing:not(.people) .worker {
+    display: none;
+  }
+}
+
 /* No room for two next to the words. */
 @media (width < 380px) {
   .shell .range {

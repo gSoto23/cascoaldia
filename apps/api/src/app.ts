@@ -57,6 +57,7 @@ import { WorkerPhoneGuard } from './profile/phone.guard.js';
 import { PinsService } from './profile/pins.service.js';
 import {
   ProfileController,
+  EntranceController,
   ProfileSignInController,
   WorkerAccessController,
 } from './profile/profile.controller.js';
@@ -81,6 +82,7 @@ class AppModule {
         InductionController,
         MediaController,
         WorkerAccessController,
+        EntranceController,
         ProfileSignInController,
         JoinController,
         JoinsController,

@@ -30,9 +30,7 @@ export const joinsSchema = z.object({
       idNumber: z.string(),
       code: z.string(),
       /** Who has that cédula on the list. Null when they have to be added. */
-      person: z
-        .object({ id: z.uuid(), name: z.string(), position: z.string(), hasPin: z.boolean() })
-        .nullable(),
+      person: z.object({ id: z.uuid(), name: z.string(), position: z.string() }).nullable(),
     }),
   ),
 });

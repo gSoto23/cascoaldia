@@ -5,6 +5,7 @@ import {
   Get,
   HttpCode,
   Inject,
+  NotFoundException,
   Post,
   Put,
   Req,
@@ -15,6 +16,8 @@ import {
 import {
   type Emergency,
   emergencySchema,
+  type Entrance,
+  entranceInputSchema,
   type ExamInput,
   examInputSchema,
   type ExamResult,
@@ -40,7 +43,7 @@ import { Validate } from '../validate.js';
 import { CurrentWorkerPhone, WorkerPhoneGuard } from './phone.guard.js';
 import { PinsService, type WorkerPhone } from './pins.service.js';
 import { ProfileService } from './profile.service.js';
-import { NetworkLimit } from './network-limit.js';
+import { FROM_ONE_NETWORK, NetworkLimit } from './network-limit.js';
 
 /** Wrong PINs from one network. */
 const MAX_FAILURES = 20;
@@ -87,6 +90,48 @@ export class ProfileSignInController {
       if (!companyId) throw new UnauthorizedException();
       return this.profiles.signIn(companyId, input);
     });
+  }
+}
+
+/**
+ * Public because it is where someone starts with only their cédula. Counted by network, so nobody
+ * goes through a list of them.
+ */
+@Public()
+@Controller('profile/entrance')
+export class EntranceController {
+  private readonly asked = new NetworkLimit(FROM_ONE_NETWORK);
+  private readonly chosen = new NetworkLimit(FROM_ONE_NETWORK);
+
+  constructor(
+    @Inject(ProfileService) private readonly profiles: ProfileService,
+    @Inject(AccessService) private readonly access: AccessService,
+  ) {}
+
+  @Post()
+  @HttpCode(200)
+  async next(
+    @Req() request: Request,
+    @Body(new Validate(entranceInputSchema)) { idNumber }: { idNumber: string },
+  ): Promise<Entrance> {
+    this.asked.take(request);
+    return this.profiles.entrance(await this.company(request), idNumber);
+  }
+
+  @Post('pin')
+  @HttpCode(200)
+  async choosePin(
+    @Req() request: Request,
+    @Body(new Validate(profileSignInSchema)) input: ProfileSignIn,
+  ) {
+    this.chosen.take(request);
+    return this.profiles.replacePin(await this.company(request), input);
+  }
+
+  private async company(request: Request): Promise<string> {
+    const companyId = await this.access.companyAt(request.headers);
+    if (!companyId) throw new NotFoundException();
+    return companyId;
   }
 }
 

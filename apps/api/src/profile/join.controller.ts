@@ -27,13 +27,10 @@ import { CurrentManager, Public } from '../access/access.guard.js';
 import { AccessService, type Manager } from '../access/access.service.js';
 import { Validate } from '../validate.js';
 import { JoinService } from './join.service.js';
-import { NetworkLimit } from './network-limit.js';
-
-/** A whole shift can ask from the Wi-Fi of the plant. */
-const FROM_ONE_NETWORK = 100;
+import { FROM_ONE_NETWORK, NetworkLimit } from './network-limit.js';
 
 /**
- * Public because it is for who has no PIN yet. It opens nothing by itself: a manager approves it,
+ * Public because it is for who is not on the list yet. It opens nothing by itself: a manager approves it,
  * and only the phone that asked can go on.
  */
 @Public()

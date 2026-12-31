@@ -27,9 +27,7 @@ test('una persona escanea el afiche, la aprueban y crea su PIN', async ({
     await expectNoOverflow(phone);
     await phone.getByLabel('Cédula').fill('1-9999-0777');
     await phone.getByRole('button', { name: 'Seguir' }).click();
-    await expect(heading('Poné tu PIN')).toBeVisible();
-    await expectNoOverflow(phone);
-    await phone.getByRole('button', { name: 'No tengo PIN' }).click();
+    await expect(heading('Pedí tu acceso')).toBeVisible();
     await phone.getByLabel('Tu nombre completo').fill('Luis Araya');
     await expectNoOverflow(phone);
     await phone.getByRole('button', { name: 'Pedir mi acceso' }).click();
@@ -70,6 +68,41 @@ test('una persona escanea el afiche, la aprueban y crea su PIN', async ({
     await phone.getByRole('button', { name: 'Entrar', exact: true }).click();
     await expect(heading('Antes de empezar')).toBeVisible();
   });
+
+  await test.step('se le olvida: con la cédula crea otro, sin que nadie lo apruebe', async () => {
+    await phone.evaluate(() => {
+      for (const key of Object.keys(localStorage)) {
+        if (key.startsWith('worker-token')) localStorage.removeItem(key);
+      }
+    });
+    await phone.reload();
+    await phone.getByRole('button', { name: 'Se me olvidó el PIN' }).click();
+    await expect(heading('Creá un PIN nuevo')).toBeVisible();
+    await expectNoOverflow(phone);
+    await phone.getByLabel('Cédula').fill('199990777');
+    await phone.getByRole('button', { name: 'Seguir' }).click();
+    await expect(phone.getByText('El anterior deja de servir.')).toBeVisible();
+    await expectNoOverflow(phone);
+    await phone.getByLabel('PIN nuevo').fill('1470');
+    await phone.getByLabel('Repetilo').fill('1470');
+    await phone.getByRole('button', { name: 'Crear mi PIN' }).click();
+    await expect(heading('Antes de empezar')).toBeVisible();
+  });
   await context.close();
+  expect(problems).toEqual([]);
+});
+
+test('quien ya está en la lista crea su PIN con solo su cédula', async ({ page }) => {
+  const problems = watch(page);
+  await company.person('Ana Mora', { cedula: '199990778' });
+  await page.goto(company.at('/perfil'));
+  await page.getByLabel('Cédula').fill('1-9999-0778');
+  await page.getByRole('button', { name: 'Seguir' }).click();
+  await expect(page.getByRole('heading', { name: 'Creá tu PIN' })).toBeVisible();
+  await expectNoOverflow(page);
+  await page.getByLabel('PIN nuevo').fill('2580');
+  await page.getByLabel('Repetilo').fill('2580');
+  await page.getByRole('button', { name: 'Crear mi PIN' }).click();
+  await expect(page.getByRole('heading', { name: 'Antes de empezar' })).toBeVisible();
   expect(problems).toEqual([]);
 });

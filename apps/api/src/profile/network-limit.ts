@@ -3,6 +3,9 @@ import type { Request } from 'express';
 
 const WINDOW = 15 * 60_000;
 
+/** A whole shift can start from the Wi-Fi of the plant. */
+export const FROM_ONE_NETWORK = 100;
+
 /** One house or phone has a whole /64 of IPv6, so the first half is who they are. */
 export function networkOf(address: string): string {
   if (!address.includes(':') || address.includes('.')) return address;

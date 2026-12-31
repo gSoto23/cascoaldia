@@ -4,11 +4,13 @@ import {
   ForbiddenException,
   Inject,
   Injectable,
+  NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
 import {
   type Conflict,
   type Emergency,
+  type Entrance,
   type ExamInput,
   type ExamResult,
   type Profile,
@@ -59,7 +61,7 @@ export class ProfileService {
     });
   }
 
-  /** Whoever calls it already knows that this is the person. */
+  /** The same rules from the link, the poster or an approval. */
   async choosePin(tx: Transaction, { companyId, personId }: WorkerHolder, pin: string) {
     await this.who(tx, personId);
     const { idNumber } = await this.people.record(tx, personId);
@@ -68,6 +70,24 @@ export class ProfileService {
     }
     await this.pins.set(tx, personId, pin);
     return { token: await this.pins.connect(tx, companyId, personId) };
+  }
+
+  /** What the phone asks for after the cédula. */
+  entrance(companyId: string, idNumber: string): Promise<Entrance> {
+    return this.database.withCompany(companyId, async (tx) => {
+      const personId = await this.people.byIdNumber(tx, idNumber);
+      if (!personId) return { next: 'join' };
+      return { next: (await this.pins.has(tx, personId)) ? 'pin' : 'choose' };
+    });
+  }
+
+  /** Whoever is on the list chooses it alone. It replaces the one they forgot. */
+  replacePin(companyId: string, { idNumber, pin }: ProfileSignIn): Promise<{ token: string }> {
+    return this.database.withCompany(companyId, async (tx) => {
+      const personId = await this.people.byIdNumber(tx, idNumber);
+      if (!personId) throw new NotFoundException();
+      return this.choosePin(tx, { companyId, personId }, pin);
+    });
   }
 
   /** The same answer for an unknown person, a wrong PIN or a blocked one. */

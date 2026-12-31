@@ -179,7 +179,7 @@ export function drawPoster({ company, address }: Poster): Promise<Buffer> {
     });
     const area = { width: width - MARGIN * 2 };
     doc.font(BOLD, 15).text('¿Es tu primera vez?', MARGIN, 712, { ...area, continued: true });
-    doc.font(MEDIUM, 15).text(' Pedí tu acceso ahí mismo, y tu administrador lo aprueba.');
+    doc.font(MEDIUM, 15).text(' Ahí mismo creás tu PIN con tu cédula.');
     doc
       .font(MEDIUM, 11)
       .fillColor(GRAY)

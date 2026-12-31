@@ -291,7 +291,7 @@ export function PersonPage() {
           <h2>Su perfil</h2>
           <p>
             {data.hasPin
-              ? 'Ya creó su PIN. Si lo olvidó, mandale otro enlace.'
+              ? 'Ya creó su PIN. Si lo olvida, crea otro con su cédula.'
               : 'Todavía no ha creado su PIN.'}
           </p>
           <ShareLink

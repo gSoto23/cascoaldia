@@ -1,5 +1,6 @@
 import {
   createdSchema,
+  entranceSchema,
   joinSchema,
   joinsSchema,
   LINK_HEADER,
@@ -93,21 +94,59 @@ test('someone new asks, is approved with a position, and enters with the PIN the
   expect((await other.send('/api/profile/sign-in', signIn)).status).toBe(200);
 });
 
-test('someone on the list keeps who they are, and only the approved phone goes on', async () => {
+test('someone added while they waited keeps who they are, and only the approved phone goes on', async () => {
   const { person, ask, joins, approve, people } = await start();
   const ana = await person('Ana Mora', 'M');
   const [right, wrong] = [await ask('Ana M', '199990001'), await ask('Otra Persona', '199990001')];
-  // Asking does not tell whether that cédula is there.
   expect(Object.keys(await right.see())).toEqual(['plant', 'name', 'code', 'state']);
   const all = await joins();
   expect(all).toHaveLength(2);
-  expect(all[0]?.person).toEqual({ id: ana, name: 'Ana Mora', position: 'Bodega', hasPin: false });
+  expect(all[0]?.person).toEqual({ id: ana, name: 'Ana Mora', position: 'Bodega' });
 
   expect(await idOf(await approve(all[0]?.id ?? '', null))).toBe(ana);
   expect((await wrong.choose('2580')).status).toBe(401);
   expect((await right.choose('2580')).status).toBe(200);
   expect(await people()).toMatchObject([{ id: ana, name: 'Ana Mora', sizes: { gloves: 'M' } }]);
-  expect((await joins())[0]?.person?.hasPin).toBe(true);
+});
+
+test('someone on the list chooses the PIN with their cédula, and a new one replaces it', async () => {
+  const { id: slug, browser, person, joins } = await start();
+  const ana = await person('Ana Mora', 'M');
+  const idNumber = '1-9999-0001';
+  const phone = await phoneAt(slug);
+  const next = async (written: string) =>
+    entranceSchema.parse(
+      await (await phone.send('/api/profile/entrance', { idNumber: written })).json(),
+    ).next;
+  const choose = (pin: string, written = idNumber) =>
+    phone.send('/api/profile/entrance/pin', { idNumber: written, pin });
+  const signIn = async (pin: string) =>
+    (await phone.send('/api/profile/sign-in', { idNumber, pin })).status;
+
+  expect(await next('199990099')).toBe('join');
+  expect((await choose('2580', '199990099')).status).toBe(404);
+  expect(await next(idNumber)).toBe('choose');
+  expect((await choose('1234')).status).toBe(409);
+  const first = await choose('2580');
+  expect(first.status).toBe(200);
+  const own = await phoneAt(slug);
+  own.headers = { [LINK_HEADER]: phoneTokenSchema.parse(await first.json()).token };
+  expect((await own.send('/api/profile')).status).toBe(200);
+  expect(await next(idNumber)).toBe('pin');
+  // Nobody had to approve it.
+  expect(await joins()).toEqual([]);
+
+  // Even after too many wrong ones.
+  for (let i = 0; i < 5; i++) expect(await signIn('1111')).toBe(401);
+  expect(await signIn('2580')).toBe(401);
+  expect((await choose('1470')).status).toBe(200);
+  expect(await signIn('2580')).toBe(401);
+  expect(await signIn('1470')).toBe(200);
+  expect((await own.send('/api/profile')).status).toBe(401);
+
+  await browser.send(`/api/people/${ana}/leave`, {});
+  expect(await next(idNumber)).toBe('join');
+  expect((await choose('3691')).status).toBe(404);
 });
 
 test('refused, old, or gone from the plant: none of them opens a profile', async () => {
@@ -161,4 +200,13 @@ test('one network cannot fill the list', async () => {
   }
   expect(answers.slice(0, 100).every((status) => status === 200)).toBe(true);
   expect(answers[100]).toBe(429);
+
+  // Nor go through a list of cédulas.
+  for (const [path, body, status] of [
+    ['/api/profile/entrance', { idNumber: '199990055' }, 200],
+    ['/api/profile/entrance/pin', { idNumber: '199990055', pin: '2580' }, 404],
+  ] as const) {
+    for (let i = 0; i < 100; i++) expect((await phone.send(path, body)).status).toBe(status);
+    expect((await phone.send(path, body)).status).toBe(429);
+  }
 });

@@ -115,8 +115,6 @@ function Row({ join, positions, onApproved, onRefused }: RowProps) {
       {person ? (
         <p>
           Esa cédula ya está en tu lista: {person.name}, {person.position}.
-          {person.hasPin &&
-            ' Ya tiene PIN. Si lo aprobás, crea uno nuevo y el anterior deja de servir.'}
         </p>
       ) : (
         <p>

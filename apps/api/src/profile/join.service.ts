@@ -21,22 +21,19 @@ import { AccessService } from '../access/access.service.js';
 import { Database, type Transaction } from '../db/database.js';
 import { newToken, readToken } from '../link-token.js';
 import { PeopleService } from '../people/people.service.js';
-import { PinsService } from './pins.service.js';
 import { ProfileService } from './profile.service.js';
 import { joinRequests } from './schema.js';
 
-/** Who scans the poster and has no PIN yet. The manager says who enters. */
+/** Who scans the poster and is not on the list. The manager says who enters. */
 @Injectable()
 export class JoinService {
   constructor(
     @Inject(Database) private readonly database: Database,
     @Inject(AccessService) private readonly access: AccessService,
     @Inject(PeopleService) private readonly people: PeopleService,
-    @Inject(PinsService) private readonly pins: PinsService,
     @Inject(ProfileService) private readonly profiles: ProfileService,
   ) {}
 
-  /** The answer never says if that cédula is on the list. */
   ask(companyId: string, input: JoinInput): Promise<{ token: string }> {
     return this.inside(companyId, async (tx) => {
       if ((await tx.$count(joinRequests, eq(joinRequests.state, 'waiting'))) >= MAX_JOINS) {
@@ -77,21 +74,14 @@ export class JoinService {
         tx,
         waiting.map((one) => one.idNumber),
       );
-      const withPin = await this.pins.among(
-        tx,
-        [...known.values()].map((one) => one.id),
-      );
       return {
-        joins: waiting.map(({ id, name, idNumber, code }) => {
-          const person = known.get(idNumber);
-          return {
-            id,
-            name,
-            idNumber,
-            code,
-            person: person ? { ...person, hasPin: withPin.has(person.id) } : null,
-          };
-        }),
+        joins: waiting.map(({ id, name, idNumber, code }) => ({
+          id,
+          name,
+          idNumber,
+          code,
+          person: known.get(idNumber) ?? null,
+        })),
       };
     });
   }

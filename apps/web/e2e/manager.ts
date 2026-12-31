@@ -94,7 +94,10 @@ export async function newCompany(name: string) {
       );
     },
     /** Someone with induction and helmet until those days, or without them. */
-    async person(name: string, { induction, helmet }: { induction?: string; helmet?: string }) {
+    async person(
+      name: string,
+      { induction, helmet, cedula }: { induction?: string; helmet?: string; cedula?: string },
+    ) {
       const [id, badge] = [randomUUID(), randomBytes(16).toString('base64url')];
       const add = async (table: string, row: Record<string, unknown>) => {
         const { rows } = await owner.query<{ id: string }>(
@@ -127,7 +130,7 @@ export async function newCompany(name: string) {
       });
       await add('people', {
         id,
-        employee_number: idNumber(),
+        employee_number: cedula ?? idNumber(),
         name,
         position_id: own,
         sizes: { clothes: 'M', gloves: 'M', shoes: '40' },

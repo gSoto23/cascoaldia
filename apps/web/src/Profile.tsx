@@ -1,4 +1,6 @@
 import {
+  type Entrance,
+  entranceSchema,
   examResultSchema,
   idNumberSchema,
   invitedSchema,
@@ -49,7 +51,7 @@ import { Terms } from './Terms.js';
 import { Worker } from './Worker.js';
 import { base } from './base.js';
 
-/** All a worker sees. The first time with a link or an approval, and then with cédula and PIN. */
+/** All a worker sees. The cédula, once; and then the PIN they chose. */
 export function Profile() {
   const [link, setLink] = useState(() => location.hash.slice(1));
   const [entered, setEntered] = useState(() => profileToken() !== '');
@@ -83,9 +85,7 @@ export function Profile() {
         }}
         onUsed={() => {
           closeLink();
-          setNote(
-            'Ese enlace ya se usó o venció. Si ya tenés PIN, entrá con él. Si no, pedí tu acceso.',
-          );
+          setNote('Ese enlace ya se usó o venció. Entrá con tu cédula.');
         }}
       />
     );
@@ -170,10 +170,12 @@ function PinInput({ name, label, isNew }: { name: string; label: string; isNew?:
 
 interface PinFormProps {
   path: string;
+  /** Only where nothing else says who it is. */
+  idNumber?: string;
   onDone: (token: string) => void;
 }
 
-function PinForm({ path, onDone }: PinFormProps) {
+function PinForm({ path, idNumber, onDone }: PinFormProps) {
   return (
     <Form
       action="Crear mi PIN"
@@ -181,7 +183,7 @@ function PinForm({ path, onDone }: PinFormProps) {
         const pin = field(form, 'pin');
         if (pin !== field(form, 'again')) return 'Los dos PIN no son iguales.';
         try {
-          const response = await send(path, { pin });
+          const response = await send(path, { idNumber, pin });
           onDone(phoneTokenSchema.parse(await response.json()).token);
           return undefined;
         } catch (problem) {
@@ -226,25 +228,51 @@ interface SignInProps {
   onAsked: () => void;
 }
 
-/** One thing at a time: the cédula, and then the PIN. The phone keeps the first one. */
+/** One thing at a time. The phone keeps the cédula, and then asks only for the PIN. */
 function SignIn({ note, onDone, onAsked }: SignInProps) {
   const [idNumber, setIdNumber] = useState(knownIdNumber);
-  const [isNew, setIsNew] = useState(false);
+  const [step, setStep] = useState<'cedula' | Entrance['next']>(idNumber ? 'pin' : 'cedula');
+  const [forgot, setForgot] = useState(false);
 
-  if (!idNumber) {
+  function enter(token: string) {
+    keepIdNumber(idNumber);
+    onDone(token);
+  }
+
+  if (step === 'cedula') {
     return (
       <Entry worker>
-        <h1>Entrá a tu perfil</h1>
-        {note && <p role="status">{note}</p>}
+        <h1>{forgot ? 'Creá un PIN nuevo' : 'Entrá a tu perfil'}</h1>
+        {forgot && <p>Escribí otra vez tu cédula.</p>}
+        {note && !forgot && <p role="status">{note}</p>}
         <Form
           action="Seguir"
-          onSubmit={(form) => {
-            setIdNumber(idNumberSchema.parse(field(form, 'idNumber')));
-            return Promise.resolve(undefined);
+          onSubmit={async (form) => {
+            try {
+              const written = idNumberSchema.parse(field(form, 'idNumber'));
+              const response = await send('/profile/entrance', { idNumber: written });
+              const { next } = entranceSchema.parse(await response.json());
+              setIdNumber(written);
+              setStep(forgot && next === 'pin' ? 'choose' : next);
+              return undefined;
+            } catch (problem) {
+              return explainError(problem);
+            }
           }}
         >
           <IdNumberInput />
         </Form>
+        {forgot && (
+          <button
+            className="link"
+            onClick={() => {
+              setForgot(false);
+              setStep(idNumber ? 'pin' : 'cedula');
+            }}
+          >
+            Volver
+          </button>
+        )}
         <BackToRecord />
       </Entry>
     );
@@ -258,18 +286,36 @@ function SignIn({ note, onDone, onAsked }: SignInProps) {
         className="link"
         onClick={() => {
           forgetIdNumber();
-          setIsNew(false);
           setIdNumber('');
+          setForgot(false);
+          setStep('cedula');
         }}
       >
         Cambiar
       </button>
     </p>
   );
-  if (isNew) {
+  if (step === 'choose') {
+    return (
+      <Entry worker>
+        <h1>{forgot ? 'Creá un PIN nuevo' : 'Creá tu PIN'}</h1>
+        <p>
+          {forgot
+            ? 'El anterior deja de servir.'
+            : 'Son 4 números. De ahora en adelante entrás con ellos.'}
+        </p>
+        {who}
+        <PinForm path="/profile/entrance/pin" idNumber={idNumber} onDone={enter} />
+        <p className="muted">No le digás tu PIN a nadie.</p>
+        <BackToRecord />
+      </Entry>
+    );
+  }
+  if (step === 'join') {
     return (
       <Entry worker>
         <h1>Pedí tu acceso</h1>
+        <p>Tu cédula todavía no está en la lista de la planta.</p>
         {who}
         <Form
           key="join"
@@ -294,14 +340,7 @@ function SignIn({ note, onDone, onAsked }: SignInProps) {
         <p className="muted">
           Tu nombre y tu cédula le llegan a quien administra tu planta, que aprueba tu acceso.
         </p>
-        <button
-          className="link"
-          onClick={() => {
-            setIsNew(false);
-          }}
-        >
-          Ya tengo PIN
-        </button>
+        <BackToRecord />
       </Entry>
     );
   }
@@ -316,12 +355,11 @@ function SignIn({ note, onDone, onAsked }: SignInProps) {
         onSubmit={async (form) => {
           try {
             const response = await send('/profile/sign-in', { idNumber, pin: field(form, 'pin') });
-            keepIdNumber(idNumber);
-            onDone(phoneTokenSchema.parse(await response.json()).token);
+            enter(phoneTokenSchema.parse(await response.json()).token);
             return undefined;
           } catch (problem) {
             return problem instanceof ApiError && problem.status === 401
-              ? 'La cédula o el PIN no coinciden. Después de 5 intentos hay que pedir acceso otra vez.'
+              ? 'La cédula o el PIN no coinciden. Después de 5 intentos hay que crear un PIN nuevo.'
               : explainError(problem);
           }
         }}
@@ -331,10 +369,11 @@ function SignIn({ note, onDone, onAsked }: SignInProps) {
       <button
         className="pill gray"
         onClick={() => {
-          setIsNew(true);
+          setForgot(true);
+          setStep('cedula');
         }}
       >
-        No tengo PIN o se me olvidó
+        Se me olvidó el PIN
       </button>
       <BackToRecord />
     </Entry>
@@ -354,7 +393,7 @@ function Joining({ onDone, onEnd }: JoiningProps) {
   const { data, error, status, reload } = useData(joinSchema, '/profile/join');
   const old = status === 401;
   useEffect(() => {
-    if (old) onEnd('Ese pedido ya venció. Si no tenés PIN, hacelo otra vez.');
+    if (old) onEnd('Ese pedido ya venció. Hacelo otra vez.');
   }, [old, onEnd]);
   const waiting = data?.state === 'waiting';
   useRepeated(reload, waiting ? EVERY : undefined);

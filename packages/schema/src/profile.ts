@@ -27,6 +27,11 @@ export const profileSignInSchema = z.object({
 });
 export type ProfileSignIn = z.infer<typeof profileSignInSchema>;
 
+/** What comes after the cédula: asking to join, choosing a PIN, or writing it. */
+export const entranceInputSchema = profileSignInSchema.pick({ idNumber: true });
+export const entranceSchema = z.object({ next: z.enum(['join', 'choose', 'pin']) });
+export type Entrance = z.infer<typeof entranceSchema>;
+
 /** How long a phone goes on without asking for the PIN. */
 export const PHONE_DAYS = 90;
 export const phoneTokenSchema = z.object({ token: z.string() });
