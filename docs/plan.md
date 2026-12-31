@@ -207,7 +207,7 @@ La cuenta es la responsable de los datos y RadarEPP los trata por encargo. Eso e
 - La persona la hace en su perfil. Lo que llega en papel lo registra el administrador, que confirma haber visto la cédula o la autorización. Sirve también para quien no está en la lista, como un contacto de emergencia.
 - Los 5 días van de lunes a viernes, sin contar el primero. Los feriados no se descuentan: la fecha puede salir antes de lo que manda la ley, nunca después.
 - Se puede pedir más información una sola vez. Con la respuesta empiezan otros 5 días. El sistema no cierra sola una solicitud sin contestar: lo decide el administrador.
-- La copia trae todo lo guardado sobre la persona y nada de otras: no dice quién entregó, corrigió o dejó pasar, ni muestra el contacto de emergencia. No incluye el registro de avisos que ya se mandaron por correo, que repite ingresos que sí aparecen.
+- La copia trae todo lo guardado sobre la persona y nada de otras: no dice quién entregó, corrigió o dejó pasar, ni muestra el contacto de emergencia. No incluye el registro de avisos que ya se mandaron por correo, que repite ingresos que sí aparecen, ni un pedido para unirse sin terminar, que solo tiene el nombre y la cédula y se borra a los 3 días.
 - La persona la descarga desde su perfil solo cuando la planta respondió que sí.
 - Lo pedido no se puede cambiar ni borrar. Solo se completa y se responde.
 - El aviso por correo a los administradores no dice quién la hizo.
