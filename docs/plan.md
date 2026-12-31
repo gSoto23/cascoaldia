@@ -192,7 +192,7 @@ Las fotos y firmas son privadas. No tienen dirección propia: salen solo por una
 
 ## Cumplimiento en Costa Rica
 
-La cuenta es la responsable de los datos y RadarEPP los trata por encargo. Eso exige un contrato por escrito. **Sin construir al 31 de diciembre de 2026:** la exportación completa de una cuenta, el procedimiento de incidentes y el borrado por plazo. Hacen falta antes de la primera empresa con datos reales. Los plazos salen de la [Ley 8968](https://www.archivonacional.go.cr/web/normativa/ley8968.docx) y de su [reglamento con la reforma de 2016](https://www.archivonacional.go.cr/web/normativa/reglamento37554.docx); el abogado los debe confirmar.
+La cuenta es la responsable de los datos y RadarEPP los trata por encargo. Eso exige un contrato por escrito. **Sin construir al 31 de diciembre de 2026:** el procedimiento de incidentes y el borrado por plazo. Hacen falta antes de la primera empresa con datos reales. Los plazos salen de la [Ley 8968](https://www.archivonacional.go.cr/web/normativa/ley8968.docx) y de su [reglamento con la reforma de 2016](https://www.archivonacional.go.cr/web/normativa/reglamento37554.docx); el abogado los debe confirmar.
 
 | Obligación | Cómo la cumple el sistema |
 | --- | --- |
@@ -211,6 +211,21 @@ La cuenta es la responsable de los datos y RadarEPP los trata por encargo. Eso e
 - La persona la descarga desde su perfil solo cuando la planta respondió que sí.
 - Lo pedido no se puede cambiar ni borrar. Solo se completa y se responde.
 - El aviso por correo a los administradores no dice quién la hizo.
+
+### Cierre de cuenta
+
+1. El cliente avisa por escrito que se va.
+2. Un administrador de la cuenta, o el de la plataforma, descarga la copia en Ajustes, Copia de todos los datos, y se la entrega al cliente.
+3. El administrador de la plataforma apaga la cuenta. Nadie más entra, y no se borra nada.
+4. **Falta:** borrar con constancia. Espera los plazos del abogado.
+
+| Tema | Decisión | Por qué |
+| --- | --- | --- |
+| Formato | Un ZIP con una hoja de Excel por tema, y aparte las firmas, fotos, documentos, videos y audios | Se abre sin RadarEPP |
+| Qué trae | Todas las tablas de la cuenta. Una prueba falla si una tabla nueva no está en la copia ni dice por qué | Que nada quede afuera sin que se note |
+| Qué no trae | PIN, contraseñas, enlaces y la lista de avisos ya mandados | Son llaves o datos internos |
+| Quién | Los administradores con acceso a todo. Bodega no. Queda escrito quién la descargó y cuándo | Es la descarga con más datos personales del sistema |
+| Dependencia | `yazl` 3.3.1 | Con videos la copia puede pasar de 4 GB, y `fflate`, que ya estaba, no escribe archivos ZIP de ese tamaño |
 
 ### Expediente médico
 

@@ -139,6 +139,7 @@ export const conflictSchema = z.object({
     'REQUEST_CHANGED',
     'REQUESTS_FULL',
     'JOINS_FULL',
+    'COPY_BUSY',
   ]),
 });
 export type Conflict = z.infer<typeof conflictSchema>;

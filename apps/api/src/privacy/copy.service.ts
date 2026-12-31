@@ -1,7 +1,6 @@
 import { ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import {
   type DataRequest,
-  type ReplacementReason,
   reasonText,
   requestName,
   writtenIdNumber,
@@ -13,6 +12,7 @@ import { Database, type Transaction } from '../db/database.js';
 import { EquipmentService } from '../equipment/equipment.service.js';
 import { GateService } from '../gate/gate.service.js';
 import { InductionService } from '../induction/induction.service.js';
+import { replacementReasons } from '../orders/reasons.js';
 import { OrdersService } from '../orders/orders.service.js';
 import { PeopleService } from '../people/people.service.js';
 import { PinsService, type WorkerPhone } from '../profile/pins.service.js';
@@ -28,13 +28,6 @@ const AT_ONCE = 8;
 
 const day = (value: string | Date | null): Cell =>
   value ? { day: typeof value === 'string' ? value : dayOf(value) } : '';
-
-const reasons: Record<ReplacementReason, string> = {
-  worn: 'Se gastó',
-  broken: 'Se dañó',
-  lost: 'Se perdió',
-  size: 'No le queda bien',
-};
 
 const states: Record<DataRequest['state'], string> = {
   open: 'Por responder',
@@ -217,7 +210,7 @@ export class CopyService {
             ['Equipo', 0.4],
             ['Motivo', 0.4],
           ],
-          asked.map(({ at, name, reason }) => [day(at), name, reasons[reason]]),
+          asked.map(({ at, name, reason }) => [day(at), name, replacementReasons[reason]]),
         ),
         section(
           'Equipo pedido para la persona',

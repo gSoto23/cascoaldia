@@ -291,6 +291,11 @@ function CompanyPage() {
         />
       )}
       <p role="status">{message}</p>
+      <p>
+        ¿El cliente se va? Primero descargá la{' '}
+        <a href={`/${slug}/ajustes/copia`}>copia de todos sus datos</a> y entregásela. Después apagá
+        la cuenta.
+      </p>
       {billing && account && (
         <AccountBilling
           account={account}

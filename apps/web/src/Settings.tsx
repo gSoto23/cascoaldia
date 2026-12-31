@@ -17,6 +17,7 @@ import { Fragment, type ReactNode, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { AccountSection, useAccount } from './Account.js';
 import { download, explainError, send, useData } from './api.js';
+import { AccountCopies } from './AccountCopies.js';
 import { Banner } from './Banner.js';
 import { CourseList } from './CourseSettings.js';
 import { QrCode } from './Badge.js';
@@ -37,6 +38,7 @@ const topics = [
   { key: 'porteria', name: 'Celulares de portería', icon: 'phone' },
   { key: 'estacion', name: 'Estación RADAR', icon: 'barrier' },
   { key: 'administradores', name: 'Administradores', icon: 'person' },
+  { key: 'copia', name: 'Copia de todos los datos', icon: 'document' },
   { key: 'cuenta', name: 'Tu cuenta', icon: 'lock' },
 ] as const;
 /** What it is about, over the first topic of each group. */
@@ -74,6 +76,7 @@ export function Settings() {
     porteria: phones.data && count(phones.data.phones.length, 'celular', 'celulares'),
     estacion: station.data && count(checked.length, 'equipo por revisar', 'equipos por revisar'),
     administradores: 'Quién entra y qué puede hacer',
+    copia: 'Descargar todo lo que guarda la cuenta',
     cuenta: `Segundo paso ${me.secondStep ? 'encendido' : 'apagado'}`,
   };
   const contents: Record<Topic, () => ReactNode> = {
@@ -115,6 +118,7 @@ export function Settings() {
         />
       ),
     administradores: () => <AccountManagers />,
+    copia: () => <AccountCopies />,
     cuenta: () => <AccountSection />,
   };
 

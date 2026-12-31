@@ -35,15 +35,11 @@ import { FilesService } from '../files/files.service.js';
 import { cleanPhoto } from '../files/images.js';
 import { PinsService } from '../profile/pins.service.js';
 import { today } from '../today.js';
+import { photoKeys } from './photo-keys.js';
 import { people } from './schema.js';
 
 /** Says nothing about the person, and nobody can guess the next one. */
 const newBadgeCode = () => randomBytes(16).toString('base64url');
-
-const photoKeys = (companyId: string, photoId: string) => ({
-  full: `${companyId}/photos/${photoId}.jpg`,
-  small: `${companyId}/photos/${photoId}-small.webp`,
-});
 
 /** Like a person sorts them: Óscar goes with the O, and not after the Z. */
 const byName = sql`${people.name} collate "es-x-icu"`;
@@ -317,6 +313,12 @@ export class PeopleService {
       .from(people)
       .where(inArray(people.id, ids));
     return new Map(found.map((person) => [person.id, person.name]));
+  }
+
+  /** Also of those who left. Only for the copy of the whole account. */
+  async allNames(tx: Transaction): Promise<Map<string, string>> {
+    const found = await tx.select({ id: people.id, name: people.name }).from(people);
+    return new Map(found.map(({ id, name }) => [id, name]));
   }
 
   /** The small one, by its own id: a phone asks only for those it does not have. */
