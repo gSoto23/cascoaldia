@@ -358,6 +358,9 @@ const pictures = {
   next: (color: string) => (
     <path d="M12 50h70M54 20l30 30-30 30" fill="none" stroke={color} strokeWidth="13" />
   ),
+  close: (color: string) => (
+    <path d="M26 26l48 48M74 26L26 74" stroke={color} strokeWidth="12" strokeLinecap="round" />
+  ),
   back: (color: string) => (
     <path
       d="M62 18L30 50l32 32"

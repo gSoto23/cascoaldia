@@ -33,3 +33,31 @@ test('todas las actividades de la biblioteca se pueden hacer', async ({ page }) 
   }
   expect(problems).toEqual([]);
 });
+
+test('quien administra cierra un curso desde cualquier parte y descarga el afiche', async ({
+  page,
+}) => {
+  const problems = watch(page);
+  await page.goto(company.at('/ajustes/biblioteca/equipment'));
+  await enterPassword(page, company.email, company.password);
+  const look = page.getByRole('button', { name: 'Ver el curso' });
+  const close = page.getByRole('button', { name: 'Cerrar', exact: true });
+  await look.click();
+  await page.getByRole('button', { name: 'Siguiente' }).click();
+  await expectNoOverflow(page);
+  await close.click();
+  await look.click();
+  const next = page.getByRole('button', { name: /^(Siguiente|Ir al examen)$/ });
+  while (await next.isVisible()) {
+    await next.click();
+    if (await page.getByRole('radiogroup').isVisible()) break;
+  }
+  await close.click();
+  await expect(look).toBeVisible();
+
+  await page.goto(company.at('/ajustes/perfil'));
+  const saved = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Descargar el afiche en PDF' }).click();
+  expect((await saved).suggestedFilename()).toBe('afiche-radarepp.pdf');
+  expect(problems).toEqual([]);
+});

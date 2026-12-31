@@ -22,6 +22,7 @@ import { GateService } from '../gate/gate.service.js';
 import { InductionService } from '../induction/induction.service.js';
 import { PeopleService } from '../people/people.service.js';
 import { dayOf, today } from '../today.js';
+import type { Poster } from './poster.js';
 import { type Cell, type Report, type Section, written } from './report.js';
 
 /** More than this takes too long to draw, and nobody reads it. */
@@ -61,6 +62,12 @@ export class ReportsService {
 
   findPeople(companyId: string, search: string): Promise<ReportPeople> {
     return this.people.withHistory(companyId, search, FIRST);
+  }
+
+  async poster(companyId: string): Promise<Poster> {
+    const company = await this.database.withCompany(companyId, (tx) => this.access.company(tx));
+    if (!company) throw new ForbiddenException();
+    return { company: company.name, address: `${await this.access.addressOf(companyId)}/perfil` };
   }
 
   async person(manager: Manager, id: string): Promise<Report> {

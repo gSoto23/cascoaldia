@@ -10,7 +10,7 @@ const GAP = 8;
 const SIGNATURE = { width: 84, height: 28 };
 
 /** The letters of the standard fonts. Anything else, like an emoji, would come out as noise. */
-const known = (text: string) =>
+export const known = (text: string) =>
   text.normalize('NFC').replace(/[^\n\u0020-\u007e\u00a0-\u00ff–—‘’“”•…]/gu, '?');
 
 const words = (cell: Cell): string => {
@@ -18,6 +18,18 @@ const words = (cell: Cell): string => {
   if (typeof cell === 'string') return known(cell);
   return 'day' in cell ? written(cell.day) : '';
 };
+
+/** The whole file, once the document ends. */
+export function collect(doc: PDFKit.PDFDocument): Promise<Buffer> {
+  const chunks: Buffer[] = [];
+  return new Promise<Buffer>((resolve, reject) => {
+    doc.on('data', (chunk: Buffer) => chunks.push(chunk));
+    doc.on('end', () => {
+      resolve(Buffer.concat(chunks));
+    });
+    doc.on('error', reject);
+  });
+}
 
 /** Letter size, as offices here print. */
 export function drawPdf(report: Report): Promise<Buffer> {
@@ -27,14 +39,7 @@ export function drawPdf(report: Report): Promise<Buffer> {
     bufferPages: true,
     info: { Title: `${report.title}: ${report.about}`, Author: 'RadarEPP' },
   });
-  const chunks: Buffer[] = [];
-  const done = new Promise<Buffer>((resolve, reject) => {
-    doc.on('data', (chunk: Buffer) => chunks.push(chunk));
-    doc.on('end', () => {
-      resolve(Buffer.concat(chunks));
-    });
-    doc.on('error', reject);
-  });
+  const done = collect(doc);
   const width = doc.page.width - MARGIN * 2;
   // Leaves room for the number of the page.
   const bottom = doc.page.height - MARGIN - 18;
