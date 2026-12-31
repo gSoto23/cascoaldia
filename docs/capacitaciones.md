@@ -7,11 +7,15 @@ Vienen escritas en `apps/web/src/ready-courses.ts`. Se ofrecen al escribir un cu
 Cada lección lista se puede escuchar con el botón «Escuchar». El texto siempre queda.
 
 - Si alguien cambia lo que dice una lección, su voz deja de ofrecerse: el audio nunca contradice al texto.
-- Es la voz `es-CR-MariaNeural` de Azure Speech, grabada una sola vez. Los audios están en `apps/web/public/narration`. El celular no se conecta con Azure, y a Azure solo se le manda el texto de las lecciones.
-- Al cambiar un texto en `ready-courses.ts` hay que grabarlo de nuevo. Solo graba lo que falta:
+- Es la voz «Mike - Warm, Deep & Smooth» de ElevenLabs, modelo `eleven_v4`, grabada una sola vez con el plan Starter, que permite el uso comercial. Los audios están en `apps/web/public/narration`. El celular no se conecta con ElevenLabs, y a ElevenLabs solo se le manda el texto de las lecciones.
+- Al cambiar un texto en `ready-courses.ts` hay que grabarlo de nuevo. El primer comando dice qué falta y con qué nombre guardar cada audio; el segundo los agrega:
 
 ```bash
-SPEECH_KEY=$(security find-generic-password -a radarepp -s radarepp-azure-voz -w) node infra/narration/record.mjs
+node infra/narration/add.mjs
+```
+
+```bash
+node infra/narration/add.mjs carpeta-con-los-audios
 ```
 
 ## Peatones y montacargas
