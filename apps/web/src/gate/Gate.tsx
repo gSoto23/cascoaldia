@@ -53,7 +53,7 @@ export function Gate({ station = false }: { station?: boolean }) {
   const refresh = useCallback(
     async (now = false) => {
       try {
-        if (await sync(held.current, now)) setOnline(true);
+        if (await sync(() => held.current, now)) setOnline(true);
       } catch (error) {
         setOnline(false);
         if (error instanceof Refused) {
@@ -138,11 +138,10 @@ export function Gate({ station = false }: { station?: boolean }) {
       />
     );
   }
-  if (!hasPin) {
+  if (!station && !hasPin) {
     return (
       <NewPin
         plant={connection.plant}
-        station={station}
         onDone={async () => {
           setKept(await recallAll());
           setOpen(true);
@@ -156,7 +155,7 @@ export function Gate({ station = false }: { station?: boolean }) {
     onHold: hold,
     onChange: refresh,
   };
-  // After a power cut it goes on by itself. The PIN is only for the guard who lets someone through.
+  // After a power cut it goes on by itself: nobody has to be there.
   if (station) return <Station {...shared} />;
   if (!open) {
     return (
@@ -275,7 +274,7 @@ function Connect({ code, current, station, message, onCode, onCancel, onDone }: 
   );
 }
 
-export const pinField = {
+const pinField = {
   type: 'password',
   inputMode: 'numeric',
   autoComplete: 'off',
@@ -287,18 +286,16 @@ export const pinField = {
 
 interface NewPinProps {
   plant: string;
-  station: boolean;
   onDone: () => Promise<void>;
 }
 
-function NewPin({ plant, station, onDone }: NewPinProps) {
+function NewPin({ plant, onDone }: NewPinProps) {
   return (
     <Screen scene="lock">
       <h1>Elegí un PIN</h1>
       <p>
-        {station
-          ? `Listo: la estación quedó conectada con ${plant}. El guarda usa el PIN para dejar pasar a alguien que la cámara no confirmó.`
-          : `Listo: este celular quedó conectado con ${plant}. El PIN lo abre cada día, y si el celular pasa media hora sin usarse.`}
+        Listo: este celular quedó conectado con {plant}. El PIN lo abre cada día, y si el celular
+        pasa media hora sin usarse.
       </p>
       <Form
         action="Guardar el PIN"

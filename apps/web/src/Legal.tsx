@@ -1,3 +1,4 @@
+import { TRAINING_DAYS } from '@radarepp/schema';
 import { operator } from '@radarepp/schema';
 import type { ReactNode } from 'react';
 import { EmailLink, Footer, WhatsAppLink } from './Footer.js';
@@ -70,7 +71,10 @@ export function TermsOfUse() {
         <li>No revisa que el equipo esté en buen estado ni que se esté usando.</li>
         <li>No avala ni certifica cursos: el contenido lo publica cada planta.</li>
         <li>No confirma que una póliza o un documento sea auténtico: lo revisa la planta.</li>
-        <li>No decide por el guarda ni por la planta quién entra.</li>
+        <li>
+          La estación aplica las reglas que la planta escoge, y puede equivocarse. La planta decide
+          quién entra y tiene que revisar a quien la estación detuvo.
+        </li>
       </ul>
 
       <h2>5. Tu cuenta</h2>
@@ -190,12 +194,18 @@ export function PrivacyPolicy() {
         foto del carné, borra esa imagen y guarda solo si pudo confirmar a la persona. Para
         compararlas, las dos pueden enviarse a Amazon Web Services, en Estados Unidos.
       </p>
+      <p>
+        Si la planta lo enciende, se guarda la foto de la estación cuando la cámara dudó o se
+        equivocó con el equipo, solo de quien aceptó los términos. En ella se ve la cara. RadarEPP
+        la usa para enseñarle a la estación a reconocer mejor el equipo, no para reconocer personas.
+        Quien retira ese permiso sigue entrando igual.
+      </p>
 
       <h2>3. Para qué se usan</h2>
       <p>
         Para saber quién tiene su equipo y su inducción al día, controlar el ingreso, avisar qué
-        está por vencer, llamar a alguien en una emergencia y dejar constancia de lo entregado. No
-        vendemos datos ni los usamos para publicidad.
+        está por vencer, llamar a alguien en una emergencia, dejar constancia de lo entregado y
+        mejorar la estación de la entrada. No vendemos datos ni los usamos para publicidad.
       </p>
 
       <h2>4. Quién los ve</h2>
@@ -223,6 +233,10 @@ export function PrivacyPolicy() {
         Mientras la planta los necesite para lo que se recogieron, y no más de lo que permite la
         ley. Cuando una persona deja la planta se borran su foto, su contacto de emergencia y su
         PIN. Sus entregas, cursos e ingresos quedan como constancia.
+      </p>
+      <p>
+        Las fotos para mejorar la estación se borran a los {TRAINING_DAYS} días, o antes si la
+        persona deja la planta o retira su permiso.
       </p>
 
       <h2>7. Cómo se cuidan</h2>

@@ -39,6 +39,7 @@ const reasons: Record<EntryReason['code'], string> = {
   face_not_matched: 'La cámara no confirmó que fuera la persona del carné.',
   face_not_checked: 'No se pudo confirmar la cara: falta internet o Amazon no respondió.',
   camera_failed: 'La cámara no pudo revisar.',
+  equipment_not_worn: 'No traía puesto',
   let_through: 'El guarda dejó pasar.',
 };
 

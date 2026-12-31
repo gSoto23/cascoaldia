@@ -7,6 +7,7 @@ import {
   pictureSchema,
   type StationSettings,
   type StationState,
+  TRAINING_DAYS,
 } from '@radarepp/schema';
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -55,7 +56,7 @@ interface Props {
 
 /** What the stations check, inside the settings. Each change is saved right away. */
 export function StationForm({ settings, catalog, reload }: Props) {
-  const { face, faceReady, checks } = settings;
+  const { face, faceReady, checks, training, pictures } = settings;
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -69,7 +70,7 @@ export function StationForm({ settings, catalog, reload }: Props) {
     setMessage('');
     setError('');
     try {
-      await send('/station-settings', { face, checks, ...change }, 'PUT');
+      await send('/station-settings', { face, checks, training, ...change }, 'PUT');
       await reload();
       setMessage(`${done} Las estaciones lo usan en unos minutos.`);
     } catch (problem) {
@@ -142,7 +143,7 @@ export function StationForm({ settings, catalog, reload }: Props) {
               <b>La cara</b>
               <small>
                 {faceReady
-                  ? 'La compara con la foto del carné, solo de quien lo aceptó en su perfil. Usa Amazon y necesita internet. Si no coincide, no pasa sin el guarda.'
+                  ? 'La compara con la foto del carné, solo de quien lo aceptó en su perfil. Usa Amazon y necesita internet. Si no coincide, no pasa hasta que alguien revise.'
                   : 'Todavía no está disponible.'}
               </small>
             </span>
@@ -192,6 +193,35 @@ export function StationForm({ settings, catalog, reload }: Props) {
         marcalo en los <Link to="/ajustes/puestos">puestos</Link> que lo usan.
       </p>
 
+      <h3>Para que la estación aprenda</h3>
+      <ul className="list">
+        <li>
+          <label className="line">
+            <Sign tone="do" show="person" size={46} />
+            <span className="grow">
+              <b>Guardar las fotos dudosas</b>
+              <small>
+                Solo cuando la cámara dudó o se equivocó, y solo de quien aceptó los términos. En la
+                foto se ve la cara. RadarEPP las usa para mejorar la estación y se borran a los{' '}
+                {TRAINING_DAYS} días.
+              </small>
+              <small>
+                {pictures === 0
+                  ? 'No hay ninguna guardada.'
+                  : `Hay ${pictures} ${pictures === 1 ? 'guardada' : 'guardadas'}.`}
+              </small>
+            </span>
+            <input
+              type="checkbox"
+              aria-label="Guardar las fotos dudosas"
+              checked={training}
+              disabled={busy}
+              onChange={(event) => void save({ training: event.target.checked }, 'Guardado.')}
+            />
+          </label>
+        </li>
+      </ul>
+
       <h3>Conectar una estación</h3>
       <ol className="how-to">
         <li>Creá un código.</li>
@@ -206,8 +236,9 @@ export function StationForm({ settings, catalog, reload }: Props) {
 
       <h3>Si no hay internet</h3>
       <p className="muted">
-        La estación sigue con la última lista, hasta por 24 horas. El guarda confirma la cara.
-        También podés conectarla al wifi de un celular que comparta sus datos.
+        La estación sigue con la última lista, hasta por 24 horas. La cara no se puede confirmar:
+        esas personas pasan con el celular de portería. También podés conectarla al wifi de un
+        celular que comparta sus datos.
       </p>
     </section>
   );

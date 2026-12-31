@@ -36,6 +36,19 @@ export async function cleanPhoto(input: Buffer): Promise<{ full: Buffer; small: 
   }
 }
 
+/** Drawn again too, and large enough to see gloves and glasses. */
+export async function cleanTraining(input: Buffer): Promise<Buffer> {
+  const image = await open(input, 'jpeg');
+  try {
+    return await image
+      .resize(1600, 1600, { fit: 'inside', withoutEnlargement: true })
+      .jpeg({ quality: 88, mozjpeg: true })
+      .toBuffer();
+  } catch {
+    throw rejected('IMAGE_REJECTED');
+  }
+}
+
 export interface CleanDocument {
   body: Buffer;
   type: 'application/pdf' | 'image/jpeg';

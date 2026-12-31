@@ -46,9 +46,6 @@ async function open(page: Page, onLook: (route: Route) => Promise<void>) {
   await station.route('**/station/look*', onLook);
   await station.goto(company.at(`/estacion#${token}`));
   await station.getByRole('button', { name: 'Conectar' }).click();
-  await station.getByLabel('PIN de 4 números').fill('2580');
-  await station.getByLabel('Repetilo').fill('2580');
-  await station.getByRole('button', { name: 'Guardar el PIN' }).click();
   await expect(heading(station, 'Escaneá tu carné')).toBeVisible();
   await expect(station.getByText('Estación norte')).toBeVisible();
   return { browser, station, problems };
@@ -115,7 +112,7 @@ test('the station looks for the equipment, and the plant decides what happens wi
     await read(station, luis.badge);
     await expect(heading(station, 'No pasa')).toBeVisible();
     await expect(station.getByText('Le falta la inducción.')).toBeVisible();
-    await expect(station.getByRole('button', { name: 'Soy el guarda' })).toBeHidden();
+    await expect(station.getByText('Buscá a tu supervisor.')).toBeVisible();
     await station.reload();
     await expect(heading(station, 'Escaneá tu carné')).toBeVisible();
 
@@ -143,20 +140,33 @@ test('the station looks for the equipment, and the plant decides what happens wi
     await expectNoOverflow(page);
     await bringList(station);
 
-    // Not even when the program does not answer, until the guard says so.
+    // Not even when the program does not answer, and there is nobody to let the person in.
     works = false;
     await read(station, ana.badge);
     await expect(heading(station, 'No pasa')).toBeVisible({ timeout: 30_000 });
     await expect(station.getByText('La cámara no pudo revisar.')).toBeVisible();
-    await station.getByRole('button', { name: 'Soy el guarda' }).click();
-    await station.getByLabel('Nombre del guarda').fill('Rosa Araya');
-    await station.getByLabel('PIN').fill('1111');
-    await station.getByRole('button', { name: 'Dejar pasar' }).click();
-    await expect(station.getByText('Ese no es el PIN.')).toBeVisible();
-    await station.getByLabel('PIN').fill('2580');
-    await station.getByRole('button', { name: 'Dejar pasar' }).click();
-    await expect(heading(station, 'Pasa')).toBeVisible();
+    await expect(station.getByText('Buscá a tu supervisor.')).toBeVisible();
+    await expect(station.getByText('Le avisamos al encargado.')).toBeVisible();
+    await expect(station.getByRole('main').getByRole('button')).toHaveCount(0);
+    await expectNoOverflow(station);
+
+    // One person of the team checks it, and it is ready for everybody.
+    await station.reload();
     await expect(heading(station, 'Escaneá tu carné')).toBeVisible();
+    await station.evaluate(() => dispatchEvent(new Event('online')));
+    await expect(async () => {
+      await page.goto(company.at('/hoy'));
+      const task = page.getByRole('link', { name: 'Detenidos en la estación 1' });
+      await expect(task).toBeVisible({ timeout: 3000 });
+      await task.click();
+    }).toPass();
+    await expect(page.getByText('1 por revisar')).toBeVisible();
+    await expect(page.getByText('La cámara no pudo revisar.')).toBeVisible();
+    await expectNoOverflow(page);
+    await page.getByRole('button', { name: 'Listo: sí cumplía' }).click();
+    await expect(page.getByText('Nadie espera una revisión.')).toBeVisible();
+    await expect(page.getByText('Lo revisó Karla Méndez')).toBeVisible();
+    await expectNoOverflow(page);
 
     // Amazon is not here: this says that Ana accepted, and answers for the server.
     works = true;
@@ -180,7 +190,7 @@ test('the station looks for the equipment, and the plant decides what happens wi
     expect(faces[0]).toBeGreaterThan(1000);
     await expect(heading(station, 'Escaneá tu carné')).toBeVisible();
 
-    // Another face, or no internet: the guard decides, and the reason is not the same.
+    // Another face, or no internet: someone has to check, and the reason is not the same.
     for (const [answer, reason] of [
       [false, 'La cámara no confirmó que fuera la persona del carné.'],
       [undefined, 'No se pudo confirmar la cara: falta internet o Amazon no respondió.'],
@@ -194,7 +204,7 @@ test('the station looks for the equipment, and the plant decides what happens wi
       await expect(heading(station, 'No pasa')).toBeVisible({ timeout: 35_000 });
       await expect(station.getByText(reason)).toBeVisible();
       await expect(station.getByText('La cámara no vio')).toBeHidden();
-      await expect(station.getByRole('button', { name: 'Soy el guarda' })).toBeVisible();
+      await expect(station.getByText('Buscá a tu supervisor.')).toBeVisible();
       expect(faces.length).toBeGreaterThan(1);
       expect(faces.length).toBeLessThanOrEqual(5);
     }
@@ -203,9 +213,8 @@ test('the station looks for the equipment, and the plant decides what happens wi
 
     await expect(async () => {
       await page.goto(company.at('/ingresos'));
-      await expect(page.getByText('Lo dejó pasar Rosa Araya.')).toBeVisible({ timeout: 2000 });
+      await expect(page.getByLabel('Pasó con aviso')).toHaveCount(1, { timeout: 2000 });
     }).toPass();
-    await expect(page.getByLabel('Pasó con aviso')).toHaveCount(2);
   } finally {
     await browser.close();
   }
@@ -293,6 +302,100 @@ test('the person answers for what the camera does not recognize', async ({ page 
     await page.reload();
     await expect(page.getByLabel('Si falta: guantes')).toHaveValue('warn');
     await expect(page.getByLabel('Si falta: casco')).toHaveValue('warn');
+  } finally {
+    await browser.close();
+  }
+});
+
+test('keeps the pictures where the camera doubted or was wrong', async ({ page }, info) => {
+  test.skip(info.project.name === 'celular', 'It is a tall screen of its own');
+  test.setTimeout(120_000);
+  const ana = await company.person('Ana Solís Mora', {
+    induction: '2099-01-01',
+    helmet: '2099-01-01',
+  });
+  let doubts: string[] = [];
+  let equipment = ['helmet'];
+  const { browser, station, problems } = await open(page, (route) =>
+    route.fulfill({
+      json: { equipment, doubts, details: { person: [100, 50, 300, 450] } },
+    }),
+  );
+  try {
+    await page.goto(company.at('/ajustes/estacion'));
+    const keeps = page.getByLabel('Guardar las fotos dudosas');
+    await expect(keeps).not.toBeChecked();
+    await keeps.click();
+    await expect(page.getByText('Guardado.')).toBeVisible();
+    await expect(keeps).toBeChecked();
+    await expectNoOverflow(page);
+
+    const kept: { why: string | null; saw: string | null; size: number }[] = [];
+    await station.route('**/api/gate-access/people/*/training?*', async (route) => {
+      expect(route.request().url()).toContain(ana.id);
+      const { searchParams } = new URL(route.request().url());
+      const size = route.request().postDataBuffer()?.length ?? 0;
+      kept.push({ why: searchParams.get('why'), saw: searchParams.get('saw'), size });
+      await route.fulfill({ status: 204 });
+    });
+    const accept = (training: boolean) =>
+      changeList(station, (list) => ({
+        ...list,
+        checks: { ...list.checks, helmet: 'block' },
+        people: list.people.map((one) => ({ ...one, training })),
+      }));
+    const ready = () => expect(heading(station, 'Escaneá tu carné')).toBeVisible();
+
+    // Without the permission, not even the doubtful ones.
+    doubts = ['helmet'];
+    await accept(false);
+    await read(station, ana.badge);
+    await expect(heading(station, 'Pasa')).toBeVisible();
+    await expect(station.getByText('La estación se equivocó')).toBeHidden();
+    await ready();
+    expect(kept).toHaveLength(0);
+
+    await accept(true);
+    await read(station, ana.badge);
+    await expect(heading(station, 'Pasa')).toBeVisible();
+    await ready();
+    await expect.poll(() => kept).toMatchObject([{ why: 'doubt', saw: 'helmet' }]);
+    expect(kept[0]?.size).toBeGreaterThan(1000);
+
+    // When it was sure, only if someone says that it was wrong.
+    doubts = [];
+    await station.reload();
+    await ready();
+    await read(station, ana.badge);
+    await expect(heading(station, 'Pasa')).toBeVisible();
+    await ready();
+    expect(kept).toHaveLength(1);
+    await station.reload();
+    await ready();
+    await read(station, ana.badge);
+    await station.getByRole('button', { name: 'La estación se equivocó' }).click();
+    await expect(station.getByText('Gracias. Vamos a revisar esa foto.')).toBeVisible();
+    await expectNoOverflow(station);
+    await ready();
+    await expect.poll(() => kept.at(-1)?.why).toBe('wrong');
+
+    // Stopped by the camera. Someone checks it later: here it is only a doubt.
+    equipment = [];
+    await station.reload();
+    await ready();
+    await read(station, ana.badge);
+    await expect(heading(station, 'No pasa')).toBeVisible({ timeout: 30_000 });
+    await expect(
+      station.getByText('Buscá a tu supervisor o pedí el equipo en la bodega.'),
+    ).toBeVisible();
+    await expect(station.getByText('Si ya lo traés puesto, escaneá otra vez.')).toBeVisible();
+    await expectNoOverflow(station);
+    // The next scan does not wait, and the picture of the one before is not lost.
+    equipment = ['helmet'];
+    await read(station, ana.badge);
+    await expect.poll(() => kept.map(({ why }) => why)).toEqual(['doubt', 'wrong', 'doubt']);
+    await expect(heading(station, 'Pasa')).toBeVisible();
+    expect(problems).toEqual([]);
   } finally {
     await browser.close();
   }

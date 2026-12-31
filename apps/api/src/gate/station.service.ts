@@ -3,8 +3,12 @@ import type { StationSettings } from '@radarepp/schema';
 import { Database, type Transaction } from '../db/database.js';
 import { stationSettings } from './schema.js';
 
-/** The face stays off until the manager turns it on. */
-const DEFAULTS: StationSettings = { face: false, checks: { helmet: 'warn', vest: 'warn' } };
+/** The face and the pictures stay off until the manager turns them on. */
+const DEFAULTS: StationSettings = {
+  face: false,
+  checks: { helmet: 'warn', vest: 'warn' },
+  training: false,
+};
 
 /** What the stations check in each company. */
 @Injectable()
@@ -17,7 +21,11 @@ export class StationService {
 
   async read(tx: Transaction): Promise<StationSettings> {
     const [saved] = await tx
-      .select({ face: stationSettings.face, checks: stationSettings.checks })
+      .select({
+        face: stationSettings.face,
+        checks: stationSettings.checks,
+        training: stationSettings.training,
+      })
       .from(stationSettings);
     return saved ?? DEFAULTS;
   }

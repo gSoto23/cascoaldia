@@ -49,16 +49,46 @@ export const stationSettingsSchema = z.object({
   face: z.boolean(),
   /** By kind of equipment. What is not here is not checked. */
   checks: z.partialRecord(pictureSchema, checkSchema),
+  /** Keeps the pictures where the model doubted or was wrong. */
+  training: z.boolean(),
 });
 export type StationSettings = z.infer<typeof stationSettingsSchema>;
 
 /** As the manager sees it. Without Amazon here, nobody can turn on the face. */
-export const stationStateSchema = stationSettingsSchema.extend({ faceReady: z.boolean() });
+export const stationStateSchema = stationSettingsSchema.extend({
+  faceReady: z.boolean(),
+  /** How many are kept now. */
+  pictures: z.int(),
+});
 export type StationState = z.infer<typeof stationStateSchema>;
 
 /** If the person in front of the camera is the one of the badge. */
 export const faceAnswerSchema = z.object({ same: z.boolean() });
 export type FaceAnswer = z.infer<typeof faceAnswerSchema>;
+
+/** How long a picture is kept to teach the model. Provisional: the lawyer has to approve it. */
+export const TRAINING_DAYS = 180;
+
+/** Goes in the address, because the body is the picture itself. */
+export const trainingPictureSchema = z.object({
+  /** The one of the entry. */
+  id: z.uuid(),
+  /** The model was not sure, someone says it missed something, or that it saw what was not there. */
+  why: z.enum(['doubt', 'missed', 'wrong']),
+  saw: z
+    .string()
+    .transform((names) => names.split(',').filter(Boolean))
+    .pipe(z.array(z.enum(STATION_SEES)).max(STATION_SEES.length)),
+});
+export type TrainingPicture = z.infer<typeof trainingPictureSchema>;
+
+export const trainingPermissionSchema = z.object({
+  accepted: z.boolean(),
+  withdrawn: z.boolean(),
+  pictures: z.int(),
+});
+export type TrainingPermission = z.infer<typeof trainingPermissionSchema>;
+export const trainingAllowedSchema = z.object({ allowed: z.boolean() });
 
 /** The least a guard needs to decide without signal. */
 export const gateListSchema = z.object({
@@ -81,6 +111,8 @@ export const gateListSchema = z.object({
       ),
       /** The plant uses it, this person accepted it, and there is a photo to compare. */
       face: z.boolean(),
+      /** The plant keeps doubtful pictures, and this person accepted it. */
+      training: z.boolean(),
       permits: z.array(permitSchema).nullable(),
     }),
   ),
@@ -105,7 +137,9 @@ export const entryReasonSchema = z.object({
     'unknown_badge',
     'other_person',
     'not_confirmed',
-    /** The guard decided against the station. The name is of the guard. */
+    /** The guard looked, and the person did not wear it. */
+    'equipment_not_worn',
+    /** Before, a guard could decide against the station. Kept to read those entries. */
     'let_through',
   ]),
   name: z.string().max(80).optional(),
@@ -133,9 +167,37 @@ export type EntriesInput = z.infer<typeof entriesInputSchema>;
 export const isOfStation = ({ code }: EntryReason) =>
   (STATION_REASONS as readonly string[]).includes(code);
 
-/** Someone passed, but the station missed something. */
+/** Someone passed without something, seen by the station or by the guard. */
 export const passedWithAlert = ({ passed, reasons }: Pick<EntryInput, 'passed' | 'reasons'>) =>
-  passed && reasons.some(isOfStation);
+  passed && reasons.some((reason) => isOfStation(reason) || reason.code === 'equipment_not_worn');
+
+/** After this, someone stopped by a station and never checked no longer waits. */
+export const REVIEW_DAYS = 30;
+
+const stoppedSchema = z.object({
+  /** The one of the entry. */
+  id: z.uuid(),
+  scannedAt: z.iso.datetime(),
+  reasons: z.array(entryReasonSchema),
+  phone: z.string(),
+  person: z.object({ id: z.uuid(), name: z.string() }),
+});
+
+export const reviewsSchema = z.object({
+  /** The last scan of each person stopped by a station, until one of the team checks it. */
+  waiting: z.array(stoppedSchema),
+  /** Of today, so the rest of the team sees who did it. */
+  done: z.array(stoppedSchema.extend({ by: z.string(), at: z.iso.datetime(), wore: z.boolean() })),
+});
+export type Reviews = z.infer<typeof reviewsSchema>;
+
+/** If the person was right, and the station was not. */
+export const reviewInputSchema = z.object({ wore: z.boolean() });
+
+export const pendingReviewSchema = z.object({
+  review: stoppedSchema.pick({ id: true, reasons: true }).nullable(),
+});
+export type PendingReview = z.infer<typeof pendingReviewSchema>;
 
 /** After this, a list may be wrong and the guard has to ask. */
 export const LIST_HOURS = 24;

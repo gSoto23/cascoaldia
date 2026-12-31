@@ -7,6 +7,7 @@ import {
   entriesSchema,
   joinsSchema,
   ordersSchema,
+  reviewsSchema,
   type PersonState,
 } from '@radarepp/schema';
 import { useState } from 'react';
@@ -39,8 +40,9 @@ export function Today() {
   const { data: asked } = useData(dataRequestsSchema, '/requests');
   const { data: hurt } = useData(accidentsSchema, '/accidents');
   const { data: joining } = useData(joinsSchema, '/joins');
+  const { data: reviews } = useData(reviewsSchema, '/station-reviews');
   const loaded =
-    data && asked && hurt && joining && catalog && companies && courses && log && orders;
+    data && reviews && asked && hurt && joining && catalog && companies && courses && log && orders;
   const row = useChosenInSight(state, Boolean(loaded));
 
   if (!loaded) {
@@ -161,6 +163,9 @@ export function Today() {
               </Task>
               <Task tone="stop" count={stopped} to="/contratistas">
                 Contratistas
+              </Task>
+              <Task tone="stop" count={reviews.waiting.length} to="/estacion-detenidos">
+                Detenidos en la estación
               </Task>
               <Task tone="stop" count={log.stillStopped} to="/ingresos?ver=no">
                 No pasaron hoy

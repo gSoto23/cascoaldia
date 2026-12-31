@@ -13,7 +13,7 @@ import { Database, type Transaction } from '../db/database.js';
 import { describeError } from '../db/errors.js';
 import { equipmentTopics, signatureFiles } from '../equipment/copy.js';
 import { FilesService } from '../files/files.service.js';
-import { gateTopics } from '../gate/copy.js';
+import { gateTopics, trainingFiles } from '../gate/copy.js';
 import { courseFiles, courseTopics } from '../induction/copy.js';
 import { orderTopics } from '../orders/copy.js';
 import { peopleTopic, photoFiles } from '../people/copy.js';
@@ -76,7 +76,7 @@ export const leftOut: Record<string, string> = {
   gate_notices: 'Which mails were already sent that day',
 };
 
-const lists = [photoFiles, signatureFiles, documentFiles, courseFiles];
+const lists = [photoFiles, signatureFiles, documentFiles, courseFiles, trainingFiles];
 
 interface Heading {
   company: string;

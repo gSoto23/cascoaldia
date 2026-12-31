@@ -8,6 +8,7 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Query,
   Req,
   StreamableFile,
   UseGuards,
@@ -19,6 +20,10 @@ import {
   type FaceAnswer,
   type GateList,
   LINK_HEADER,
+  type PendingReview,
+  reviewInputSchema,
+  type TrainingPicture,
+  trainingPictureSchema,
 } from '@radarepp/schema';
 import type { Request } from 'express';
 import { Public } from '../access/access.guard.js';
@@ -27,6 +32,8 @@ import { readFile } from '../files/body.js';
 import { FacesService } from './faces.service.js';
 import { CurrentPhone, GateGuard } from './gate.guard.js';
 import { GateService } from './gate.service.js';
+import { ReviewsService } from './reviews.service.js';
+import { TrainingService } from './training.service.js';
 import { type Phone, PhonesService } from './phones.service.js';
 
 /** Public because a guard has no account: the code of the QR takes its place, once. */
@@ -50,6 +57,8 @@ export class GateAccessController {
   constructor(
     @Inject(GateService) private readonly gate: GateService,
     @Inject(FacesService) private readonly faces: FacesService,
+    @Inject(TrainingService) private readonly training: TrainingService,
+    @Inject(ReviewsService) private readonly reviews: ReviewsService,
   ) {}
 
   @Get('list')
@@ -74,6 +83,37 @@ export class GateAccessController {
     @Req() request: Request,
   ): Promise<FaceAnswer> {
     return this.faces.confirm(phone, id, await readFile(request, 4));
+  }
+
+  /** The body is the person in the picture of the camera. Only of who accepted it. */
+  @Post('people/:id/training')
+  @HttpCode(204)
+  async keep(
+    @CurrentPhone() phone: Phone,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query(new Validate(trainingPictureSchema)) picture: TrainingPicture,
+    @Req() request: Request,
+  ): Promise<void> {
+    await this.training.keep(phone, id, picture, await readFile(request, 4));
+  }
+
+  /** If a station stopped this person and nobody has checked it. */
+  @Get('people/:id/review')
+  review(
+    @CurrentPhone() { companyId }: Phone,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<PendingReview> {
+    return this.reviews.of(companyId, id);
+  }
+
+  @Post('reviews/:id')
+  @HttpCode(204)
+  finish(
+    @CurrentPhone() phone: Phone,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new Validate(reviewInputSchema)) { wore }: { wore: boolean },
+  ): Promise<void> {
+    return this.reviews.finishFrom(phone, id, wore);
   }
 
   @Post('entries')

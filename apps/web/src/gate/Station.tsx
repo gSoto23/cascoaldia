@@ -5,26 +5,24 @@ import {
   type EntryInput,
   type EntryReason,
   type GatePerson,
-  isOfStation,
   isSeen,
   LIST_HOURS,
   passedWithAlert,
   type Picture,
   reasonText,
   type Seen,
+  type TrainingPicture,
 } from '@radarepp/schema';
 import { type RefObject, useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
-import { field, Form } from '../Form.js';
 import { Sign } from '../signs.js';
 import { hoursOf, KeptPhoto } from './Checking.js';
 import { Example, Guide } from './Guide.js';
 import { fingerprint } from './fingerprint.js';
-import { type List, pinField } from './Gate.js';
-import { tryPin } from './pin.js';
-import { look, takePicture } from './recognizer.js';
+import type { List } from './Gate.js';
+import { cropPerson, look, takePicture } from './recognizer.js';
 import { Camera, useReader } from './Scanner.js';
 import { saveEntry } from './store.js';
-import { confirmFace } from './sync.js';
+import { confirmFace, keepPicture } from './sync.js';
 
 interface Props {
   connection: Connection;
@@ -58,15 +56,24 @@ interface Scan {
   entry: EntryInput;
   person: GatePerson | undefined;
 }
+
+/** A picture to teach the model. It waits here, and leaves only with a reason. */
+interface Evidence {
+  picture: Blob;
+  person: [number, number, number, number];
+  saw: Seen[];
+  why?: TrainingPicture['why'];
+}
+
 type Step =
   | { at: 'ready' }
   | { at: 'asking'; scan: Scan & { person: GatePerson }; items: Item[]; next: Item[] }
   | { at: 'looking'; scan: Scan & { person: GatePerson }; items: Item[]; unsure: Item[] }
-  | { at: 'done'; scan: Scan; saved: boolean };
+  | { at: 'done'; scan: Scan; saved: boolean; evidence: Evidence | undefined };
 
 const wait = (time: number) => new Promise((resolve) => setTimeout(resolve, time));
 
-/** The plant chooses for the equipment. A face that does not match always needs the guard. */
+/** The plant chooses for the equipment. A face that does not match always needs someone to check. */
 function itemsOf(person: GatePerson, list: List): Item[] {
   const items: Item[] = [];
   for (const { name, picture } of person.equipment) {
@@ -91,6 +98,8 @@ export function Station({ connection, list, onHold, onChange }: Props) {
 
   async function scan(code: string) {
     if (!list || step.at === 'asking' || step.at === 'looking') return;
+    // The next person does not wait for the answer of the one before.
+    if (step.at === 'done') teach(step.scan, step.evidence);
     const badge = await fingerprint(code);
     const person = list.people.find((one) => one.badge === badge);
     const at = new Date(Date.now() + list.behind);
@@ -120,17 +129,22 @@ export function Station({ connection, list, onHold, onChange }: Props) {
     else setStep({ at: 'looking', scan: next, items: looked, unsure: [] });
   }
 
-  async function decideOn(next: Scan) {
+  async function decideOn(next: Scan, evidence?: Evidence) {
     onHold(next.entry.id);
     const saved = await saveEntry(next.entry).then(
       () => true,
       () => false,
     );
-    setStep({ at: 'done', scan: next, saved });
+    setStep({ at: 'done', scan: next, saved, evidence });
   }
 
   /** What was not confirmed or not seen decides, and stays written. */
-  function finish(scan: Scan, unsure: Item[], missing: Item[], { camera, face }: Answered) {
+  function finish(
+    scan: Scan,
+    unsure: Item[],
+    missing: Item[],
+    { camera, face, evidence }: Answered,
+  ) {
     const equipment = missing.filter(({ target }) => target !== 'face');
     const reasons: EntryReason[] = camera
       ? equipment.map(({ name }) => ({ code: 'equipment_not_seen', name }))
@@ -141,7 +155,12 @@ export function Station({ connection, list, onHold, onChange }: Props) {
     if (missing.length > equipment.length)
       reasons.push({ code: face ? 'face_not_matched' : 'face_not_checked' });
     const passed = [...unsure, ...missing].every(({ check }) => check !== 'block');
-    void decideOn({ ...scan, entry: { ...scan.entry, passed, reasons } });
+    // What it did not find is a doubt too, until someone looks at the picture.
+    const doubted = evidence && camera && equipment.length > 0;
+    void decideOn(
+      { ...scan, entry: { ...scan.entry, passed, reasons } },
+      doubted ? { ...evidence, why: 'doubt' } : evidence,
+    );
   }
 
   const next = useCallback(() => {
@@ -151,20 +170,39 @@ export function Station({ connection, list, onHold, onChange }: Props) {
     void onChange();
   }, [onHold, onChange]);
 
+  /** Without internet it is lost: a station does not keep pictures of people. */
+  function teach({ entry, person }: Scan, evidence?: Evidence) {
+    if (!person || !evidence?.why) return;
+    const { why, saw } = evidence;
+    cropPerson(evidence.picture, evidence.person)
+      .then(
+        (picture) =>
+          picture && keepPicture(connection.token, person.id, { id: entry.id, why, saw }, picture),
+      )
+      .catch((error: unknown) => {
+        console.warn('A picture was not kept', error);
+      });
+  }
+
   useReader((code) => void scan(code));
 
   if (step.at === 'done') {
+    const { scan, saved, evidence } = step;
+    const unseen = scan.entry.reasons.some(({ code }) => code === 'equipment_not_seen');
     return (
       <Answer
-        key={step.scan.entry.id}
-        scan={step.scan}
-        saved={step.saved}
-        onLetThrough={async (guard) => {
-          const { entry } = step.scan;
-          const reasons: EntryReason[] = [...entry.reasons, { code: 'let_through', name: guard }];
-          await decideOn({ ...step.scan, entry: { ...entry, passed: true, reasons } });
+        key={scan.entry.id}
+        scan={scan}
+        saved={saved}
+        mistaken={evidence && ['missed', 'wrong'].includes(evidence.why ?? '')}
+        onMistaken={() => {
+          if (!evidence) return;
+          setStep({ ...step, evidence: { ...evidence, why: unseen ? 'missed' : 'wrong' } });
         }}
-        onNext={next}
+        onNext={() => {
+          teach(scan, evidence);
+          next();
+        }}
       />
     );
   }
@@ -328,6 +366,7 @@ const signOf = ({ target }: Item) => (target === 'face' ? 'person' : target);
 interface Answered {
   camera: boolean;
   face: boolean;
+  evidence?: Evidence;
 }
 
 interface LookingProps {
@@ -350,7 +389,8 @@ function Looking({ person, items, video, token, onDone }: LookingProps) {
   useEffect(() => {
     const all = new Set<Target>();
     const until = Date.now() + (STILL + SHOW) * 1000;
-    const answered = { camera: false, face: false };
+    const answered: Answered = { camera: false, face: false };
+    const isAsked = (one: Seen) => items.some(({ target }) => target === one);
     let closed = false;
     const clock = setInterval(() => {
       setLeft(Math.max(0, Math.ceil((until - Date.now()) / 1000)));
@@ -392,8 +432,21 @@ function Looking({ person, items, video, token, onDone }: LookingProps) {
           async (picture) => {
             const last = before;
             before = [];
-            before = await look(picture);
+            const { equipment, doubts, details } = await look(picture);
+            before = equipment;
             answered.camera = true;
+            // Also when it stops seeing what it saw in the picture before.
+            const doubted =
+              doubts.some(isAsked) || last.some((one) => isAsked(one) && !before.includes(one));
+            // The one of the doubt stays. Otherwise the last one, if the guard says it was wrong.
+            if (person.training && details && (doubted || !answered.evidence?.why)) {
+              answered.evidence = {
+                picture,
+                person: details.person,
+                saw: equipment,
+                ...(doubted && { why: 'doubt' }),
+              };
+            }
             for (const item of before) if (last.includes(item)) mark(item);
           },
         ),
@@ -459,27 +512,20 @@ const wanted = (items: Item[]) =>
 
 const titles = { go: 'Pasa', warn: 'Pasa, con aviso', stop: 'No pasa' };
 
-function Answer(props: {
-  scan: Scan;
-  saved: boolean;
-  onLetThrough: (guard: string) => Promise<void>;
-  onNext: () => void;
-}) {
-  const { scan, saved, onLetThrough, onNext } = props;
+/** Nobody touches it to go on: the next person does not wait. */
+function Answer({ scan, saved, mistaken, onMistaken, onNext }: AnswerProps) {
   const { entry, person } = scan;
-  const [guard, setGuard] = useState(false);
-  const allowed = entry.reasons.some(({ code }) => code === 'let_through');
-  const tone = !entry.passed ? 'stop' : passedWithAlert(entry) && !allowed ? 'warn' : 'go';
-  // Only against the station. Without induction or with an old list, the guard uses the phone.
-  const mayLet = !entry.passed && entry.reasons.every(isOfStation);
+  const tone = !entry.passed ? 'stop' : passedWithAlert(entry) ? 'warn' : 'go';
 
+  const leave = useEffectEvent(onNext);
   useEffect(() => {
-    if (guard) return;
-    const timer = setTimeout(onNext, STAYS[tone] * 1000);
+    const timer = setTimeout(() => {
+      leave();
+    }, STAYS[tone] * 1000);
     return () => {
       clearTimeout(timer);
     };
-  }, [guard, tone, onNext]);
+  }, [tone]);
 
   return (
     <main className={`decision station ${tone}`} aria-live="assertive">
@@ -508,45 +554,62 @@ function Answer(props: {
             ))}
           </ul>
         )}
-        {!saved && <p role="alert">No se pudo guardar. Avisale al guarda.</p>}
-        {tone === 'warn' && <p>Le avisamos al encargado.</p>}
-        {tone === 'stop' && !guard && <p className="big">Buscá al guarda.</p>}
-        {guard ? (
-          <Form
-            action="Dejar pasar"
-            onSubmit={async (data) => {
-              const problem = await tryPin(field(data, 'pin'));
-              if (problem) return problem;
-              setGuard(false);
-              await onLetThrough(field(data, 'guard').trim());
-              return undefined;
-            }}
-          >
-            <label>
-              Nombre del guarda
-              <input name="guard" minLength={2} maxLength={80} autoComplete="off" required />
-            </label>
-            <label>
-              PIN
-              <input name="pin" {...pinField} />
-            </label>
-            <button type="button" className="link" onClick={onNext}>
-              No entra
+        {!saved && <p role="alert">No se pudo guardar. Avisale a tu supervisor.</p>}
+        {tone === 'stop' && <WhatToDo reasons={entry.reasons} />}
+        {tone !== 'go' && saved && <p>Le avisamos al encargado.</p>}
+        {entry.passed &&
+          mistaken !== undefined &&
+          (mistaken ? (
+            <p role="status">Gracias. Vamos a revisar esa foto.</p>
+          ) : (
+            <button className="link" onClick={onMistaken}>
+              La estación se equivocó
             </button>
-          </Form>
-        ) : (
-          mayLet && (
-            <button
-              className="pill gray"
-              onClick={() => {
-                setGuard(true);
-              }}
-            >
-              Soy el guarda
-            </button>
-          )
-        )}
+          ))}
       </div>
     </main>
   );
+}
+
+const OF_EQUIPMENT: EntryReason['code'][] = [
+  'equipment_not_seen',
+  'equipment_not_confirmed',
+  'equipment_missing',
+  'equipment_expired',
+];
+const OF_CAMERA: EntryReason['code'][] = [
+  'equipment_not_seen',
+  'camera_failed',
+  'face_not_matched',
+  'face_not_checked',
+];
+
+/** There is no guard: the person has to know where to go. */
+function WhatToDo({ reasons }: { reasons: EntryReason[] }) {
+  const has = (codes: EntryReason['code'][]) => reasons.some(({ code }) => codes.includes(code));
+  return (
+    <>
+      <p className="big">
+        {has(OF_EQUIPMENT)
+          ? 'Buscá a tu supervisor o pedí el equipo en la bodega.'
+          : 'Buscá a tu supervisor.'}
+      </p>
+      {has(OF_CAMERA) && (
+        <p>
+          {has(['equipment_not_seen'])
+            ? 'Si ya lo traés puesto, escaneá otra vez.'
+            : 'También podés escanear otra vez.'}
+        </p>
+      )}
+    </>
+  );
+}
+
+interface AnswerProps {
+  scan: Scan;
+  saved: boolean;
+  /** Undefined when there is no picture that could teach the model. */
+  mistaken: boolean | undefined;
+  onMistaken: () => void;
+  onNext: () => void;
 }
