@@ -7,6 +7,7 @@ const LINE = '#dfe6e3';
 const MARGIN = 42;
 /** Between two columns. */
 const GAP = 8;
+const PHOTO = 110;
 const SIGNATURE = { width: 84, height: 28 };
 
 /** The letters of the standard fonts. Anything else, like an emoji, would come out as noise. */
@@ -56,6 +57,13 @@ export function drawPdf(report: Report): Promise<Buffer> {
       .fillColor(INK)
       .text(known(value), MARGIN + 140, y, { width: width - 140 });
     doc.y = Math.max(after, doc.y) + 3;
+  }
+  if (report.photos?.length) {
+    const top = doc.y + 10;
+    report.photos.forEach((photo, i) => {
+      doc.image(photo, MARGIN + i * (PHOTO + GAP), top, { fit: [PHOTO, PHOTO] });
+    });
+    doc.y = top + PHOTO;
   }
   for (const section of report.sections) drawSection(section);
 

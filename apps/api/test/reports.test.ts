@@ -2,13 +2,13 @@ import { MAX_REPORT_ROWS, reportPeopleSchema } from '@radarepp/schema';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { strFromU8, unzipSync } from 'fflate';
 import { randomUUID } from 'node:crypto';
-import { inflateSync } from 'node:zlib';
 import pg from 'pg';
 import { afterAll, beforeAll, expect, inject, test } from 'vitest';
 import { createApp } from '../src/app.js';
 import { exampleCourse } from '../src/db/seed-course.js';
 import { addDays, today } from '../src/today.js';
 import { testEnv } from './browser.js';
+import { readPdf } from './pdf.js';
 import { newPlant, type Plant } from './plant.js';
 
 const owner = new pg.Client({ connectionString: inject('ownerUrl') });
@@ -37,30 +37,7 @@ async function add(table: string, row: Record<string, unknown>) {
 async function pdf(plant: Plant, path: string, query = '') {
   const response = await plant.browser.send(`/api/reports/${path}/pdf${query}`);
   expect(response.status).toBe(200);
-  expect(response.headers.get('content-type')).toBe('application/pdf');
-  const file = Buffer.from(await response.arrayBuffer()).toString('latin1');
-  expect(file.slice(0, 5)).toBe('%PDF-');
-  const streams = [...file.matchAll(/stream\n([\s\S]*?)\nendstream/g)].flatMap(([, body = '']) => {
-    try {
-      return inflateSync(Buffer.from(body, 'latin1')).toString('latin1');
-    } catch {
-      return [];
-    }
-  });
-  const text = streams
-    .flatMap((stream) =>
-      [...stream.matchAll(/\[(.*?)\] TJ/g)].map(([, parts = '']) =>
-        [...parts.matchAll(/<([0-9a-f]*)>/g)]
-          .map(([, hex = '']) => Buffer.from(hex, 'hex').toString('latin1'))
-          .join(''),
-      ),
-    )
-    .join(' ');
-  return {
-    text: text.replace(/\s+/g, ' '),
-    images: file.split('/Subtype /Image').length - 1,
-    name: /filename="(.*)"/.exec(response.headers.get('content-disposition') ?? '')?.[1],
-  };
+  return readPdf(response);
 }
 
 /** The sheets of the file by name, each one as its XML. */

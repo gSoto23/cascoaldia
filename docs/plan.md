@@ -192,15 +192,25 @@ Las fotos y firmas son privadas. No tienen dirección propia: salen solo por una
 
 ## Cumplimiento en Costa Rica
 
-La cuenta es la responsable de los datos y RadarEPP los trata por encargo. Eso exige un contrato por escrito. **Sin construir al 30 de diciembre de 2026:** la pantalla de solicitudes, la exportación completa, el procedimiento de incidentes y el borrado por plazo. Hacen falta antes de la primera empresa con datos reales. Los plazos salen del [reglamento de la Ley 8968](https://www.tse.go.cr/pdf/normativa/reglamentoleyproteccionpersona.pdf), leído en su texto de 2013; el abogado debe confirmar si hubo cambios.
+La cuenta es la responsable de los datos y RadarEPP los trata por encargo. Eso exige un contrato por escrito. **Sin construir al 31 de diciembre de 2026:** la exportación completa de una cuenta, el procedimiento de incidentes y el borrado por plazo. Hacen falta antes de la primera empresa con datos reales. Los plazos salen de la [Ley 8968](https://www.archivonacional.go.cr/web/normativa/ley8968.docx) y de su [reglamento con la reforma de 2016](https://www.archivonacional.go.cr/web/normativa/reglamento37554.docx); el abogado los debe confirmar.
 
 | Obligación | Cómo la cumple el sistema |
 | --- | --- |
 | Seguir solo las instrucciones del cliente y borrar al terminar (art. 31) | Contrato, exportación completa y borrado con constancia |
-| Responder solicitudes de las personas en 5 días hábiles (art. 18) | Pantalla de solicitudes con fecha límite |
-| Informar un incidente en 5 días hábiles (arts. 38 y 39) | Procedimiento escrito, lista de afectados y texto listo |
-| No conservar datos más de 10 años (art. 11) | Plazo por tipo de dato y borrado automático |
+| Responder solicitudes de las personas en 5 días hábiles (arts. 7 y 18 a 26) | Listo: solicitudes desde el perfil o en papel, con fecha límite, constancia y copia en PDF |
+| Informar un incidente en 5 días hábiles desde que ocurrió, a las personas y a la PRODHAB (arts. 38 y 39) | Procedimiento escrito, lista de afectados y texto listo |
+| No conservar datos más de 10 años desde que termina su uso, salvo las excepciones de la norma (art. 11) | Plazo por tipo de dato y borrado automático |
 | Protocolo, inventario y análisis de riesgos (arts. 32 y 36) | Documentos en el repositorio, al día con cada versión |
+
+### Solicitudes sobre los datos
+
+- La persona la hace en su perfil. Lo que llega en papel lo registra el administrador, que confirma haber visto la cédula o la autorización. Sirve también para quien no está en la lista, como un contacto de emergencia.
+- Los 5 días van de lunes a viernes, sin contar el primero. Los feriados no se descuentan: la fecha puede salir antes de lo que manda la ley, nunca después.
+- Se puede pedir más información una sola vez. Con la respuesta empiezan otros 5 días. El sistema no cierra sola una solicitud sin contestar: lo decide el administrador.
+- La copia trae todo lo guardado sobre la persona y nada de otras: no dice quién entregó, corrigió o dejó pasar, ni muestra el contacto de emergencia. No incluye el registro de avisos que ya se mandaron por correo, que repite ingresos que sí aparecen.
+- La persona la descarga desde su perfil solo cuando la planta respondió que sí.
+- Lo pedido no se puede cambiar ni borrar. Solo se completa y se responde.
+- El aviso por correo a los administradores no dice quién la hizo.
 
 ### Expediente médico
 
@@ -208,6 +218,8 @@ Se construye en la primera versión, con doble candado: el administrador lo habi
 
 ### Preguntas para el abogado
 
+- [ ] ¿Basta el PIN del perfil para comprobar la identidad de quien hace una solicitud (art. 15)?
+- [ ] ¿Cuánto se guarda cada tipo de dato, y qué puede negarse a borrar la planta (arts. 11 y 26)?
 - [ ] ¿Hay que inscribir la base ante PRODHAB, y quién la inscribe: el cliente o RadarEPP?
 - [ ] ¿Basta el permiso escrito para la ficha médica, o debe manejarla un profesional de salud?
 - [ ] ¿Qué valor tiene la firma hecha con el dedo en la entrega de equipo?

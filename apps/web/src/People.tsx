@@ -58,6 +58,7 @@ export function People() {
               <Link to="/pedidos">Pedidos</Link>
               <Link to="/personal/carnes">Carnés</Link>
               <Link to="/personal/carga">Cargar Excel</Link>
+              <Link to="/solicitudes">Solicitudes de datos</Link>
             </>
           )
         }

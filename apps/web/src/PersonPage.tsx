@@ -403,6 +403,16 @@ export function PersonPage() {
         <Download path={`people/${id}`} label={`Historial de ${person.name}`} />
       </section>
 
+      <section className="part row closing">
+        <div className="grow">
+          <h2>Sus datos personales</h2>
+          <p>Si pide una copia, corregirlos o borrarlos, hay 5 días hábiles para responder.</p>
+        </div>
+        <Link className="pill gray small" to="/solicitudes/nueva" state={{ id, name: person.name }}>
+          Registrar su solicitud
+        </Link>
+      </section>
+
       <div className="part">
         <button
           className="link"

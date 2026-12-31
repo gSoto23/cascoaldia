@@ -152,6 +152,18 @@ export class InductionService {
     return found.map((row) => describe(row));
   }
 
+  /** What someone chose in each question, with the words of that day. */
+  async answered(tx: Transaction, personId: string) {
+    const found = await this.attempts(tx, eq(inductionAttempts.personId, personId));
+    return found.map((row) => ({
+      ...describe(row),
+      answers: row.content.questions.map(({ text, options }, i) => ({
+        question: text,
+        chosen: options[row.answers[i] ?? -1] ?? '',
+      })),
+    }));
+  }
+
   /** The exams of everyone between two days, up to a number of them. */
   async takenBetween(tx: Transaction, range: Range, limit: number) {
     const found = await this.attempts(tx, daysBetween(inductionAttempts.takenOn, range), limit);

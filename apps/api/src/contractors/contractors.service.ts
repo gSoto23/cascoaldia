@@ -147,6 +147,17 @@ export class ContractorsService {
       .orderBy(desc(contractorWorkers.createdAt));
   }
 
+  /** The approved payrolls where the manager found someone. */
+  payrollsOf(tx: Transaction, personId: string) {
+    return tx
+      .select({ company: contractors.name, receivedAt: contractorDocuments.createdAt })
+      .from(payrollPeople)
+      .innerJoin(contractorDocuments, eq(contractorDocuments.id, payrollPeople.documentId))
+      .innerJoin(contractors, eq(contractors.id, contractorDocuments.contractorId))
+      .where(eq(payrollPeople.personId, personId))
+      .orderBy(desc(contractorDocuments.createdAt));
+  }
+
   async save(companyId: string, input: ContractorInput, id?: string): Promise<string> {
     const [saved] = await this.database
       .withCompany(companyId, (tx) =>

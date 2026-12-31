@@ -136,6 +136,8 @@ export const conflictSchema = z.object({
     'ADDRESS_TAKEN',
     'MAIL_NOT_SENT',
     'INVITATIONS_FULL',
+    'REQUEST_CHANGED',
+    'REQUESTS_FULL',
   ]),
 });
 export type Conflict = z.infer<typeof conflictSchema>;

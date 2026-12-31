@@ -2411,6 +2411,14 @@ body:has(.decision) {
   margin-bottom: 34px;
 }
 
+.due {
+  padding-bottom: 20px;
+}
+
+.asked-data {
+  padding: 16px 0;
+}
+
 .asked .muted {
   margin-bottom: 12px;
 }
