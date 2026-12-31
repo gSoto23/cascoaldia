@@ -16,7 +16,7 @@ const chips = {
 
 const isKey = (key: string): key is keyof typeof chips => key in chips;
 
-/** What the guards scanned in one day. The day and the filter live in the address. */
+/** What was scanned in one day. The day and the filter live in the address. */
 export function Entries() {
   const [params, setParams] = useSearchParams();
   const day = params.get('dia') ?? '';
@@ -172,7 +172,7 @@ export function Entries() {
                   {data.day === data.today ? 'Hoy no ha entrado nadie' : 'Ese día no entró nadie'}
                 </h2>
                 <p className="muted">
-                  Cuando el guarda escanea un carné, aquí sale quién fue, a qué hora y si pasó.
+                  Cuando se escanea un carné, aquí sale quién fue, a qué hora y si pasó.
                 </p>
                 <Link className="pill gray small" to="/ajustes/porteria">
                   Ver los celulares de portería

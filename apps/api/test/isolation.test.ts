@@ -200,6 +200,12 @@ const rows: Record<string, (company: string) => Record<string, unknown>> = {
     scanned_at: '2026-01-01',
     list_made_at: '2026-01-01',
   }),
+  gate_reviews: (company) => ({
+    company_id: company,
+    entry_id: sameId(company),
+    reviewed_by: 'Persona Inventada',
+    wore: true,
+  }),
   gate_notices: (company) => ({
     company_id: company,
     day: '2026-01-01',
@@ -464,6 +470,7 @@ test('what was signed, taught, answered or scanned cannot be changed or deleted'
     'induction_attempts',
     'induction_corrections',
     'gate_entries',
+    'gate_reviews',
     'account_copies',
     'gate_notices',
     'worker_terms',

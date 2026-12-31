@@ -5,6 +5,7 @@ import {
   type EntryReason,
   type GatePerson,
   LIST_HOURS,
+  type PendingReview,
   reasonText,
 } from '@radarepp/schema';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
@@ -14,6 +15,7 @@ import { fingerprint } from './fingerprint.js';
 import type { List } from './Gate.js';
 import { Camera, useReader } from './Scanner.js';
 import { photo, saveEntry } from './store.js';
+import { finishReview, pendingReview } from './sync.js';
 
 interface Props {
   connection: Connection;
@@ -105,7 +107,15 @@ export function Checking({ connection, list, waiting, online, onHold, onChange }
         {failed && (
           <p role="alert">No se pudo guardar en el celular. Anotá este ingreso en papel.</p>
         )}
-        <Actions result={result} onChange={show} onFinish={finish} onList={() => onChange(true)} />
+        <Actions
+          key={result.entry.id}
+          result={result}
+          checks={list?.checks ?? {}}
+          token={connection.token}
+          onChange={show}
+          onFinish={finish}
+          onList={() => onChange(true)}
+        />
       </Verdict>
     );
   }
@@ -207,13 +217,20 @@ function Verdict({ result, children }: { result: Result; children: ReactNode }) 
 
 interface ActionsProps {
   result: Result;
+  checks: List['checks'];
+  token: string;
   onChange: (next: Result) => Promise<void>;
   onFinish: (change?: Partial<EntryInput>) => Promise<void>;
   onList: () => Promise<void>;
 }
 
-function Actions({ result, onChange, onFinish, onList }: ActionsProps) {
+function Actions({ result, checks, token, onChange, onFinish, onList }: ActionsProps) {
   const { entry, person, old } = result;
+  const [choosing, setChoosing] = useState(false);
+  const [lacks, setLacks] = useState<ReadonlySet<string>>(new Set());
+  const [wore, setWore] = useState(false);
+  const mayEnter = entry.passed || Boolean(old);
+  const review = usePendingReview(token, mayEnter ? person?.id : undefined);
   if (!person) {
     return (
       <>
@@ -228,8 +245,89 @@ function Actions({ result, onChange, onFinish, onList }: ActionsProps) {
     );
   }
   const other = entry.reasons.some(({ code }) => code === 'other_person');
+  // Two helmets of the same name are one thing to look at.
+  const items = [...new Map(person.equipment.map((item) => [item.name, item])).values()];
+  const lacking = items.filter(({ name }) => lacks.has(name));
+  const stops = lacking.some(({ picture }) => checks[picture] === 'block');
+  const without = (passed: boolean) =>
+    void onFinish({
+      passed,
+      reasons: lacking.map(({ name }) => ({ code: 'equipment_not_worn', name })),
+    });
+
+  if (choosing) {
+    return (
+      <>
+        <p className="big">Tocá lo que le falta</p>
+        <Equipment
+          items={items}
+          checks={checks}
+          lacks={lacks}
+          onChange={(name) => {
+            const next = new Set(lacks);
+            if (!next.delete(name)) next.add(name);
+            setLacks(next);
+          }}
+        />
+        {stops && <p className="error">Lo que le falta es obligatorio.</p>}
+        <button
+          className="pill"
+          disabled={lacking.length === 0}
+          onClick={() => {
+            without(false);
+          }}
+        >
+          No entra
+        </button>
+        {!stops && (
+          <button
+            className="pill gray"
+            disabled={lacking.length === 0}
+            onClick={() => {
+              without(true);
+            }}
+          >
+            Entra con aviso
+          </button>
+        )}
+        <button
+          className="link"
+          onClick={() => {
+            setChoosing(false);
+            setLacks(new Set());
+          }}
+        >
+          Volver
+        </button>
+      </>
+    );
+  }
+
   return (
     <>
+      {mayEnter && !other && items.length > 0 && (
+        <>
+          <p className="big">Revisá que traiga puesto:</p>
+          <Equipment items={items} checks={checks} />
+        </>
+      )}
+      {review && (
+        <>
+          <p>
+            La estación no dejó pasar a esta persona. {review.reasons.map(reasonText).join(' ')}
+          </p>
+          <label className="accept">
+            <input
+              type="checkbox"
+              checked={wore}
+              onChange={(event) => {
+                setWore(event.target.checked);
+              }}
+            />
+            <span>La estación se equivocó: sí cumplía</span>
+          </label>
+        </>
+      )}
       {old && !other ? (
         <>
           <button className="pill" onClick={() => void onFinish({ passed: true })}>
@@ -240,8 +338,33 @@ function Actions({ result, onChange, onFinish, onList }: ActionsProps) {
           </button>
         </>
       ) : (
-        <button className="pill" onClick={() => void onFinish()}>
-          {entry.passed ? 'Es la persona: entra' : 'Siguiente'}
+        <button
+          className="pill"
+          onClick={() => {
+            if (review && entry.passed) {
+              // Passing closes it anyway. This only says who was right.
+              finishReview(token, review.id, wore).catch((error: unknown) => {
+                console.warn('The review was not sent', error);
+              });
+            }
+            void onFinish();
+          }}
+        >
+          {!entry.passed
+            ? 'Siguiente'
+            : items.length > 0
+              ? 'Es la persona y lo trae: entra'
+              : 'Es la persona: entra'}
+        </button>
+      )}
+      {entry.passed && items.length > 0 && (
+        <button
+          className="pill gray"
+          onClick={() => {
+            setChoosing(true);
+          }}
+        >
+          Le falta equipo
         </button>
       )}
       {!other && (
@@ -259,6 +382,70 @@ function Actions({ result, onChange, onFinish, onList }: ActionsProps) {
       )}
     </>
   );
+}
+
+interface EquipmentProps {
+  items: GatePerson['equipment'];
+  checks: List['checks'];
+  lacks?: ReadonlySet<string>;
+  onChange?: (name: string) => void;
+}
+
+/** What the guard looks at. With `onChange`, each one can be marked as missing. */
+function Equipment({ items, checks, lacks, onChange }: EquipmentProps) {
+  return (
+    <ul className="toCheck" aria-label="Equipo por revisar">
+      {items.map(({ name, picture }) => {
+        const lacking = lacks?.has(name) ?? false;
+        const content = (
+          <>
+            <Sign tone={lacking ? 'stop' : 'do'} show={picture} size={40} />
+            <span>
+              {name}
+              {checks[picture] === 'block' && <small>Obligatorio</small>}
+            </span>
+          </>
+        );
+        return (
+          <li key={name}>
+            {onChange ? (
+              <button
+                aria-pressed={lacking}
+                onClick={() => {
+                  onChange(name);
+                }}
+              >
+                {content}
+              </button>
+            ) : (
+              content
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** Only with signal. Without it, the guard decides the same. */
+function usePendingReview(token: string, personId: string | undefined) {
+  const [review, setReview] = useState<PendingReview['review']>(null);
+  useEffect(() => {
+    if (!personId || !navigator.onLine) return;
+    let closed = false;
+    pendingReview(token, personId).then(
+      (found) => {
+        if (!closed) setReview(found);
+      },
+      (error: unknown) => {
+        console.warn('The phone does not know if a station stopped this person', error);
+      },
+    );
+    return () => {
+      closed = true;
+    };
+  }, [token, personId]);
+  return review;
 }
 
 /** From the phone, not from the server. */

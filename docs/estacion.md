@@ -21,9 +21,24 @@ Mientras espera, un dibujo animado repite los pasos: escanear, retroceder a la m
 3. Después la cámara busca el casco, el chaleco y la cara. El equipo cuenta como visto cuando sale en dos fotos seguidas.
 4. A los 10 segundos pide mostrar lo que falta, y espera 10 más. Un dibujo al lado de la cámara enseña cómo: ponerse el casco, ponerse el chaleco o mirar de frente.
 5. Si algo no se vio o no se confirmó, la persona pasa con un aviso o no pasa. Lo decide el administrador para cada tipo de equipo.
-6. Cuando no pasa por la estación, el guarda puede dejarla pasar con su nombre y el PIN. Queda escrito en Ingresos.
+6. Cuando no pasa, la pantalla le dice que busque a su supervisor. Si le falta equipo, también que lo pida en la bodega. La estación no tiene ningún botón para dejar pasar a alguien.
 
-Qué se revisa se escoge en Ajustes, entre el equipo que piden los puestos. A cada persona se le revisa solo lo de su puesto. En Ingresos se distingue lo que la cámara no vio de lo que la persona no confirmó. Una respuesta en la pantalla no es una revisión: el guarda tiene que poder ver la estación.
+### Revisión manual
+
+La estación funciona sin guarda. A quien ella detuvo lo revisa una persona:
+
+- Sale en «Detenidos en la estación», en Hoy, y les llega un correo a los administradores, una vez al día por persona. A la bodega no le llega nada: solo entrega equipo y maneja pedidos.
+- El equipo de salud ocupacional puede ser de varias personas. Con que una lo marque como listo basta: se quita para todas y queda escrito quién fue y a qué hora.
+- También se cierra solo cuando la persona pasa después, o cuando la revisan con un celular de portería. Sin revisar, deja de salir a los 30 días.
+- Para dejarla entrar, se escanea su carné con un celular de portería. Ahí se marca si la estación se equivocó.
+
+### Con el celular de portería
+
+La cámara del celular solo lee el carné. El teléfono enseña el equipo que pide el puesto y cuál es obligatorio, y el encargado de seguridad lo revisa con los ojos. Si falta algo que no es obligatorio puede entrar con aviso. Si es obligatorio, no entra.
+
+### Qué revisa
+
+Qué se revisa se escoge en Ajustes, entre el equipo que piden los puestos. A cada persona se le revisa solo lo de su puesto. En Ingresos se distingue lo que la cámara no vio de lo que la persona no confirmó. Una respuesta en la pantalla no es una revisión: nadie comprueba que sea cierta.
 
 Si el programa no responde, se trata como si no hubiera visto nada, con el motivo «La cámara no pudo revisar».
 
@@ -42,7 +57,7 @@ Si la planta lo enciende, se guarda la foto cuando el modelo dudó o se equivoc�
 
 ## Internet
 
-La estación trabaja con la última lista, igual que un celular de portería, y revisa el equipo sin internet. La cara sí lo necesita. Donde no hay conexión, se usa el wifi de un celular que comparta datos. Con una lista de más de 24 horas, nadie pasa sin el guarda.
+La estación trabaja con la última lista, igual que un celular de portería, y revisa el equipo sin internet. La cara sí lo necesita. Donde no hay conexión, se usa el wifi de un celular que comparta datos. Con una lista de más de 24 horas, nadie pasa por la estación.
 
 ## Modelos
 
@@ -67,9 +82,9 @@ Amazon Rekognition compara solo la cara, y solo donde la planta lo encendió y l
 
 Basta una respuesta buena. Si no, prueba hasta 5 veces, cada 3 segundos. Cada comparación cuesta cerca de $0.001, y una estación no puede pedir más de 30 por minuto.
 
-Sin internet, o si Amazon no responde, el guarda confirma a la persona. En Ingresos queda como un motivo distinto a «no confirmó que fuera la persona».
+Sin internet, o si Amazon no responde, la persona no pasa por la estación y la revisan con el celular. En Ingresos queda como un motivo distinto a «no confirmó que fuera la persona».
 
-No distingue una cara de una foto impresa o de una pantalla: el guarda tiene que poder ver la estación.
+No distingue una cara de una foto impresa o de una pantalla. Sin nadie cerca, alguien puede aprovecharlo.
 
 ### Cómo se enciende en un ambiente
 

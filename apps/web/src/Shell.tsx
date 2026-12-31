@@ -26,6 +26,7 @@ const inside: Record<string, string> = {
   pedidos: '/personal',
   entregar: '/personal',
   reportes: '/ingresos',
+  'estacion-detenidos': '/ingresos',
   solicitudes: '/personal',
 };
 const ofWarehouse = [

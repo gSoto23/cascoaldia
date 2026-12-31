@@ -536,7 +536,7 @@ describe('the station', () => {
       const mails = await readMail(inject('mailUrl'), plant.email);
       const text = JSON.stringify(mails);
       expect(text).toContain('Hoy no pasó en la portería');
-      expect(text).toContain('la estación no pudo confirmar');
+      expect(text).toContain('le faltaba algo o no se pudo confirmar');
       expect(text).not.toContain('Beto Dos');
       // What was missing stays inside.
       expect(text).not.toContain('Casco');

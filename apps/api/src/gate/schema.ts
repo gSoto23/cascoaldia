@@ -51,6 +51,7 @@ export const gateEntries = pgTable(
     createdAt: createdAt(),
   },
   (t) => [
+    unique().on(t.companyId, t.id),
     index().on(t.companyId, t.personId),
     index().on(t.companyId, t.scannedAt),
     foreignKey({
@@ -60,6 +61,28 @@ export const gateEntries = pgTable(
     foreignKey({
       columns: [t.companyId, t.personId],
       foreignColumns: [people.companyId, people.id],
+    }).onDelete('cascade'),
+  ],
+).enableRLS();
+
+/** Who checked by hand someone that a station stopped. Once is enough for the whole team. */
+export const gateReviews = pgTable(
+  'gate_reviews',
+  {
+    companyId: companyId(),
+    entryId: uuid('entry_id').notNull(),
+    /** The manager, or the phone of the guard. */
+    reviewedBy: text('reviewed_by').notNull(),
+    /** The person was right, and the station was not. */
+    wore: boolean().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.companyId, t.entryId] }),
+    index().on(t.companyId, t.createdAt),
+    foreignKey({
+      columns: [t.companyId, t.entryId],
+      foreignColumns: [gateEntries.companyId, gateEntries.id],
     }).onDelete('cascade'),
   ],
 ).enableRLS();

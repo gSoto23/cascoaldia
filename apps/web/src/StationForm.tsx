@@ -143,7 +143,7 @@ export function StationForm({ settings, catalog, reload }: Props) {
               <b>La cara</b>
               <small>
                 {faceReady
-                  ? 'La compara con la foto del carné, solo de quien lo aceptó en su perfil. Usa Amazon y necesita internet. Si no coincide, no pasa sin el guarda.'
+                  ? 'La compara con la foto del carné, solo de quien lo aceptó en su perfil. Usa Amazon y necesita internet. Si no coincide, no pasa hasta que alguien revise.'
                   : 'Todavía no está disponible.'}
               </small>
             </span>
@@ -236,8 +236,9 @@ export function StationForm({ settings, catalog, reload }: Props) {
 
       <h3>Si no hay internet</h3>
       <p className="muted">
-        La estación sigue con la última lista, hasta por 24 horas. El guarda confirma la cara.
-        También podés conectarla al wifi de un celular que comparta sus datos.
+        La estación sigue con la última lista, hasta por 24 horas. La cara no se puede confirmar:
+        esas personas pasan con el celular de portería. También podés conectarla al wifi de un
+        celular que comparta sus datos.
       </p>
     </section>
   );

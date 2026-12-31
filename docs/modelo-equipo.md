@@ -117,8 +117,8 @@ Decidido por Gerardo el 31 de diciembre de 2026: se entrena con las fotos de la 
 | Motivo          | Cuándo                                                                                                                      |
 | --------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | Dudó            | La seguridad del modelo quedó cerca del límite, dejó de ver una pieza que había visto en la foto anterior, o no la encontró |
-| No vio algo     | El guarda deja pasar a la persona y marca que sí lo traía                                                                   |
-| Vio algo de más | Alguien toca «La estación se equivocó» cuando pasa                                                                          |
+| No vio algo     | Quien revisa a mano marca que la persona sí cumplía, o alguien toca «La estación se equivocó» cuando pasa con aviso         |
+| Vio algo de más | Alguien toca «La estación se equivocó» cuando pasa sin aviso                                                                |
 
 Es una foto por ingreso, y nunca más de 300 por planta en un día.
 

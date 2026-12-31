@@ -6,6 +6,7 @@ import { type CopyFile, day, type Names, pathOf, type Topic, yes } from '../copi
 import {
   gateEntries,
   gatePhones,
+  gateReviews,
   stationSettings,
   trainingPictures,
   trainingRefusals,
@@ -51,6 +52,36 @@ const entriesTopic: Topic = {
       phone,
       day(entry.listMadeAt),
       clock.format(entry.listMadeAt),
+    ]),
+};
+
+const reviewsTopic: Topic = {
+  name: 'Revisiones de la estación',
+  tables: ['gate_reviews'],
+  columns: [
+    ['Fecha del ingreso', 0.16],
+    ['Persona', 0.3],
+    ['Resultado', 0.2],
+    ['Lo revisó', 0.3],
+    ['Fecha', 0.12],
+    ['Hora', 0.1],
+  ],
+  rows: async (tx, { limit, offset }, names) =>
+    (
+      await tx
+        .select({ review: gateReviews, entry: gateEntries })
+        .from(gateReviews)
+        .innerJoin(gateEntries, eq(gateEntries.id, gateReviews.entryId))
+        .orderBy(gateReviews.createdAt, gateReviews.entryId)
+        .limit(limit)
+        .offset(offset)
+    ).map(({ review, entry }) => [
+      day(entry.scannedAt),
+      names.get(entry.personId ?? '') ?? '',
+      review.wore ? 'Sí cumplía' : 'No cumplía',
+      review.reviewedBy,
+      day(review.createdAt),
+      clock.format(review.createdAt),
     ]),
 };
 
@@ -162,4 +193,11 @@ export async function trainingFiles(
   }));
 }
 
-export const gateTopics = [entriesTopic, phonesTopic, stationTopic, trainingTopic, refusalsTopic];
+export const gateTopics = [
+  entriesTopic,
+  reviewsTopic,
+  phonesTopic,
+  stationTopic,
+  trainingTopic,
+  refusalsTopic,
+];

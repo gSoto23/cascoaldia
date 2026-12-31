@@ -123,7 +123,7 @@ test('la portería trabaja en modo avión, y al volver la señal envía todo una
     await expect(heading(phone, 'Pasa')).toBeVisible();
     await expect(heading(phone, 'Ana Inventada')).toBeVisible();
     await expectNoOverflow(phone);
-    await phone.getByRole('button', { name: 'Es la persona: entra' }).click();
+    await phone.getByRole('button', { name: 'Es la persona y lo trae: entra' }).click();
 
     await read(phone, beto.badge);
     await expect(heading(phone, 'No pasa')).toBeVisible();
@@ -236,7 +236,7 @@ test('la cámara lee el carné', async ({ page, browserName }) => {
     await expect(heading(phone, 'Ana Inventada')).toBeVisible();
     // The badge stays in front of the camera, and it is still one entry.
     expect((await kept(phone)).entries).toBe(1);
-    await phone.getByRole('button', { name: 'Es la persona: entra' }).click();
+    await phone.getByRole('button', { name: 'Es la persona y lo trae: entra' }).click();
     await expect(heading(phone, 'Portería principal')).toBeVisible();
     await expect.poll(async () => (await kept(phone)).entries).toBe(0);
     expect(problems).toEqual([]);
@@ -259,4 +259,119 @@ test('la regla decide igual en el navegador del celular', async ({ page }) => {
     { subjects: cases.map(({ subject }) => subject), day: DAY },
   );
   expect(decided).toEqual(cases.map(({ reasons }) => ({ passes: reasons.length === 0, reasons })));
+});
+
+test('the guard looks at the equipment that the phone says', async ({ page, browser }) => {
+  test.slow();
+  const ana = await company.person('Ana Inventada', { induction: LATER, helmet: LATER });
+  await signIn(page);
+  const outside = await browser.newContext(test.info().project.use);
+  const phone = await outside.newPage();
+  const problems = watch(phone);
+  await connect(phone, await newCode(page));
+  const checks = phone.getByRole('list', { name: 'Equipo por revisar' });
+
+  await read(phone, ana.badge);
+  await expect(checks.getByRole('listitem')).toHaveText(['Casco']);
+  await expectNoOverflow(phone);
+  await phone.getByRole('button', { name: 'Le falta equipo' }).click();
+  await expect(phone.getByRole('button', { name: 'Entra con aviso' })).toBeDisabled();
+  await checks.getByRole('button', { name: 'Casco' }).click();
+  await expectNoOverflow(phone);
+  await phone.getByRole('button', { name: 'Entra con aviso' }).click();
+  await expect(heading(phone, 'Portería principal')).toBeVisible();
+
+  // A scan while something else is being sent does not leave before the guard decides.
+  await phone.route('**/gate-access/list', async (route) => {
+    await phone.waitForTimeout(1500);
+    await route.continue();
+  });
+  await phone.getByRole('button', { name: 'actualizar' }).click();
+  await phone.evaluate(() => dispatchEvent(new Event('online')));
+  await read(phone, ana.badge);
+  await phone.waitForTimeout(3500);
+  await phone.getByRole('button', { name: 'No es la persona de la foto' }).click();
+  await phone.getByRole('button', { name: 'Siguiente' }).click();
+  await phone.unroute('**/gate-access/list');
+  await expect(async () => {
+    await page.goto(company.at('/ingresos'));
+    await expect(page.getByText('No es la persona del carné.')).toBeVisible({ timeout: 2000 });
+  }).toPass();
+
+  // What the plant made obligatory does not enter.
+  await page.goto(company.at('/ajustes/estacion'));
+  await page.getByLabel('Si falta: casco').selectOption('Si falta, no pasa');
+  await expect(page.getByText('Guardado.')).toBeVisible();
+  await phone.getByRole('button', { name: 'actualizar' }).click();
+  await expect(async () => {
+    await read(phone, ana.badge);
+    await expect(phone.getByText('Obligatorio')).toBeVisible({ timeout: 2000 });
+  }).toPass();
+  await phone.getByRole('button', { name: 'Le falta equipo' }).click();
+  await checks.getByRole('button', { name: 'Casco' }).click();
+  await expect(phone.getByRole('button', { name: 'Entra con aviso' })).toBeHidden();
+  await phone.getByRole('button', { name: 'No entra' }).click();
+  await expect(heading(phone, 'Portería principal')).toBeVisible();
+
+  await expect(async () => {
+    await page.goto(company.at('/ingresos'));
+    await expect(page.getByLabel('Pasó con aviso')).toBeVisible({ timeout: 2000 });
+    await expect(page.getByLabel('No pasó', { exact: true })).toHaveCount(2, { timeout: 2000 });
+  }).toPass();
+  await expect(page.getByText('No traía puesto: casco.')).toHaveCount(2);
+  await outside.close();
+  expect(problems).toEqual([]);
+});
+
+test('who the station stopped is checked once, with the phone', async ({ page, browser }) => {
+  const ana = await company.person('Ana Inventada', { induction: LATER, helmet: LATER });
+  await signIn(page);
+  const outside = await browser.newContext(test.info().project.use);
+  const phone = await outside.newPage();
+  const problems = watch(phone);
+  await connect(phone, await newCode(page));
+  // A station that stopped Ana, without its screen.
+  await page.evaluate(
+    async ({ api, personId }) => {
+      const call = async (path: string, body: unknown, token?: string) => {
+        const response = await fetch(api + path, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', ...(token && { 'x-link': token }) },
+          body: JSON.stringify(body),
+        });
+        if (!response.ok) throw new Error(`${path}: ${response.status}`);
+        return response;
+      };
+      const read = async (response: Response) =>
+        ((await response.json()) as { token: string }).token;
+      const code = await read(await call('/gate-phones', { name: 'Estación norte' }));
+      const token = await read(await call('/gate-connect', {}, code));
+      const now = new Date().toISOString();
+      const reasons = [{ code: 'equipment_not_seen', name: 'Casco' }];
+      const entry = { id: crypto.randomUUID(), personId, passed: false, reasons };
+      const entries = [{ ...entry, scannedAt: now, listMadeAt: now }];
+      await call('/gate-access/entries', { entries }, token);
+    },
+    { api: company.at('/api'), personId: ana.id },
+  );
+  await page.goto(company.at('/hoy'));
+  await page.getByRole('link', { name: 'Detenidos en la estación 1' }).click();
+  await expect(page.getByText('La cámara no vio: casco.')).toBeVisible();
+  await expectNoOverflow(page);
+
+  await read(phone, ana.badge);
+  await expect(phone.getByText('La estación no dejó pasar a esta persona.')).toBeVisible();
+  await phone.getByLabel('La estación se equivocó: sí cumplía').check();
+  await expectNoOverflow(phone);
+  await phone.getByRole('button', { name: 'Es la persona y lo trae: entra' }).click();
+  await expect(heading(phone, 'Portería principal')).toBeVisible();
+
+  // Ready for everybody, with who did it.
+  await expect(async () => {
+    await page.reload();
+    await expect(page.getByText('Lo revisó Portería principal')).toBeVisible({ timeout: 2000 });
+  }).toPass();
+  await expect(page.getByText('Nadie espera una revisión.')).toBeVisible();
+  await outside.close();
+  expect(problems).toEqual([]);
 });

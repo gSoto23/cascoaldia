@@ -1998,7 +1998,7 @@ small.capital {
   grid-area: sign;
 }
 
-.entries .scanned {
+:is(.entries, .reviews) .scanned {
   grid-area: who;
   color: inherit;
   font-size: 19px;
@@ -4520,4 +4520,61 @@ fieldset legend {
 .join p a,
 .join-done a {
   color: var(--blue);
+}
+
+/* What the guard looks at. */
+.decision .toCheck {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 10px 20px;
+  color: inherit;
+}
+
+.toCheck li,
+.toCheck button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  text-align: left;
+}
+
+.toCheck button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.toCheck svg {
+  flex: none;
+}
+
+.toCheck small {
+  display: block;
+}
+
+.reviews li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  padding: 14px 0;
+}
+
+.reviews .grow {
+  min-width: min(100%, 200px);
+  flex: 1;
+}
+
+.reviews small {
+  display: block;
+}
+
+.reviews .buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }

@@ -71,7 +71,10 @@ export function TermsOfUse() {
         <li>No revisa que el equipo esté en buen estado ni que se esté usando.</li>
         <li>No avala ni certifica cursos: el contenido lo publica cada planta.</li>
         <li>No confirma que una póliza o un documento sea auténtico: lo revisa la planta.</li>
-        <li>No decide por el guarda ni por la planta quién entra.</li>
+        <li>
+          La estación aplica las reglas que la planta escoge, y puede equivocarse. La planta decide
+          quién entra y tiene que revisar a quien la estación detuvo.
+        </li>
       </ul>
 
       <h2>5. Tu cuenta</h2>

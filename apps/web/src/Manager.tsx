@@ -12,6 +12,7 @@ import { AccidentPage } from './AccidentPage.js';
 import { Accidents, AccidentSettings } from './Accidents.js';
 import { ChoosePerson, Deliver } from './Deliver.js';
 import { Entries } from './Entries.js';
+import { Reviews } from './Reviews.js';
 import { OrderPage, Orders } from './Orders.js';
 import { Reports } from './Reports.js';
 import { Joins } from './Joins.js';
@@ -95,6 +96,7 @@ export function Manager({ me, onChange, onSignOut }: Props) {
           <Route path="/contratistas/:id/editar" element={<ContractorForm />} />
           <Route path="/contratistas/:id/personas/:workerId" element={<Permit />} />
           <Route path="/ingresos" element={<Entries />} />
+          <Route path="/estacion-detenidos" element={<Reviews />} />
           <Route path="/accidentes" element={<Accidents />} />
           <Route path="/accidentes/datos" element={<AccidentSettings />} />
           <Route path="/accidentes/nuevo" element={<AccidentForm />} />

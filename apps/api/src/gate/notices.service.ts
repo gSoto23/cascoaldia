@@ -78,6 +78,8 @@ ${lines.map((line) => `- ${line}`).join('\n')}
 
 Mirá el motivo en ${url}/ingresos
 
+A quien detuvo la estación hay que revisarlo una vez, y se marca como listo en ${url}/estacion-detenidos
+
 Este aviso llega una vez al día por cada persona o contratista.
 
 RadarEPP
@@ -86,8 +88,8 @@ RadarEPP
 
 const alertMail = (to: string, lines: string[], url: string): Mail => ({
   to,
-  subject: 'Alguien pasó con un aviso de la estación',
-  text: `Hoy pasó, pero la estación no pudo confirmar algo:
+  subject: 'Alguien pasó con un aviso',
+  text: `Hoy pasó, pero le faltaba algo o no se pudo confirmar:
 
 ${lines.map((line) => `- ${line}`).join('\n')}
 

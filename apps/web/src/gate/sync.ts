@@ -6,6 +6,7 @@ import {
   gateListSchema,
   LINK_HEADER,
   MAX_ENTRIES,
+  pendingReviewSchema,
   type TrainingPicture,
 } from '@radarepp/schema';
 import {
@@ -52,7 +53,7 @@ export async function connect(code: string): Promise<Connection> {
   // What is still waiting belongs to the previous connection, and is erased below. Only a phone that
   // was disconnected loses it: any other failure stops here, to try again.
   if (previous) {
-    await sendEntries(previous.token).catch((error: unknown) => {
+    await sendEntries(previous.token, () => undefined).catch((error: unknown) => {
       if (!(error instanceof Refused)) throw error;
     });
   }
@@ -68,6 +69,16 @@ export async function confirmFace(token: string, personId: string, picture: Blob
   return faceAnswerSchema.parse(await response.json()).same;
 }
 
+/** If a station stopped this person before. Without signal, nobody knows. */
+export async function pendingReview(token: string, personId: string) {
+  const response = await ask(`/gate-access/people/${personId}/review`, token, undefined, 5000);
+  return pendingReviewSchema.parse(await response.json()).review;
+}
+
+export async function finishReview(token: string, id: string, wore: boolean): Promise<void> {
+  await ask(`/gate-access/reviews/${id}`, token, { wore });
+}
+
 /** Only of who accepted it: the server checks it again. */
 export async function keepPicture(
   token: string,
@@ -79,9 +90,13 @@ export async function keepPicture(
   await ask(`/gate-access/people/${personId}/training?${about.toString()}`, token, picture);
 }
 
-/** `held` is on the screen right now, and may still change. */
-async function sendEntries(token: string, held?: string): Promise<boolean> {
-  const waiting = (await entries()).filter((entry) => entry.id !== held);
+/**
+ * `held` says what is on the screen, and may still change. Asked at the last moment: someone may have
+ * scanned while this waited its turn, and what the server gets first is what stays.
+ */
+async function sendEntries(token: string, held: () => string | undefined): Promise<boolean> {
+  const kept = await entries();
+  const waiting = kept.filter((entry) => entry.id !== held());
   for (let i = 0; i < waiting.length; i += MAX_ENTRIES) {
     const batch = waiting.slice(i, i + MAX_ENTRIES);
     await ask('/gate-access/entries', token, { entries: batch });
@@ -116,7 +131,7 @@ let running: Promise<unknown> = Promise.resolve();
  * Sends what waits, and brings the list when it is not fresh. One at a time.
  * Says if the server answered: with nothing to ask, nobody knows if there is signal.
  */
-export function sync(held?: string, now = false): Promise<boolean> {
+export function sync(held: () => string | undefined, now = false): Promise<boolean> {
   const work = async () => {
     const connection = await recall('connection');
     if (!connection) return false;

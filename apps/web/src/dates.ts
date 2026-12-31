@@ -1,4 +1,4 @@
-import { dayOf } from '@radarepp/rules';
+import { dayOf, TIME_ZONE } from '@radarepp/rules';
 import { daysUntil } from '@radarepp/schema';
 
 /** The day in Costa Rica, wherever the browser is. */
@@ -35,3 +35,13 @@ export const written = (value: string) =>
     year: 'numeric',
     timeZone: 'UTC',
   }).format(day(value));
+
+/** `31 dic, 10:32 a. m.` */
+export const moment = (value: string) =>
+  new Intl.DateTimeFormat('es-CR', {
+    day: 'numeric',
+    month: 'short',
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone: TIME_ZONE,
+  }).format(new Date(value));

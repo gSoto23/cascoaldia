@@ -1,5 +1,4 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { TIME_ZONE } from '@radarepp/rules';
 import {
   type Entries,
   type EntriesQuery,
@@ -23,6 +22,7 @@ import { NoticesService } from './notices.service.js';
 import type { Phone } from './phones.service.js';
 import { gateEntries, gatePhones } from './schema.js';
 import { StationService } from './station.service.js';
+import { startOf } from './time.js';
 import { TrainingService } from './training.service.js';
 
 const fingerprint = (code: string) => createHash('sha256').update(code).digest('hex');
@@ -207,8 +207,6 @@ export class GateService {
     }));
   }
 }
-
-const startOf = (day: string) => sql`(${day}::timestamp at time zone ${TIME_ZONE})`;
 
 const scannedIn = ({ from, to }: Range) =>
   and(

@@ -86,6 +86,11 @@ export class TrainingService implements OnApplicationShutdown {
     });
   }
 
+  /** Someone looked, and the equipment was there. */
+  async missed(tx: Transaction, id: string): Promise<void> {
+    await tx.update(trainingPictures).set({ why: 'missed' }).where(eq(trainingPictures.id, id));
+  }
+
   total(companyId: string): Promise<number> {
     return this.database.withCompany(companyId, (tx) => tx.$count(trainingPictures));
   }

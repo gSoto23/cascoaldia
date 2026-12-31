@@ -73,7 +73,7 @@ export const TRAINING_DAYS = 180;
 export const trainingPictureSchema = z.object({
   /** The one of the entry. */
   id: z.uuid(),
-  /** The model was not sure, the guard says it missed something, or that it saw what was not there. */
+  /** The model was not sure, someone says it missed something, or that it saw what was not there. */
   why: z.enum(['doubt', 'missed', 'wrong']),
   saw: z
     .string()
@@ -137,7 +137,9 @@ export const entryReasonSchema = z.object({
     'unknown_badge',
     'other_person',
     'not_confirmed',
-    /** The guard decided against the station. The name is of the guard. */
+    /** The guard looked, and the person did not wear it. */
+    'equipment_not_worn',
+    /** Before, a guard could decide against the station. Kept to read those entries. */
     'let_through',
   ]),
   name: z.string().max(80).optional(),
@@ -165,9 +167,37 @@ export type EntriesInput = z.infer<typeof entriesInputSchema>;
 export const isOfStation = ({ code }: EntryReason) =>
   (STATION_REASONS as readonly string[]).includes(code);
 
-/** Someone passed, but the station missed something. */
+/** Someone passed without something, seen by the station or by the guard. */
 export const passedWithAlert = ({ passed, reasons }: Pick<EntryInput, 'passed' | 'reasons'>) =>
-  passed && reasons.some(isOfStation);
+  passed && reasons.some((reason) => isOfStation(reason) || reason.code === 'equipment_not_worn');
+
+/** After this, someone stopped by a station and never checked no longer waits. */
+export const REVIEW_DAYS = 30;
+
+const stoppedSchema = z.object({
+  /** The one of the entry. */
+  id: z.uuid(),
+  scannedAt: z.iso.datetime(),
+  reasons: z.array(entryReasonSchema),
+  phone: z.string(),
+  person: z.object({ id: z.uuid(), name: z.string() }),
+});
+
+export const reviewsSchema = z.object({
+  /** The last scan of each person stopped by a station, until one of the team checks it. */
+  waiting: z.array(stoppedSchema),
+  /** Of today, so the rest of the team sees who did it. */
+  done: z.array(stoppedSchema.extend({ by: z.string(), at: z.iso.datetime(), wore: z.boolean() })),
+});
+export type Reviews = z.infer<typeof reviewsSchema>;
+
+/** If the person was right, and the station was not. */
+export const reviewInputSchema = z.object({ wore: z.boolean() });
+
+export const pendingReviewSchema = z.object({
+  review: stoppedSchema.pick({ id: true, reasons: true }).nullable(),
+});
+export type PendingReview = z.infer<typeof pendingReviewSchema>;
 
 /** After this, a list may be wrong and the guard has to ask. */
 export const LIST_HOURS = 24;
