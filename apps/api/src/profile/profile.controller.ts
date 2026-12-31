@@ -36,6 +36,7 @@ import {
 import type { Request } from 'express';
 import { Public } from '../access/access.guard.js';
 import { AccessService } from '../access/access.service.js';
+import { KeptByBrowser } from '../files/kept.js';
 import { readFile } from '../files/body.js';
 import { CurrentWorker, WorkerGuard } from '../induction/worker.guard.js';
 import type { WorkerHolder } from '../induction/worker.service.js';
@@ -212,6 +213,7 @@ export class ProfileController {
   }
 
   @Get('photo')
+  @KeptByBrowser()
   async photo(@CurrentWorkerPhone() phone: WorkerPhone): Promise<StreamableFile> {
     return new StreamableFile(await this.profiles.photo(phone), { type: 'image/jpeg' });
   }

@@ -32,6 +32,7 @@ import {
 import type { Request } from 'express';
 import { AlsoForWarehouse, CurrentManager } from '../access/access.guard.js';
 import type { Manager } from '../access/access.service.js';
+import { KeptByBrowser } from '../files/kept.js';
 import { readFile } from '../files/body.js';
 import { Validate } from '../validate.js';
 import { PeopleService } from './people.service.js';
@@ -118,6 +119,7 @@ export class PeopleController {
 
   @AlsoForWarehouse()
   @Get(':id/photo')
+  @KeptByBrowser()
   async photo(
     @CurrentManager() { companyId }: Manager,
     @Param('id', ParseUUIDPipe) id: string,
@@ -129,6 +131,7 @@ export class PeopleController {
 
   @AlsoForWarehouse()
   @Get(':id/photo/small')
+  @KeptByBrowser()
   async smallPhoto(
     @CurrentManager() { companyId }: Manager,
     @Param('id', ParseUUIDPipe) id: string,
@@ -140,6 +143,7 @@ export class PeopleController {
 
   /** One the person sent, before it is approved. */
   @Get(':id/photos/:photoId')
+  @KeptByBrowser()
   async proposedPhoto(
     @CurrentManager() { companyId }: Manager,
     @Param('id', ParseUUIDPipe) id: string,

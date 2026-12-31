@@ -654,6 +654,9 @@ Dependencias nuevas: `onnxruntime-node` corre los modelos en el procesador de la
 | Ingreso repetido | El celular le pone el número. Mandarlo varias veces lo guarda una | Con mala señal la respuesta se pierde y hay que mandarlo otra vez |
 | Mucha gente a la vez | La base atiende 10 a la vez por cada tipo de acceso y el resto espera. A los 10 segundos se rechaza | El celular conserva el ingreso y lo vuelve a mandar |
 | Listas | El servidor busca, filtra y manda 50 a la vez | Usuarios de una planta de 5.000 pesaba 3 MB y ahora 33 KB |
+| Fotos en el navegador | Las del personal y el logo se quedan 7 días, solo para la sesión que las vio. Su dirección cambia cuando cambia la foto. Firmas y documentos no se quedan | Una lista de 50 personas bajaba unos 450 KB cada vez. Si otra persona entra en la misma computadora, se piden otra vez |
+| Archivos del sistema | Se quedan un año, porque su nombre cambia con el contenido. La página pregunta siempre si hay versión nueva | Solo se baja lo que cambió |
+| Partes del sistema | Portería, perfil, contratista, administrador y plataforma se bajan por aparte | Nadie espera por pantallas que no usa |
 | Índices | Toda tabla que se lee por empresa tiene uno que empieza por ella. Una prueba lo exige | La base recorría lo de todas las cuentas para leer una |
 
 Medido el 30 de diciembre de 2026 en esta computadora. Los tiempos sirven para comparar, no para prometer: el servidor de Lightsail es otro procesador.
