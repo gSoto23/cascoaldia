@@ -1,11 +1,11 @@
 import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
 import { FACE_VERSION, PHONE_DAYS, TERMS_VERSION } from '@radarepp/schema';
-import { and, eq, gt, isNull, lt, sql } from 'drizzle-orm';
+import { and, eq, gt, inArray, isNull, lt, sql } from 'drizzle-orm';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { Database, type Transaction } from '../db/database.js';
 import { ENV, type Env } from '../env.js';
 import { newToken, readToken } from '../link-token.js';
-import { facePermissions, workerPhones, workerPins, workerTerms } from './schema.js';
+import { facePermissions, joinRequests, workerPhones, workerPins, workerTerms } from './schema.js';
 
 /** After these, only a new link opens the profile. A phone that is already in goes on. */
 const MAX_FAILURES = 5;
@@ -50,6 +50,15 @@ export class PinsService {
     return (await tx.$count(workerPins, eq(workerPins.personId, personId))) > 0;
   }
 
+  /** Which of these people have a PIN. */
+  async among(tx: Transaction, personIds: string[]): Promise<Set<string>> {
+    const found = await tx
+      .select({ personId: workerPins.personId })
+      .from(workerPins)
+      .where(inArray(workerPins.personId, personIds));
+    return new Set(found.map(({ personId }) => personId));
+  }
+
   /** The token is shown once, to the phone that will keep it. */
   async connect(tx: Transaction, companyId: string, personId: string): Promise<string> {
     const { token, tokenHash } = newToken(companyId);
@@ -85,6 +94,7 @@ export class PinsService {
   async close(tx: Transaction, personId: string): Promise<void> {
     await tx.delete(workerPhones).where(eq(workerPhones.personId, personId));
     await tx.delete(workerPins).where(eq(workerPins.personId, personId));
+    await tx.delete(joinRequests).where(eq(joinRequests.personId, personId));
   }
 
   async accept(tx: Transaction, personId: string, version: string): Promise<void> {

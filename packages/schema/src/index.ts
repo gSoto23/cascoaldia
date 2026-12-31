@@ -8,6 +8,7 @@ export * from './induction.js';
 export * from './logo.js';
 export * from './orders.js';
 export * from './people.js';
+export * from './join.js';
 export * from './privacy.js';
 export * from './profile.js';
 export * from './reports.js';

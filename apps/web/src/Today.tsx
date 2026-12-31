@@ -4,6 +4,7 @@ import {
   dataRequestsSchema,
   coursesSchema,
   entriesSchema,
+  joinsSchema,
   ordersSchema,
   type PersonState,
 } from '@radarepp/schema';
@@ -35,7 +36,8 @@ export function Today() {
   const { data: orders } = useData(ordersSchema, '/orders?days=30');
   const { data: log } = useData(entriesSchema, '/entries');
   const { data: asked } = useData(dataRequestsSchema, '/requests');
-  const loaded = data && asked && catalog && companies && courses && log && orders;
+  const { data: joining } = useData(joinsSchema, '/joins');
+  const loaded = data && asked && joining && catalog && companies && courses && log && orders;
   const row = useChosenInSight(state, Boolean(loaded));
 
   if (!loaded) {
@@ -87,6 +89,9 @@ export function Today() {
             <Link className="pill" to="/personal/carga">
               Cargar desde Excel
             </Link>
+            {joining.joins.length > 0 && (
+              <Link to="/personal/unirse">Quieren unirse: {joining.joins.length}</Link>
+            )}
           </>
         )}
         <Worker outfit={{ helmet: 'worn', vest: 'worn', gloves: 'worn', shoes: 'worn' }} />
@@ -111,6 +116,9 @@ export function Today() {
                   Crear la inducción
                 </Task>
               )}
+              <Task tone="do" count={joining.joins.length} to="/personal/unirse">
+                Quieren unirse
+              </Task>
               <Task tone="do" count={counts.photo} to="/personal?ver=photo">
                 Fotos por aprobar
               </Task>

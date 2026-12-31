@@ -40,7 +40,10 @@ import { Validate } from '../validate.js';
 import { CurrentWorkerPhone, WorkerPhoneGuard } from './phone.guard.js';
 import { PinsService, type WorkerPhone } from './pins.service.js';
 import { ProfileService } from './profile.service.js';
-import { SignInLimit } from './sign-in-limit.js';
+import { NetworkLimit } from './network-limit.js';
+
+/** Wrong PINs from one network. */
+const MAX_FAILURES = 20;
 
 /** Public because there is no PIN yet: the personal link takes its place, once. */
 @Public()
@@ -68,7 +71,7 @@ export class WorkerAccessController {
 @Public()
 @Controller('profile/sign-in')
 export class ProfileSignInController {
-  private readonly limit = new SignInLimit();
+  private readonly limit = new NetworkLimit(MAX_FAILURES);
 
   constructor(
     @Inject(ProfileService) private readonly profiles: ProfileService,
@@ -78,7 +81,7 @@ export class ProfileSignInController {
   @Post()
   @HttpCode(200)
   signIn(@Req() request: Request, @Body(new Validate(profileSignInSchema)) input: ProfileSignIn) {
-    return this.limit.run(request, async () => {
+    return this.limit.signIn(request, async () => {
       const companyId = await this.access.companyAt(request.headers);
       // As unknown as a person who is not there.
       if (!companyId) throw new UnauthorizedException();

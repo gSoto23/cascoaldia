@@ -51,17 +51,23 @@ export class ProfileService {
   }
 
   /** The link serves once: with it, someone else could change the PIN later. */
-  createPin({ companyId, personId }: WorkerHolder, pin: string): Promise<{ token: string }> {
-    return this.database.withCompany(companyId, async (tx) => {
-      await this.who(tx, personId);
-      const { idNumber } = await this.people.record(tx, personId);
-      if (tooEasy(pin, idNumber)) {
-        throw new ConflictException({ code: 'PIN_TOO_EASY' } satisfies Conflict);
-      }
-      if (!(await this.workers.useLink(tx, personId))) throw new UnauthorizedException();
-      await this.pins.set(tx, personId, pin);
-      return { token: await this.pins.connect(tx, companyId, personId) };
+  createPin(holder: WorkerHolder, pin: string): Promise<{ token: string }> {
+    return this.database.withCompany(holder.companyId, async (tx) => {
+      const chosen = await this.choosePin(tx, holder, pin);
+      if (!(await this.workers.useLink(tx, holder.personId))) throw new UnauthorizedException();
+      return chosen;
     });
+  }
+
+  /** Whoever calls it already knows that this is the person. */
+  async choosePin(tx: Transaction, { companyId, personId }: WorkerHolder, pin: string) {
+    await this.who(tx, personId);
+    const { idNumber } = await this.people.record(tx, personId);
+    if (tooEasy(pin, idNumber)) {
+      throw new ConflictException({ code: 'PIN_TOO_EASY' } satisfies Conflict);
+    }
+    await this.pins.set(tx, personId, pin);
+    return { token: await this.pins.connect(tx, companyId, personId) };
   }
 
   /** The same answer for an unknown person, a wrong PIN or a blocked one. */

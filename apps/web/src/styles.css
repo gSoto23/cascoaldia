@@ -2411,6 +2411,13 @@ body:has(.decision) {
   margin-bottom: 34px;
 }
 
+.join-code {
+  font-size: 64px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.12em;
+}
+
 .due {
   padding-bottom: 20px;
 }
@@ -4118,4 +4125,23 @@ fieldset legend {
   to {
     stroke-width: 9;
   }
+}
+
+.join {
+  max-width: 640px;
+  padding: 24px 0;
+}
+
+.join-number {
+  text-align: right;
+}
+
+.join-number b {
+  font-size: 32px;
+  letter-spacing: 0.1em;
+}
+
+.join p a,
+.join-done a {
+  color: var(--blue);
 }

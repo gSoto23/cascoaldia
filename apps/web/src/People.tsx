@@ -53,14 +53,17 @@ export function People() {
           </Link>
         }
         links={
-          total > 0 && (
-            <>
-              <Link to="/pedidos">Pedidos</Link>
-              <Link to="/personal/carnes">Carnés</Link>
-              <Link to="/personal/carga">Cargar Excel</Link>
-              <Link to="/solicitudes">Solicitudes de datos</Link>
-            </>
-          )
+          <>
+            <Link to="/personal/unirse">Quieren unirse</Link>
+            {total > 0 && (
+              <>
+                <Link to="/pedidos">Pedidos</Link>
+                <Link to="/personal/carnes">Carnés</Link>
+                <Link to="/personal/carga">Cargar Excel</Link>
+                <Link to="/solicitudes">Solicitudes de datos</Link>
+              </>
+            )}
+          </>
         }
       >
         {total > 0 ? `${ready} de ${total} al día` : 'Tu lista está vacía'}
