@@ -17,6 +17,7 @@ import { type RefObject, useCallback, useEffect, useEffectEvent, useRef, useStat
 import { field, Form } from '../Form.js';
 import { Sign } from '../signs.js';
 import { hoursOf, KeptPhoto } from './Checking.js';
+import { Example, Guide } from './Guide.js';
 import { fingerprint } from './fingerprint.js';
 import { type List, pinField } from './Gate.js';
 import { tryPin } from './pin.js';
@@ -44,7 +45,7 @@ const SAME_BADGE = 5000;
 const FACE_TRIES = 5;
 const FACE_EVERY = 3000;
 
-type Target = Picture | 'face';
+export type Target = Picture | 'face';
 
 /** Something to look for, and what happens without it. */
 interface Item {
@@ -80,7 +81,7 @@ function itemsOf(person: GatePerson, list: List): Item[] {
   return items;
 }
 
-const isLooked = ({ target }: Item) => target === 'face' || isSeen(target);
+export const isLooked = (target: Target) => target === 'face' || isSeen(target);
 
 /** Scans a badge, looks at the person, and says if they pass. */
 export function Station({ connection, list, onHold, onChange }: Props) {
@@ -111,7 +112,7 @@ export function Station({ connection, list, onHold, onChange }: Props) {
       return;
     }
     const { asked = [], looked = [] } = Object.groupBy(items, (item) =>
-      isLooked(item) ? 'looked' : 'asked',
+      isLooked(item.target) ? 'looked' : 'asked',
     );
     const next = { entry, person };
     // First what is answered on the screen, before stepping back.
@@ -199,6 +200,7 @@ export function Station({ connection, list, onHold, onChange }: Props) {
           }}
         />
       )}
+      {step.at === 'ready' && list && <Guide list={list} />}
       <div className="view">
         <Camera
           picture={video}
@@ -439,6 +441,12 @@ function Looking({ person, items, video, token, onDone }: LookingProps) {
           </li>
         ))}
       </ul>
+      {show && (
+        <Example
+          asked={items.map(({ target }) => target)}
+          missing={missing.map(({ target }) => target)}
+        />
+      )}
     </>
   );
 }

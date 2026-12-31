@@ -229,7 +229,8 @@ Sección propia en el menú, con los días que lleva la planta sin accidentes.
 - El aviso de un contratista le toca a su empresa.
 - Un accidente no se borra. Si se registró por error, se anula con el motivo y deja de contar.
 - Bodega no ve esta sección.
-- **Falta:** enfermedades del trabajo, que usan otras casillas del formulario, y las tasas de frecuencia y gravedad, que necesitan las horas trabajadas.
+- No lleva enfermedades del trabajo: Gerardo decidió que solo sean accidentes e incidentes.
+- **Falta:** las tasas de frecuencia y gravedad, que necesitan las horas trabajadas.
 - **No recibe datos reales hasta que el abogado responda la pregunta sobre la lesión.**
 
 ### Marca de la cuenta en los PDF

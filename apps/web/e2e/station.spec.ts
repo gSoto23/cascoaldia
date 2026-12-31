@@ -97,6 +97,12 @@ test('the station looks for the equipment, and the plant decides what happens wi
       : route.abort());
   });
   try {
+    // While it waits, it shows how it works, with only the steps of this station.
+    const steps = station.getByRole('region', { name: 'Cómo funciona' }).getByRole('listitem');
+    await expect(steps).toHaveCount(3);
+    await expect(steps.filter({ hasText: 'Retrocedé' })).toHaveAttribute('aria-current', 'step');
+    await expectNoOverflow(station);
+
     // With the helmet on, nobody touches anything.
     sees = ['helmet'];
     await read(station, ana.badge);
@@ -117,6 +123,7 @@ test('the station looks for the equipment, and the plant decides what happens wi
     blinks = true;
     await read(station, ana.badge);
     await expect(heading(station, 'Mostrá tu casco')).toBeVisible({ timeout: 15_000 });
+    await expect(station.getByText('Ponete el casco y mirá al frente')).toBeVisible();
     await expectNoOverflow(station);
     await expect(heading(station, 'Pasa, con aviso')).toBeVisible({ timeout: 15_000 });
     await expect(station.getByText('La cámara no vio: casco.')).toBeVisible();
@@ -224,6 +231,7 @@ test('the person answers for what the camera does not recognize', async ({ page 
       checks: { ...list.checks, gloves: 'warn', other: 'block' },
       people: list.people.map((one) => ({ ...one, equipment: [...one.equipment, ...more] })),
     }));
+    await expect(station.getByText('Contestá en la pantalla')).toBeVisible();
     const ask = async () => {
       await read(station, ana.badge);
       await expect(heading(station, 'Ana, ¿traés esto?')).toBeVisible();
