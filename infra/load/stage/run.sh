@@ -19,6 +19,7 @@ if [[ $mode == here ]]; then
     shift
     local_compose run --rm -T "$@" prepare node --input-type=module - <"$script"
   }
+  # shellcheck disable=SC2329 # `finish` calls it.
   files() { local_compose exec -T api env | grep '^FILES_' | sed 's/^/-e /' | tr '\n' ' '; }
   address=http://localhost:$(grep '^WEB_PORT=' ../../../.env | cut -d= -f2)
 else
@@ -36,9 +37,11 @@ else
     shift
     server "sudo bash -c 'cd /opt/radarepp/current && source common.sh && compose run --rm -T $* prepare node --input-type=module -'" <"$script"
   }
+  # shellcheck disable=SC2329 # `finish` calls it.
   files() { echo '-e FILES_BUCKET=radarepp-stage-files -e FILES_REGION=us-east-1'; }
 fi
 
+# shellcheck disable=SC2329 # The trap calls it.
 finish() {
   local code=$?
   set +e
@@ -48,8 +51,11 @@ finish() {
   fi
   if [[ -n $filled ]]; then
     [[ $mode == clean ]] || tool counts.mjs -e SAVED=1 | jq -r '"scans saved: \(.saved)"'
-    # shellcheck disable=SC2046
-    for _ in 1 2 3; do tool clean.mjs $(files) && break || sleep 10; done
+    for _ in 1 2 3; do
+      # shellcheck disable=SC2046
+      if tool clean.mjs $(files); then break; fi
+      sleep 10
+    done
     tool counts.mjs >"$work/after.json"
     if [[ $mode == clean ]]; then
       jq -r '"rows of the test that are left: \([.tables[][1]] | add)"' "$work/after.json"
@@ -78,7 +84,10 @@ if [[ $mode != here ]]; then
   jq -r .certKey "$work/access.json" >"$work/key-cert.pub"
   jq -r '. as $a | .hostKeys[] | "\($a.ipAddress) \(.algorithm) \(.publicKey)"' \
     "$work/access.json" >"$work/known"
-  for _ in 1 2 3; do server true && break || sleep 5; done
+  for _ in 1 2 3; do
+    if server true; then break; fi
+    sleep 5
+  done
 fi
 if [[ $mode == clean ]]; then
   filled=yes
