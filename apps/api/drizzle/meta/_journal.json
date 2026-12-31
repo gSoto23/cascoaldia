@@ -183,6 +183,13 @@
       "when": 1798668399524,
       "tag": "0025_company_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798682725730,
+      "tag": "0026_course_library",
+      "breakpoints": true
     }
   ]
 }

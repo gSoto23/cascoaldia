@@ -1,6 +1,6 @@
-import { type CourseMaterial, type ExamResult, examResultSchema } from '@radarepp/schema';
+import type { CourseMaterial, ExamInput, ExamResult } from '@radarepp/schema';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { explainError, send } from './api.js';
+import { explainError } from './api.js';
 import { written } from './dates.js';
 import { narrationOf, questionNarrationOf } from './narration.js';
 import { Icon, Screen, Sign } from './signs.js';
@@ -8,15 +8,17 @@ import { Icon, Screen, Sign } from './signs.js';
 type Step = { show: 'lesson' | 'question'; index: number } | { show: 'result'; result: ExamResult };
 
 interface Props {
-  course: CourseMaterial;
+  course: Omit<CourseMaterial, 'versionId'>;
   /** What they passed: `Tu inducción` or the name of the course. */
   name: string;
   onClose: () => void;
+  /** Without it, it is only to look at: no answer is needed and nothing is saved. */
+  onDeliver?: (exam: Pick<ExamInput, 'id' | 'answers'>) => Promise<ExamResult>;
 }
 
 /** The lessons and the exam, one thing at a time. */
-export function Course({ course, name, onClose }: Props) {
-  const { lessons, questions, minCorrect, versionId } = course;
+export function Course({ course, name, onClose, onDeliver }: Props) {
+  const { lessons, questions, minCorrect } = course;
   const [step, setStep] = useState<Step>({ show: 'lesson', index: 0 });
   const [answers, setAnswers] = useState<(number | undefined)[]>([]);
   // The same id every time it is sent, so a lost answer never saves it twice.
@@ -32,11 +34,15 @@ export function Course({ course, name, onClose }: Props) {
   }, [step]);
 
   async function deliver() {
+    if (!onDeliver) {
+      onClose();
+      return;
+    }
     setBusy(true);
     setMessage('');
     try {
-      const response = await send('/profile/exams', { id: examId, versionId, answers });
-      setStep({ show: 'result', result: examResultSchema.parse(await response.json()) });
+      const result = await onDeliver({ id: examId, answers: answers.map((one) => one ?? -1) });
+      setStep({ show: 'result', result });
     } catch (problem) {
       setMessage(explainError(problem));
     } finally {
@@ -207,13 +213,13 @@ export function Course({ course, name, onClose }: Props) {
       </p>
       <button
         className="pill main"
-        disabled={answers[index] === undefined || busy}
+        disabled={(onDeliver && answers[index] === undefined) || busy}
         onClick={() => {
           if (last) void deliver();
           else setStep({ show, index: index + 1 });
         }}
       >
-        {last ? 'Entregar el examen' : 'Siguiente'}
+        {last ? (onDeliver ? 'Entregar el examen' : 'Terminar') : 'Siguiente'}
       </button>
     </main>
   );

@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { readyCourses } from '../src/ready-courses.js';
+import { library } from '../../api/src/induction/library.js';
 import { enterPassword, expectNoOverflow, newCompany, sign, watch } from './manager.js';
 
 let company: Awaited<ReturnType<typeof newCompany>>;
@@ -280,7 +280,7 @@ test('una persona no pasa, hace su inducción sola en su celular, recibe su equi
   await test.step('un curso del puesto la detiene, y lo hace en su celular', async () => {
     const expediente = page.url();
     await page.goto(company.at('/ajustes/induccion'));
-    await page.getByRole('link', { name: 'Agregar' }).click();
+    await page.getByRole('link', { name: 'Crear' }).click();
     await page.getByLabel('Nombre del curso').fill('Montacargas');
     await page.getByLabel('Obligatorio para entrar').check();
     await page.getByRole('checkbox', { name: 'Bodega' }).check();
@@ -288,7 +288,9 @@ test('una persona no pasa, hace su inducción sola en su celular, recibe su equi
     await page.getByRole('button', { name: 'Seguir con las lecciones' }).click();
     await writeCourse(page);
     await expectNoOverflow(page);
-    await expect(page.getByText('Obligatorio para entrar. Lecciones: 1.')).toBeVisible();
+    await expect(
+      page.getByText('Obligatorio para entrar. Puestos: 1. Lecciones: 1.'),
+    ).toBeVisible();
 
     await page.goto(company.at('/hoy'));
     await expect(heading(page, '0 de 1 personas están al día')).toBeVisible();
@@ -319,7 +321,7 @@ test('una persona no pasa, hace su inducción sola en su celular, recibe su equi
     await page.getByLabel('Nombre del curso').fill('Primeros auxilios');
     await page.getByRole('button', { name: 'Seguir con las lecciones' }).click();
     await writeCourse(page);
-    await expect(page.getByText('No detiene el ingreso. Lecciones: 1.')).toBeVisible();
+    await expect(page.getByText('No detiene el ingreso. Puestos: 0. Lecciones: 1.')).toBeVisible();
     await page.goto(expediente);
     await page.getByLabel('Asignarle otro curso').selectOption({ label: 'Primeros auxilios' });
     await expect(page.getByRole('button', { name: 'Quitar: Primeros auxilios' })).toBeVisible();
@@ -334,29 +336,29 @@ test('una persona no pasa, hace su inducción sola en su celular, recibe su equi
     await expect(pending.filter({ visible: true })).toBeVisible();
   });
 
-  await test.step('una capacitación lista se revisa, se publica y se hace con sus dibujos', async () => {
-    const name = 'Peatones y montacargas';
-    const course = readyCourses.find((one) => one.name === name)?.content;
-    if (!course) throw new Error(`Missing ${name}`);
-    await page.goto(company.at('/ajustes/cursos/nuevo'));
-    await page.getByLabel('Nombre del curso').fill(name);
-    await page.getByRole('checkbox', { name: 'Bodega' }).check();
-    await page.getByRole('button', { name: 'Seguir con las lecciones' }).click();
-    await page.getByRole('button', { name: `${name} Lecciones: 7` }).click();
-    await expect(heading(page, 'Capacitaciones listas')).toBeHidden();
-    await page.getByRole('button', { name: 'Cuidado con la parte de atrás' }).click();
-    await expect(page.getByRole('radio', { name: 'Al girar' })).toBeChecked();
-    const voiced = page.getByText('Esta lección se puede escuchar.');
-    await expect(voiced).toBeVisible();
-    const title = page.getByLabel('Título');
-    await title.fill('Otra cosa');
-    await expect(voiced).toBeHidden();
-    await title.fill('Cuidado con la parte de atrás');
-    await page.getByRole('button', { name: 'Vas a cruzar y viene' }).click();
-    await expect(page.getByText('Esta pregunta se puede escuchar.')).toBeVisible();
+  await test.step('un curso de la biblioteca solo se asigna, y se hace con sus dibujos', async () => {
+    const ready = library.find((one) => one.key === 'forklifts');
+    if (!ready) throw new Error('Missing course');
+    const { name, content: course } = ready;
+    await page.goto(company.at('/ajustes/induccion'));
     await expectNoOverflow(page);
-    await page.getByRole('button', { name: 'Publicar' }).click();
-    await expect(page.getByText('Lecciones: 7. Preguntas: 6.')).toBeVisible();
+    await page.getByRole('link', { name: `${name} Sin asignar` }).click();
+    await expect(heading(page, name)).toBeVisible();
+    await expectNoOverflow(page);
+
+    // The manager sees what the person will see, and nothing is saved.
+    await page.getByRole('button', { name: 'Ver el curso' }).click();
+    for (const { title } of course.lessons) {
+      await expect(heading(page, title)).toBeVisible();
+      await page.getByRole('button', { name: /^(Siguiente|Ir al examen)$/ }).click();
+    }
+    for (const { text } of course.questions) {
+      await expect(heading(page, text)).toBeVisible();
+      await page.getByRole('button', { name: /^(Siguiente|Terminar)$/ }).click();
+    }
+    await expect(page.getByLabel('Toda la planta')).toBeChecked();
+    await page.getByRole('button', { name: 'Asignar' }).click();
+    await expect(page.getByText('No detiene el ingreso. Toda la planta.')).toBeVisible();
 
     await phone.reload();
     await phone.getByRole('button', { name: `Hacer el curso: ${name}` }).click();

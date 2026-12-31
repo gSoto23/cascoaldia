@@ -10,6 +10,7 @@ import {
   type Audience,
   audienceSchema,
   type Conflict,
+  type CourseContent,
   courseContentSchema,
   type CourseInput,
   type CourseKey,
@@ -62,22 +63,35 @@ export class InductionService {
         if (courseId) {
           const found = await tx.$count(
             courses,
-            and(eq(courses.id, courseId), eq(courses.active, true)),
+            // Those of the library are not edited.
+            and(eq(courses.id, courseId), eq(courses.active, true), isNull(courses.library)),
           );
           if (found === 0) throw new NotFoundException();
         }
-        const last = (await this.lastVersions(tx)).find(
-          (one) => one.audience === audience && one.courseId === courseId,
-        );
-        if ((last?.number ?? 0) !== replaces) throw conflict('COURSE_CHANGED');
-        // The database does not keep the order of the fields, and reading them again does.
-        const before = last && courseContentSchema.parse(last.content);
-        if (JSON.stringify(before) === JSON.stringify(content)) return;
-        await tx
-          .insert(courseVersions)
-          .values({ audience, courseId, number: replaces + 1, content, publishedBy: name });
+        await this.addVersion(tx, { audience, courseId }, content, name, replaces);
       })
       .catch(explain('COURSE_CHANGED'));
+  }
+
+  /** `replaces` is the version it was written over, when someone wrote it. */
+  async addVersion(
+    tx: Transaction,
+    { audience = null, courseId }: { audience?: Audience | null; courseId: string | null },
+    content: CourseContent,
+    publishedBy: string,
+    replaces?: number,
+  ): Promise<void> {
+    const last = (await this.lastVersions(tx)).find(
+      (one) => one.audience === audience && one.courseId === courseId,
+    );
+    const number = last?.number ?? 0;
+    if (replaces !== undefined && number !== replaces) throw conflict('COURSE_CHANGED');
+    // The database does not keep the order of the fields, and reading them again does.
+    const same = (one: CourseContent) => JSON.stringify(courseContentSchema.parse(one));
+    if (last && same(last.content) === same(content)) return;
+    await tx
+      .insert(courseVersions)
+      .values({ audience, courseId, number: number + 1, content, publishedBy });
   }
 
   /** The course someone has to take today. */

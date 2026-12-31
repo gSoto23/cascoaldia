@@ -29,11 +29,16 @@ export const courses = pgTable(
     name: text().notNull(),
     /** Without it nobody passes the gate. */
     required: boolean().notNull(),
+    /** The whole plant takes it, whatever their position is. */
+    everyone: boolean().notNull().default(false),
+    /** Which one of the library. Those the plant writes have none. */
+    library: text(),
     active: boolean().notNull().default(true),
     createdAt: createdAt(),
   },
   (t) => [
     unique().on(t.companyId, t.id),
+    unique().on(t.companyId, t.library),
     uniqueIndex('courses_name')
       .on(t.companyId, t.name)
       .where(sql`${t.active}`),

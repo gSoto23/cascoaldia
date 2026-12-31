@@ -1,24 +1,14 @@
-import type { CourseContent, Lesson, Question } from '@radarepp/schema';
-
-/** What the voice says in a lesson, one line for each pause. */
-export const spoken = ({ title, text, doTip, dontTip }: Lesson) =>
-  [`${title}.`, text, doTip && `Sí: ${doTip}`, dontTip && `No: ${dontTip}`]
-    .filter(Boolean)
-    .join('\n');
-
-const positions = ['Primera', 'Segunda', 'Tercera', 'Cuarta'];
-
-/** What the voice says in a question. It never says which option is right. */
-export const asked = ({ text, options }: Pick<Question, 'text' | 'options'>) =>
-  [text, ...options.map((option, i) => `${positions[i]} opción: ${option}.`)].join('\n');
+import type { LibraryCourse } from '@radarepp/schema';
 
 /**
- * Courses that are already written. The manager reads one, adds what is particular to the plant
- * and publishes it. Nobody endorses them. Sources: docs/capacitaciones.md.
+ * The courses of RadarEPP, finished: the manager only chooses who takes them. They stay in the server
+ * because they carry the right answers. Nobody endorses them. Sources: docs/capacitaciones.md.
  */
-export const readyCourses: { name: string; content: CourseContent }[] = [
+export const library: LibraryCourse[] = [
   {
+    key: 'forklifts',
     name: 'Peatones y montacargas',
+    about: 'Para toda persona que camina por donde pasan montacargas. No autoriza a manejar uno.',
     content: {
       lessons: [
         {

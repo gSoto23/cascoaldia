@@ -2,6 +2,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import {
   coursesSchema,
   examResultSchema,
+  librarySchema,
   linkSchema,
   LINK_HEADER,
   personDetailSchema,
@@ -223,4 +224,79 @@ test('a lesson can show a situation, and equipment cannot', async () => {
     return (await browser.send('/api/equipment', input)).status;
   };
   expect([await add('helmet'), await add('forklift-turn')]).toEqual([201, 400]);
+});
+
+test('a course of the library arrives finished, and the plant only chooses who takes it', async () => {
+  const plant = await start();
+  const { browser, assigned, detail, enter, position } = plant;
+  const { courses } = librarySchema.parse(await (await browser.send('/api/library')).json());
+  const [ready] = courses;
+  if (!ready) throw new Error('The library is empty');
+  const assign = async (change: object = {}, key = ready.key) => {
+    const input = { required: true, everyone: true, positionIds: [], ...change };
+    return (await browser.send(`/api/library/${key}`, input, 'PUT')).status;
+  };
+  const mine = async () =>
+    coursesSchema
+      .parse(await (await browser.send('/api/courses')).json())
+      .extra.filter((one) => one.library === ready.key);
+
+  expect(await assign()).toBe(204);
+  expect(await assigned()).toEqual([`${ready.name}: missing`]);
+  const [course] = await mine();
+  expect(course).toMatchObject({ everyone: true, required: true, published: { number: 1 } });
+  expect(course?.published?.content).toEqual(ready.content);
+
+  // Nobody writes in it, and choosing again does not make another version.
+  const id = course?.id ?? '';
+  expect([await plant.publish(id, 1), await plant.change({ name: 'Otro' }, id)]).toEqual([
+    404, 404,
+  ]);
+  expect(await assign({ everyone: false })).toBe(204);
+  expect(await assigned()).toEqual([]);
+  expect(await assign({ everyone: false, positionIds: [position] })).toBe(204);
+  expect(await assigned()).toEqual([`${ready.name}: missing`]);
+  expect(await mine()).toMatchObject([{ id, published: { number: 1 } }]);
+
+  // Failing asks for the exam again, and passing gives the date.
+  const { own, answer } = await enter();
+  const versionId = (await own())?.courses[0]?.material.versionId ?? '';
+  const good = ready.content.questions.map((question) => question.answer);
+  const bad = good.map((one) => (one === 0 ? 1 : 0));
+  const result = async (answers: number[]) =>
+    examResultSchema.parse(await (await answer(versionId, answers)).json()).expiresOn;
+  expect(await result(bad)).toBeNull();
+  expect(await assigned()).toEqual([`${ready.name}: missing`]);
+  const until = await result(good);
+  expect(await assigned()).toEqual([`${ready.name}: ${until ?? ''}`]);
+
+  // Taking it out and choosing it again keeps what was passed.
+  expect((await browser.send(`/api/courses/${id}`, undefined, 'DELETE')).status).toBe(204);
+  expect((await detail()).person.courses).toEqual([]);
+  expect(await assign()).toBe(204);
+  expect(await assigned()).toEqual([`${ready.name}: ${until ?? ''}`]);
+  expect(await assign({}, 'other')).toBe(404);
+});
+
+test('the library keeps each plant apart', async () => {
+  const [one, other] = [await start(), await start()];
+  const assign = (positionIds: string[]) =>
+    one.browser.send(
+      '/api/library/forklifts',
+      { required: false, everyone: false, positionIds },
+      'PUT',
+    );
+  expect((await assign([other.position])).status).toBe(400);
+  expect((await assign([one.position])).status).toBe(204);
+  expect(await one.assigned()).toHaveLength(1);
+  expect(await other.assigned()).toEqual([]);
+});
+
+test('a course of the plant can also be for everyone', async () => {
+  const plant = await start();
+  await plant.publish(plant.course);
+  expect(await plant.change({ everyone: true, positionIds: [plant.position] })).toBe(204);
+  expect(await plant.assigned()).toEqual(['Montacargas: missing']);
+  const { extra } = coursesSchema.parse(await (await plant.browser.send('/api/courses')).json());
+  expect(extra[0]).toMatchObject({ library: null, everyone: true, positionIds: [] });
 });

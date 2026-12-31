@@ -14,7 +14,7 @@ Antes de empezar leé `CLAUDE.md`, `docs/plan.md` y el documento de la parte que
 2. **Permisos.** Cada ruta revisa el rol además de la sesión. Cada `@Public()` tiene una razón que sigue siendo cierta y un límite de intentos.
 3. **Entradas y archivos.** Todo lo que llega se valida con Zod. Las imágenes y los Excel tienen un tamaño máximo.
 4. **Claves y datos personales.** Nada en el código, el historial, los registros ni las pruebas. Solo datos inventados.
-5. **Datos quemados.** Dominios, correos, precios, claves, límites de negocio y nombres de empresas vienen de la configuración o de la base. Un valor que se usa en dos lugares se define una vez. No son defecto: el contenido de las capacitaciones listas, los textos de la interfaz y los datos de ejemplo.
+5. **Datos quemados.** Dominios, correos, precios, claves, límites de negocio y nombres de empresas vienen de la configuración o de la base. Un valor que se usa en dos lugares se define una vez. No son defecto: el contenido de los cursos de la biblioteca, los textos de la interfaz y los datos de ejemplo.
 6. **Código.** Errores, carreras, código sin uso, reglas de negocio en controladores, un módulo que lee tablas de otro, errores que se callan y caminos de riesgo sin prueba.
 7. **Documentos.** Lo que dicen coincide con el código: comandos, variables, límites y flujos. Si se entrenó o cambió un modelo, `docs/modelo-equipo.md` tiene su registro completo.
 

@@ -1,9 +1,10 @@
-// Adds the recorded voice of the ready courses. Without a recording, prints what has to be recorded.
+// Adds the recorded voice of the library. Without a recording, prints what has to be recorded.
 // node infra/narration/add.mjs <folder with the new recordings>
 import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { asked, readyCourses, spoken } from '../../apps/web/src/ready-courses.ts';
+import { library } from '../../apps/api/src/induction/library.ts';
+import { asked, spoken } from '../../apps/web/src/spoken.ts';
 
 // "Mike - Warm, Deep & Smooth", from the ElevenLabs voice library.
 const VOICE = 'zpQNO3iiCSokg5wc4RGZ';
@@ -13,7 +14,7 @@ const recorded = process.argv[2] ?? '.';
 
 const recordings = {};
 const missing = [];
-const texts = readyCourses.flatMap(({ content }) => [
+const texts = library.flatMap(({ content }) => [
   ...content.lessons.map(spoken),
   ...content.questions.map(asked),
 ]);
