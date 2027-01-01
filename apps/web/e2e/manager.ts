@@ -1,4 +1,4 @@
-import type { Requirement } from '@radarepp/schema';
+import { LINK_HEADER, type Requirement, TERMS_VERSION } from '@radarepp/schema';
 import { chromium, expect, type Page } from '@playwright/test';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { randomBytes, randomUUID } from 'node:crypto';
@@ -7,6 +7,7 @@ import pg from 'pg';
 import { encode } from 'uqr';
 import { createManager } from '../../api/src/db/seed.js';
 import { exampleCourse } from '../../api/src/db/seed-course.js';
+import { newToken } from '../../api/src/link-token.js';
 import { totp } from '../../api/test/totp.js';
 
 const connect = async () => {
@@ -75,6 +76,7 @@ export async function newCompany(name: string) {
   return {
     email,
     password,
+    id: companyId,
     /** A screen, at the address of this company. */
     at: (path: string) => origin + path,
     /** Someone else who enters, and only hands over equipment. */
@@ -166,6 +168,41 @@ export async function newCompany(name: string) {
         });
       }
       return { id, badge };
+    },
+    /** What a station kept of someone, long ago, sent the way a station does. */
+    async trainingPicture(personId: string, picture: Buffer) {
+      const id = randomUUID();
+      const { token, tokenHash } = newToken(companyId);
+      await owner.query(
+        `insert into station_settings (company_id, face, checks, training)
+         values ($1, false, '{"helmet":"warn"}', true) on conflict do nothing`,
+        [companyId],
+      );
+      await owner.query(
+        `insert into worker_terms (company_id, person_id, version) values ($1, $2, $3)
+         on conflict do nothing`,
+        [companyId, personId, TERMS_VERSION],
+      );
+      await owner.query(
+        `insert into gate_phones
+           (company_id, id, name, token_hash, expires_at, connected_at, created_by)
+         values ($1, $2, 'Estación', $3, now(), now(), 'Karla Méndez')`,
+        [companyId, randomUUID(), tokenHash],
+      );
+      const answer = await fetch(
+        `${origin}/api/gate-access/people/${personId}/training?id=${id}&why=doubt&saw=vest`,
+        {
+          method: 'POST',
+          headers: { [LINK_HEADER]: token, 'content-type': 'image/jpeg' },
+          body: new Uint8Array(picture),
+        },
+      );
+      expect(answer.status).toBe(204);
+      await owner.query(
+        "update training_pictures set created_at = now() - interval '100 days' where id = $1",
+        [id],
+      );
+      return id;
     },
     /** What the server saved from the gate. */
     async entries() {

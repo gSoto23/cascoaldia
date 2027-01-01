@@ -38,6 +38,8 @@ import { GateGuard } from './gate/gate.guard.js';
 import { GateService } from './gate/gate.service.js';
 import { NoticesService } from './gate/notices.service.js';
 import { PhonesService } from './gate/phones.service.js';
+import { MarksController } from './gate/marks.controller.js';
+import { MarksService } from './gate/marks.service.js';
 import { ReviewsService } from './gate/reviews.service.js';
 import { StationService } from './gate/station.service.js';
 import { TrainingService } from './gate/training.service.js';
@@ -110,6 +112,7 @@ class AppModule {
         RequestsController,
         OwnRequestsController,
         AdministrationController,
+        MarksController,
         BillingController,
         ManagersController,
         CopiesController,
@@ -140,6 +143,7 @@ class AppModule {
         StationService,
         FacesService,
         TrainingService,
+        MarksService,
         ReviewsService,
         NoticesService,
         GateService,

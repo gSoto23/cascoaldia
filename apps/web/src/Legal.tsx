@@ -226,7 +226,10 @@ export function PrivacyPolicy() {
       <p>Una planta nunca ve los datos de otra.</p>
 
       <h2>5. Dónde están</h2>
-      <p>En servidores de Amazon Web Services en Virginia, Estados Unidos.</p>
+      <p>
+        En servidores de Amazon Web Services en Virginia, Estados Unidos. Las fotos para mejorar la
+        estación también se copian por un tiempo a una computadora de RadarEPP, donde se le enseña.
+      </p>
 
       <h2>6. Cuánto tiempo se guardan</h2>
       <p>
@@ -236,7 +239,8 @@ export function PrivacyPolicy() {
       </p>
       <p>
         Las fotos para mejorar la estación se borran a los {TRAINING_DAYS} días, o antes si la
-        persona deja la planta o retira su permiso.
+        persona deja la planta o retira su permiso. La copia que se usa para enseñarle a la estación
+        se renueva antes de cada uso y se borra en ese mismo plazo.
       </p>
 
       <h2>7. Cómo se cuidan</h2>
