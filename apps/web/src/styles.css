@@ -232,16 +232,6 @@ textarea {
   overflow-wrap: anywhere;
 }
 
-.setup {
-  display: grid;
-  gap: 14px;
-  justify-items: center;
-}
-
-.setup img {
-  width: 200px;
-}
-
 code {
   font-family: ui-monospace, Menlo, monospace;
   font-weight: 600;
@@ -251,7 +241,9 @@ code {
 .codes {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
+  gap: 4px 20px;
+  padding: 12px 0;
+  border-block: 1px solid var(--line);
   list-style: none;
   text-align: center;
 }
@@ -532,6 +524,110 @@ body:has(.shell, .solo) {
   margin-top: 10px;
   padding-top: 18px;
   border-top: 1px solid var(--line);
+}
+
+/* The second step: the same entrance with a padlock, or with the code to scan. */
+.guard {
+  --surface: var(--lime);
+}
+
+.guard > svg:not(.logo svg) {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  width: min(150px, 90cqh);
+  height: auto;
+  translate: 0 -50%;
+}
+
+.scan {
+  display: grid;
+  place-items: center;
+  flex: none;
+  height: 232px;
+  padding: 16px;
+}
+
+.scan .logo,
+.scan .motto {
+  display: none;
+}
+
+.scan img {
+  width: 200px;
+  border-radius: 14px;
+}
+
+/* Under the letters there has to be room for the tape. */
+@container (max-height: 100px) {
+  .guard .motto {
+    display: none;
+  }
+}
+
+.access .step {
+  color: var(--gray);
+  font-weight: 700;
+}
+
+/* One input that looks like six boxes. It is wider than them, so the last number does not push. */
+.access label:has(.code) {
+  container-type: inline-size;
+  gap: 8px;
+  overflow: clip;
+}
+
+.access .code {
+  --edge: #0000;
+  --step: calc((100cqi + 8px) / 6);
+
+  width: 120cqi;
+  height: 58px;
+  border: 0;
+  padding: 0 0 0 calc((var(--step) - 8px - 1ch) / 2);
+  background:
+    repeating-linear-gradient(90deg, var(--edge) 0 calc(var(--step) - 8px), #0000 0 var(--step)) 0
+      100% / 100cqi 3px no-repeat,
+    repeating-linear-gradient(
+        90deg,
+        var(--background) 0 calc(var(--step) - 8px),
+        #0000 0 var(--step)
+      )
+      0 0 / 100cqi 100% no-repeat;
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 28px;
+  letter-spacing: calc(var(--step) - 1ch);
+  text-align: left;
+}
+
+.access .code:focus {
+  --edge: var(--ink);
+
+  outline: none;
+}
+
+.key {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.access .pair .pill {
+  min-height: 48px;
+  padding-inline: 8px;
+  font-size: 16px;
+}
+
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 20px;
 }
 
 /* Phones with the bars of the browser, and small ones. */
@@ -3180,6 +3276,43 @@ fieldset legend {
     width: var(--width);
   }
 
+  .guard {
+    background-position:
+      0 calc(100% - 64px),
+      0 0;
+  }
+
+  .guard > svg:not(.logo svg) {
+    top: auto;
+    right: 52px;
+    bottom: 20px;
+    width: min(330px, 46cqh);
+    translate: none;
+  }
+
+  .scan {
+    display: block;
+    place-items: normal;
+    height: auto;
+    padding: 44px 52px;
+  }
+
+  .scan .logo {
+    display: inline-flex;
+  }
+
+  .scan .motto {
+    display: block;
+  }
+
+  .scan img {
+    position: absolute;
+    bottom: 44px;
+    left: 52px;
+    width: min(380px, 100cqh - 330px);
+    border-radius: 24px;
+  }
+
   .pitch ul {
     position: absolute;
     bottom: 44px;
@@ -3607,7 +3740,7 @@ fieldset legend {
   }
 
   .side .access {
-    padding-bottom: 8px;
+    padding-block: 12px 8px;
   }
 }
 
@@ -3640,6 +3773,19 @@ fieldset legend {
 
   .side .access {
     padding-top: 12px;
+  }
+
+  .guard {
+    min-height: 70px;
+  }
+
+  .scan {
+    height: 172px;
+    padding: 10px;
+  }
+
+  .scan img {
+    width: 152px;
   }
 }
 
