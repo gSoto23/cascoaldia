@@ -1,9 +1,9 @@
 import { type ReactNode, useState } from 'react';
 import { renderSVG } from 'uqr';
 import { auth, explain } from './access.js';
-import { Form } from './Form.js';
-import { CodeField } from './SecondStep.js';
-import { Screen } from './signs.js';
+import { PasswordField, passwordOf } from './Entry.js';
+import { field, Form } from './Form.js';
+import { CodeField, SecondStepFrame } from './SecondStep.js';
 
 interface Setup {
   uri: string;
@@ -11,7 +11,7 @@ interface Setup {
 }
 
 interface Props {
-  /** The way out of here, on top. */
+  /** The way out of here. */
   back: ReactNode;
   onDone: () => void;
 }
@@ -23,18 +23,18 @@ export function SetUpSecondStep({ back, onDone }: Props) {
 
   if (!setup) {
     return (
-      <Screen scene="lock" top={back}>
+      <SecondStepFrame motto="Que nadie entre solo con tu contraseña.">
+        <Step number={1} />
         <h1>Protegé tu cuenta</h1>
         <p>
-          Además de la contraseña, vas a usar un código que cambia cada 30 segundos. Necesitás una
-          aplicación de códigos en tu celular.
+          Al entrar vas a usar también un código de tu celular. Ocupás una aplicación de códigos,
+          como Google Authenticator o Contraseñas del iPhone.
         </p>
         <Form
           action="Empezar"
           onSubmit={async (data) => {
-            const password = data.get('password');
             const { data: result, error } = await auth.twoFactor.enable({
-              password: typeof password === 'string' ? password : '',
+              password: passwordOf(data),
             });
             if (error) return explain(error);
             if (result.method === 'totp') {
@@ -43,70 +43,152 @@ export function SetUpSecondStep({ back, onDone }: Props) {
             return undefined;
           }}
         >
-          <label>
-            Confirmá tu contraseña
-            <input name="password" type="password" autoComplete="current-password" required />
-          </label>
+          <PasswordField label="Confirmá tu contraseña" autoComplete="current-password" />
         </Form>
-      </Screen>
+        {back}
+      </SecondStepFrame>
     );
   }
-
   if (!verified) {
-    const secret = new URL(setup.uri).searchParams.get('secret') ?? '';
     return (
-      <Screen scene="lock">
-        <h1>Agregá la cuenta</h1>
-        <p>Escaneá este código con tu aplicación. Si estás en el celular, abrila desde aquí.</p>
-        <div className="card setup">
-          <img
-            alt="Código QR para tu aplicación de códigos"
-            src={`data:image/svg+xml,${encodeURIComponent(renderSVG(setup.uri))}`}
-          />
-          <a className="pill gray" href={setup.uri}>
-            Abrir mi aplicación
-          </a>
-          <p>
-            O escribí esta clave: <code>{secret}</code>
-          </p>
-        </div>
-        <Form
-          action="Confirmar"
-          onSubmit={async (data) => {
-            const code = data.get('code');
-            const { error } = await auth.twoFactor.verifyTotp({
-              code: typeof code === 'string' ? code : '',
-            });
-            if (error) return explain(error);
-            // Whoever was inside with only the password goes out.
-            await auth.revokeOtherSessions();
-            setVerified(true);
-            return undefined;
-          }}
-        >
-          <CodeField />
-        </Form>
-      </Screen>
+      <AddAccount
+        uri={setup.uri}
+        back={back}
+        onVerified={() => {
+          setVerified(true);
+        }}
+      />
     );
   }
+  return <BackupCodes codes={setup.backupCodes} onDone={onDone} />;
+}
+
+const Step = ({ number }: { number: number }) => <p className="step">Paso {number} de 3</p>;
+
+interface AddAccountProps {
+  uri: string;
+  back: ReactNode;
+  onVerified: () => void;
+}
+
+/** A computer shows the code to scan. A phone cannot scan itself: it opens the application. */
+function AddAccount({ uri, back, onVerified }: AddAccountProps) {
+  const [scanning, setScanning] = useState(() => matchMedia('(min-width: 960px)').matches);
+  const { message, copy } = useCopy();
+  const secret = new URL(uri).searchParams.get('secret') ?? '';
 
   return (
-    <Screen scene="warning">
+    <SecondStepFrame
+      motto={scanning ? 'Escaneá este código.' : 'Tu celular es la segunda llave.'}
+      scan={
+        scanning
+          ? `data:image/svg+xml,${encodeURIComponent(renderSVG(uri, { border: 3 }))}`
+          : undefined
+      }
+    >
+      <Step number={2} />
+      <h1>Agregá la cuenta</h1>
+      {scanning ? (
+        <p>Escanealo con tu aplicación de códigos y escribí los 6 números que te da.</p>
+      ) : (
+        <>
+          <p>Abrí tu aplicación de códigos o pegale esta clave. Después escribí los 6 números.</p>
+          <code className="key">{secret.match(/.{1,4}/g)?.join(' ')}</code>
+          <div className="pair">
+            <a className="pill gray" href={uri}>
+              Abrir mi aplicación
+            </a>
+            <button
+              className="pill gray"
+              onClick={() => {
+                copy(secret);
+              }}
+            >
+              Copiar la clave
+            </button>
+          </div>
+          <p role="status">{message}</p>
+        </>
+      )}
+      <Form
+        action="Confirmar"
+        onSubmit={async (data) => {
+          const { error } = await auth.twoFactor.verifyTotp({ code: field(data, 'code') });
+          if (error) return explain(error);
+          // Whoever was inside with only the password goes out.
+          await auth.revokeOtherSessions();
+          onVerified();
+          return undefined;
+        }}
+      >
+        <CodeField />
+      </Form>
+      <div className="ways">
+        <button
+          className="link"
+          onClick={() => {
+            setScanning(!scanning);
+          }}
+        >
+          {scanning ? 'No puedo escanearlo' : 'Ver el código QR'}
+        </button>
+        {back}
+      </div>
+    </SecondStepFrame>
+  );
+}
+
+function BackupCodes({ codes, onDone }: { codes: string[]; onDone: () => void }) {
+  const { message, copy } = useCopy();
+  const text = `Códigos de respaldo de RadarEPP. Cada uno sirve una vez.\n\n${codes.join('\n')}\n`;
+  return (
+    <SecondStepFrame motto="Tu entrada si perdés el celular.">
+      <Step number={3} />
       <h1>Guardá estos códigos</h1>
-      <p>
-        Si perdés el celular, cada uno te deja entrar una vez. No se vuelven a mostrar: anotalos en
-        un lugar seguro.
-      </p>
-      <ul className="card codes">
-        {setup.backupCodes.map((code) => (
+      <p>Cada uno te deja entrar una vez. No se vuelven a mostrar.</p>
+      <ul className="codes">
+        {codes.map((code) => (
           <li key={code}>
             <code>{code}</code>
           </li>
         ))}
       </ul>
-      <button className="pill" onClick={onDone}>
+      <div className="pair">
+        <button
+          className="pill gray"
+          onClick={() => {
+            copy(text);
+          }}
+        >
+          Copiar
+        </button>
+        <a
+          className="pill gray"
+          download="codigos-radarepp.txt"
+          href={`data:text/plain;charset=utf-8,${encodeURIComponent(text)}`}
+        >
+          Descargar
+        </a>
+      </div>
+      <p role="status">{message}</p>
+      <button className="pill main" onClick={onDone}>
         Ya los guardé
       </button>
-    </Screen>
+    </SecondStepFrame>
   );
+}
+
+function useCopy() {
+  const [message, setMessage] = useState('');
+  const copy = (text: string) => {
+    navigator.clipboard.writeText(text).then(
+      () => {
+        setMessage('Copiado.');
+      },
+      () => {
+        setMessage('No se pudo copiar. Seleccioná el texto y copialo.');
+      },
+    );
+  };
+  return { message, copy };
 }

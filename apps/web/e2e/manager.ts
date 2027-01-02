@@ -241,15 +241,39 @@ export async function setUpSecondStep(page: Page, password: string): Promise<str
 export async function enrol(page: Page, password: string): Promise<string> {
   await expect(page.getByRole('heading', { name: 'Protegé tu cuenta' })).toBeVisible();
   await expectNoOverflow(page);
+  await expectNoScroll(page);
   await page.getByLabel('Confirmá tu contraseña').fill(password);
   await page.getByRole('button', { name: 'Empezar' }).click();
-  await expect(page.getByAltText('Código QR para tu aplicación de códigos')).toBeVisible();
+  // A computer starts with the code to scan, and a phone with its own application.
+  const scan = page.getByAltText('Código QR para tu aplicación de códigos');
+  const own = page.getByRole('button', { name: 'No puedo escanearlo' });
+  const qr = page.getByRole('button', { name: 'Ver el código QR' });
+  await expect(own.or(qr)).toBeVisible();
+  if (await qr.isVisible()) await qr.click();
+  await expect(scan).toBeInViewport({ ratio: 1 });
+  await expectNoOverflow(page);
+  await expectNoScroll(page);
+  await own.click();
+  await expectNoOverflow(page);
+  await expectNoScroll(page);
   const uri = await page.getByRole('link', { name: 'Abrir mi aplicación' }).getAttribute('href');
+  // The last number sends it.
   await page.getByLabel('Código de 6 números').fill(totp(uri ?? ''));
-  await page.getByRole('button', { name: 'Confirmar' }).click();
   await expect(page.getByRole('heading', { name: 'Guardá estos códigos' })).toBeVisible();
+  await expectNoOverflow(page);
+  await expectNoScroll(page);
   await page.getByRole('button', { name: 'Ya los guardé' }).click();
   return uri ?? '';
+}
+
+/** What is filled before entering is seen whole, also under the bars of a browser. */
+export async function expectNoScroll(page: Page) {
+  const normal = page.viewportSize();
+  if (!normal) throw new Error('No window');
+  // A phone with its bars, and the window of a small laptop.
+  await page.setViewportSize({ width: normal.width, height: 660 });
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBe(0);
+  await page.setViewportSize(normal);
 }
 
 /** Nothing may push the page sideways on a phone. */

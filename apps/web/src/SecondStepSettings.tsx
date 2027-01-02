@@ -1,5 +1,5 @@
 import type { Me } from '@radarepp/schema';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { auth, explain } from './access.js';
 import { Form } from './Form.js';
 import { SetUpSecondStep } from './SetUpSecondStep.js';
@@ -14,7 +14,16 @@ export function SecondStepSettings({ me, onChange }: { me: Me; onChange: () => v
   };
 
   if (!me.secondStep) {
-    return <SetUpSecondStep back={<Back to="/ajustes/cuenta" />} onDone={() => void finish()} />;
+    return (
+      <SetUpSecondStep
+        back={
+          <Link className="link" to="/ajustes/cuenta">
+            Volver a tu cuenta
+          </Link>
+        }
+        onDone={() => void finish()}
+      />
+    );
   }
   return (
     <Shell>

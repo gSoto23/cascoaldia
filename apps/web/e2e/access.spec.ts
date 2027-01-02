@@ -1,7 +1,14 @@
 import { expect, test } from '@playwright/test';
 import { readMail } from '../../api/test/mailbox.js';
 import { totp } from '../../api/test/totp.js';
-import { enterPassword, expectNoOverflow, newCompany, setUpSecondStep, watch } from './manager.js';
+import {
+  enterPassword,
+  expectNoOverflow,
+  expectNoScroll,
+  newCompany,
+  setUpSecondStep,
+  watch,
+} from './manager.js';
 
 let company: Awaited<ReturnType<typeof newCompany>>;
 
@@ -29,8 +36,8 @@ test('una encargada entra, enciende el segundo paso y lo apaga', async ({ page }
   await page.getByRole('button', { name: 'Cerrar sesión' }).click();
   await enterPassword(page, email, password);
   await expect(page.getByRole('heading', { name: 'Segundo paso' })).toBeVisible();
+  await expectNoScroll(page);
   await page.getByLabel('Código de 6 números').fill(totp(uri));
-  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await expect(settings).toBeVisible();
   await expectNoOverflow(page);
 
