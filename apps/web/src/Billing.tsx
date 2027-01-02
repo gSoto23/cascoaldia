@@ -12,15 +12,17 @@ import {
   operator,
   periodName,
 } from '@radarepp/schema';
-import { useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router';
+import { type CSSProperties, type ReactNode, useState } from 'react';
+import { Link, Navigate, useParams, useSearchParams } from 'react-router';
 import { explainError, send, useData } from './api.js';
+import { Banner } from './Banner.js';
 import { Confirm } from './Confirm.js';
 import { today, whenExpires, written } from './dates.js';
 import { field, Form } from './Form.js';
+import { initials } from './Photo.js';
 import { AgreementForm, billingPath, BillTable, PriceSettings } from './Prices.js';
 import { Back, Waiting } from './Shell.js';
-import { Sign, type Tone } from './signs.js';
+import { Icon, Sign, type Tone } from './signs.js';
 
 export const useBilling = () => useData(billingSchema, billingPath);
 
@@ -39,7 +41,7 @@ const methodNames: Record<PaymentInput['method'], string> = {
   other: 'Otro',
 };
 
-const isOwed = ({ status }: Charge) => status !== 'paid' && status !== 'void';
+export const isOwed = ({ status }: Charge) => status !== 'paid' && status !== 'void';
 const capital = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
 
 function when({ status, dueOn }: Charge): string {
@@ -50,11 +52,11 @@ function when({ status, dueOn }: Charge): string {
     : `Vence ${whenExpires(dueOn, today())}`;
 }
 
-const left = (charges: Charge[]) =>
+export const left = (charges: Charge[]) =>
   charges.map(({ total, paid, currency }) => ({ amount: total - paid, currency }));
 
 /** Colones and dollars are never added together. */
-function sums(amounts: { amount: number; currency: Currency }[]): string {
+export function sums(amounts: { amount: number; currency: Currency }[]): string {
   const totals = currencySchema.options.flatMap((currency) => {
     const total = amounts
       .filter((one) => one.currency === currency)
@@ -64,32 +66,51 @@ function sums(amounts: { amount: number; currency: Currency }[]): string {
   return totals.join(' y ') || 'Nada';
 }
 
+const columns = ['Mes', 'Estado', 'Factura'];
+
+/** With the names of the accounts, or inside of one. */
 export function ChargeList({ charges, names }: { charges: Charge[]; names?: Map<string, string> }) {
+  const heads = names ? columns : columns.slice(1);
   return (
-    <ul className="list">
-      {charges.map((charge) => {
-        const { id, companyId, status, total, paid, currency, invoice } = charge;
-        return (
-          <li key={id}>
-            <Link className="line" to={`/cobros/${id}`}>
+    <div className="table">
+      <ul style={{ '--columns': heads.length } as CSSProperties}>
+        {charges.length > 0 && (
+          <li className="line heads" aria-hidden="true">
+            <span />
+            {heads.map((name) => (
+              <small key={name}>{name}</small>
+            ))}
+            <span />
+          </li>
+        )}
+        {charges.map((charge) => {
+          const { id, companyId, status, total, paid, currency, invoice } = charge;
+          const month = capital(periodName(charge));
+          return (
+            <li key={id} className="line">
               {status !== 'void' && <Sign size={34} {...signs[status]} />}
               <span className="grow">
-                <b>{names ? names.get(companyId) : capital(periodName(charge))}</b>
-                <small>
-                  {[names && capital(periodName(charge)), when(charge), !invoice && 'Sin factura']
+                <Link className="cover" to={`/cobros/${id}`}>
+                  {names ? names.get(companyId) : month}
+                </Link>
+                <small className="phone-only">
+                  {[names && month, when(charge), !invoice && 'Sin factura']
                     .filter(Boolean)
                     .join('. ')}
                 </small>
               </span>
+              {names && <span className="cell">{month}</span>}
+              <span className={`cell ${status === 'overdue' ? 'bad' : ''}`}>{when(charge)}</span>
+              <span className="cell">{invoice || 'Sin factura'}</span>
               <span className="amount">
                 {money(isOwed(charge) ? total - paid : total, currency)}
               </span>
-            </Link>
-          </li>
-        );
-      })}
-      {charges.length === 0 && <li className="line muted">No hay cobros.</li>}
-    </ul>
+            </li>
+          );
+        })}
+        {charges.length === 0 && <li className="nobody muted">No hay cobros.</li>}
+      </ul>
+    </div>
   );
 }
 
@@ -112,10 +133,6 @@ export function PlatformSummary({ billing }: { billing: Billing }) {
   return (
     <dl className="totals">
       <div>
-        <dt>Cuentas activas</dt>
-        <dd>{active.length}</dd>
-      </div>
-      <div>
         <dt>Este mes, hasta hoy</dt>
         <dd>{sums(coming)}</dd>
       </div>
@@ -133,67 +150,77 @@ export function Charges() {
   const [params, setParams] = useSearchParams();
   const asked = params.get('ver') ?? '';
   const view = isView(asked) ? asked : '';
-  if (!data) {
-    return (
-      <>
-        <h1>Cobros</h1>
-        <Waiting error={error} onRetry={reload} />
-      </>
-    );
-  }
-  const names = new Map(data.accounts.map(({ id, name }) => [id, name]));
-  const owed = data.charges.filter(isOwed);
-  const without = data.accounts.filter(({ active, agreement }) => active && !agreement);
+  const owed = data?.charges.filter(isOwed) ?? [];
+  const late = owed.filter(({ status }) => status === 'overdue');
+  const without = data?.accounts.filter(({ active, agreement }) => active && !agreement) ?? [];
   return (
     <>
-      <h1>Cobros</h1>
-      <dl className="totals">
-        <div>
-          <dt>Por cobrar</dt>
-          <dd>{sums(left(owed))}</dd>
-        </div>
-        <div>
-          <dt>Vencido</dt>
-          <dd className={owed.some(({ status }) => status === 'overdue') ? 'bad' : undefined}>
-            {sums(left(owed.filter(({ status }) => status === 'overdue')))}
-          </dd>
-        </div>
-      </dl>
-      <div className="chips" role="group" aria-label="Qué cobros">
-        {Object.entries(views).map(([key, [name]]) => (
-          <button
-            key={key}
-            aria-pressed={key === view}
-            onClick={() => {
-              setParams(key ? { ver: key } : {}, { replace: true });
-            }}
-          >
-            {name}
-          </button>
-        ))}
-      </div>
-      <ChargeList charges={data.charges.filter(views[view][1])} names={names} />
-      <p className="muted">
-        El cobro de cada mes sale el primer día del siguiente. La factura se hace aparte, y acá se
-        anota su número.
-      </p>
-      {without.length > 0 && (
-        <section className="stack">
-          <h2>Cuentas sin precio</h2>
-          <p className="muted">No se les cobra nada hasta que les pongás uno.</p>
-          <ul className="list">
-            {without.map(({ id, name }) => (
-              <li key={id}>
-                <Link className="line" to={`/cuentas/${id}/precio`}>
-                  <span className="grow">
-                    <b>{name}</b>
-                  </span>
-                  <span className="act">Poner precio</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
+      <Banner title="Cobros" drawing="reports">
+        {data &&
+          (late.length > 0
+            ? `${late.length} ${late.length === 1 ? 'vencido' : 'vencidos'}`
+            : 'Nada vencido')}
+      </Banner>
+      {!data ? (
+        <Waiting error={error} onRetry={reload} />
+      ) : (
+        <>
+          <dl className="totals">
+            <div>
+              <dt>Por cobrar</dt>
+              <dd>{sums(left(owed))}</dd>
+            </div>
+            <div>
+              <dt>Vencido</dt>
+              <dd className={late.length > 0 ? 'bad' : undefined}>{sums(left(late))}</dd>
+            </div>
+          </dl>
+          <div className={without.length > 0 ? 'with-aside' : 'stack'}>
+            <div className="stack charges">
+              <div className="chips" role="group" aria-label="Qué cobros">
+                {Object.entries(views).map(([key, [name, is]]) => (
+                  <button
+                    key={key}
+                    aria-pressed={key === view}
+                    onClick={() => {
+                      setParams(key ? { ver: key } : {}, { replace: true });
+                    }}
+                  >
+                    {name} {data.charges.filter(is).length}
+                  </button>
+                ))}
+              </div>
+              <ChargeList
+                charges={data.charges.filter(views[view][1])}
+                names={new Map(data.accounts.map(({ id, name }) => [id, name]))}
+              />
+              <p className="muted">
+                El cobro de cada mes sale el primer día del siguiente. La factura se hace aparte, y
+                acá se anota su número.
+              </p>
+            </div>
+            {without.length > 0 && (
+              <aside>
+                <section className="part stack">
+                  <h2>Cuentas sin precio</h2>
+                  <p className="muted">No se les cobra nada hasta que les pongás uno.</p>
+                  <ul className="list">
+                    {without.map(({ id, name }) => (
+                      <li key={id}>
+                        <Link className="line" to={`/cuentas/${id}/precio`}>
+                          <span className="grow">
+                            <b>{name}</b>
+                          </span>
+                          <span className="act">Poner precio</span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              </aside>
+            )}
+          </div>
+        </>
       )}
     </>
   );
@@ -232,97 +259,105 @@ export function ChargePage() {
 
   return (
     <>
-      <Back to="/cobros" />
-      <h1>{account?.name}</h1>
-      <div className="line">
-        {status !== 'void' && <Sign size={38} {...signs[status]} />}
-        <span className="grow">
-          <b>{when(charge)}</b>
-          <small>{capital(periodName(charge))}</small>
-        </span>
-      </div>
-      <BillTable {...charge} />
-      {charge.users.contractors > 0 && (
-        <p className="muted">De los usuarios, {charge.users.contractors} son de contratistas.</p>
-      )}
+      <Banner title={account?.name ?? ''} back="/cobros" drawing="reports">
+        {capital(periodName(charge))}
+      </Banner>
       <p role="status">{message}</p>
-      <section className="part stack">
-        <h2>Factura</h2>
-        <Form
-          key={invoice}
-          action="Guardar el número"
-          onSubmit={(data) =>
-            save(send(at, { invoice: field(data, 'invoice') }, 'PUT'), 'Factura guardada.')
-          }
-        >
-          <label>
-            Número de factura
-            <input name="invoice" defaultValue={invoice} maxLength={60} autoComplete="off" />
-          </label>
-        </Form>
-      </section>
-      <section className="part stack">
-        <h2>Pagos</h2>
-        <ul className="list">
-          {payments.map((payment) => (
-            <li className="line" key={payment.id}>
-              <span className="grow">
-                <b>{money(payment.amount, currency)}</b>
-                <small>
-                  {written(payment.paidOn)}, {methodNames[payment.method].toLowerCase()}
-                </small>
-              </span>
-              <button
-                className="link"
-                aria-label={`Quitar el pago de ${money(payment.amount, currency)}`}
-                onClick={() =>
-                  void save(
-                    send(`${billingPath}/payments/${payment.id}`, undefined, 'DELETE'),
-                    'Pago quitado.',
-                  ).then((problem) => {
-                    if (problem) setMessage(problem);
-                  })
-                }
-              >
-                Quitar
-              </button>
-            </li>
-          ))}
-          {payments.length === 0 && <li className="line muted">Todavía no hay pagos.</li>}
-        </ul>
-        {isOwed(charge) && (
-          <PaymentForm
-            key={paid}
-            owed={total - paid}
-            currency={currency}
-            onSubmit={(input) => save(send(`${at}/payments`, input), 'Pago anotado.')}
-          />
-        )}
-      </section>
-      {isOwed(charge) && paid === 0 && (
-        <button
-          className="link"
-          onClick={() => {
-            setCancelling(true);
-          }}
-        >
-          Anular este cobro
-        </button>
-      )}
-      {cancelling && (
-        <Confirm
-          question={`${account?.name ?? ''} deja de deber ${capital(periodName(charge))}. Queda en el historial como anulado, y no se puede volver a cobrar.`}
-          action="Anular el cobro"
-          onCancel={() => {
-            setCancelling(false);
-          }}
-          onConfirm={async () => {
-            setCancelling(false);
-            const problem = await save(send(`${at}/cancel`, {}), 'Cobro anulado.');
-            if (problem) setMessage(problem);
-          }}
-        />
-      )}
+      <div className="with-aside">
+        <div className="stack">
+          <section className="stack">
+            <div className="line">
+              {status !== 'void' && <Sign size={38} {...signs[status]} />}
+              <b className="grow">{when(charge)}</b>
+            </div>
+            <BillTable {...charge} />
+            {charge.users.contractors > 0 && (
+              <p className="muted">
+                De los usuarios, {charge.users.contractors} son de contratistas.
+              </p>
+            )}
+          </section>
+          <section className="part stack">
+            <h2>Pagos</h2>
+            <ul className="list">
+              {payments.map((payment) => (
+                <li className="line" key={payment.id}>
+                  <span className="grow">
+                    <b>{money(payment.amount, currency)}</b>
+                    <small>
+                      {written(payment.paidOn)}, {methodNames[payment.method].toLowerCase()}
+                    </small>
+                  </span>
+                  <button
+                    className="link"
+                    aria-label={`Quitar el pago de ${money(payment.amount, currency)}`}
+                    onClick={() =>
+                      void save(
+                        send(`${billingPath}/payments/${payment.id}`, undefined, 'DELETE'),
+                        'Pago quitado.',
+                      ).then((problem) => {
+                        if (problem) setMessage(problem);
+                      })
+                    }
+                  >
+                    Quitar
+                  </button>
+                </li>
+              ))}
+              {payments.length === 0 && <li className="line muted">Todavía no hay pagos.</li>}
+            </ul>
+            {isOwed(charge) && (
+              <PaymentForm
+                key={paid}
+                owed={total - paid}
+                currency={currency}
+                onSubmit={(input) => save(send(`${at}/payments`, input), 'Pago anotado.')}
+              />
+            )}
+          </section>
+        </div>
+        <aside>
+          <section className="part stack">
+            <h2>Factura</h2>
+            <Form
+              key={invoice}
+              action="Guardar el número"
+              onSubmit={(data) =>
+                save(send(at, { invoice: field(data, 'invoice') }, 'PUT'), 'Factura guardada.')
+              }
+            >
+              <label>
+                Número de factura
+                <input name="invoice" defaultValue={invoice} maxLength={60} autoComplete="off" />
+              </label>
+            </Form>
+          </section>
+          {isOwed(charge) && paid === 0 && (
+            <button
+              className="link"
+              onClick={() => {
+                setCancelling(true);
+              }}
+            >
+              Anular este cobro
+            </button>
+          )}
+          {cancelling && (
+            <Confirm
+              question={`${account?.name ?? ''} deja de deber ${capital(periodName(charge))}. Queda en el historial como anulado, y no se puede volver a cobrar.`}
+              action="Anular el cobro"
+              onCancel={() => {
+                setCancelling(false);
+              }}
+              onConfirm={async () => {
+                setCancelling(false);
+                const problem = await save(send(`${at}/cancel`, {}), 'Cobro anulado.');
+                if (problem) setMessage(problem);
+              }}
+            />
+          )}
+        </aside>
+      </div>
     </>
   );
 }
@@ -392,7 +427,7 @@ export function AccountBilling({
   const count = users.plant + users.contractors;
   const largest = agreement?.prices.tiers.at(-1)?.upTo ?? 0;
   return (
-    <section className="part stack">
+    <section className="stack">
       <div className="row spread">
         <h2>Cobros</h2>
         <Link className="link" to={`/cuentas/${id}/precio`}>
@@ -418,73 +453,132 @@ export function AgreementPage() {
   const { data, error, reload } = useBilling();
   const account = data?.accounts.find((one) => one.id === id);
   return (
-    <>
-      <Back to={`/cuentas/${id ?? ''}`} />
-      {data && account ? (
-        <>
-          <h1>Precio de {account.name}</h1>
-          <p className="muted">
-            Lo que negociaste con esta cuenta. Cuenta desde el próximo cobro; los que ya salieron no
-            cambian.
-          </p>
+    <div className="split">
+      <header className="stack">
+        <Back to={`/cuentas/${id ?? ''}`} />
+        {account && <h1>Precio de {account.name}</h1>}
+        <p className="muted">
+          Lo que negociaste con esta cuenta. Cuenta desde el próximo cobro; los que ya salieron no
+          cambian.
+        </p>
+      </header>
+      <div className="fields">
+        {data && account ? (
           <AgreementForm account={account} suggested={data.settings.prices} />
-        </>
-      ) : (
-        <Waiting error={data ? 'Esa cuenta ya no existe.' : error} onRetry={reload} />
-      )}
-    </>
+        ) : (
+          <Waiting error={data ? 'Esa cuenta ya no existe.' : error} onRetry={reload} />
+        )}
+      </div>
+    </div>
   );
 }
 
+const topics = [
+  { key: 'precios', name: 'Precios sugeridos', icon: 'document' },
+  { key: 'empresa', name: 'Tu empresa', icon: 'home' },
+  { key: 'administradores', name: 'Súper administradores', icon: 'person' },
+] as const;
+type Topic = (typeof topics)[number]['key'];
+
+/** Like the settings of an account: a phone shows the list, and then one topic. */
 export function PlatformSettings({ onSignOut }: { onSignOut: () => void }) {
+  const { section } = useParams();
   const { data, error, reload } = useBilling();
+  const shown = topics.find(({ key }) => key === (section ?? 'precios'))?.key;
+  if (!shown) return <Navigate to="/configuracion" replace />;
+  const count = data?.administrators.length ?? 0;
+  const summaries: Record<Topic, string> = {
+    precios: 'Con los que empieza cada cuenta',
+    empresa: operator.name,
+    administradores: data ? `${count} ${count === 1 ? 'persona' : 'personas'}` : '',
+  };
+  const contents: Record<Topic, (data: Billing) => ReactNode> = {
+    precios: ({ settings }) => (
+      <section>
+        <h2>Precios sugeridos</h2>
+        <p className="muted">Cada cuenta nueva empieza con estos, y ahí se negocian.</p>
+        <PriceSettings settings={settings} reload={reload} />
+      </section>
+    ),
+    empresa: () => (
+      <section>
+        <h2>Tu empresa</h2>
+        <p className="muted">
+          Sale al pie de las páginas, en los términos y en los correos. Se cambia en el sistema,
+          junto con los términos.
+        </p>
+        <dl className="bill">
+          {[
+            ['Nombre', operator.name],
+            ['Cédula jurídica', operator.legalId],
+            ['Correo', operator.email],
+            ['WhatsApp', operator.whatsapp],
+          ].map(([name, value]) => (
+            <div key={name}>
+              <dt>{name}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+    ),
+    administradores: ({ administrators }) => (
+      <section>
+        <h2>Súper administradores</h2>
+        <p className="muted">Entran a todas las cuentas. Se nombran solo desde el servidor.</p>
+        <ul className="list">
+          {administrators.map(({ name, email }) => (
+            <li className="line" key={email}>
+              <span className="photo" aria-hidden="true">
+                {initials(name)}
+              </span>
+              <span className="grow">
+                <b>{name}</b>
+                <small className="address">{email}</small>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ),
+  };
   return (
     <>
-      <h1>Configuración</h1>
-      {data ? (
-        <>
-          <section className="stack">
-            <h2>Precios sugeridos</h2>
-            <p className="muted">Cada cuenta nueva empieza con estos, y ahí se negocian.</p>
-            <PriceSettings settings={data.settings} reload={reload} />
-          </section>
-          <section className="part stack">
-            <h2>Tu empresa</h2>
-            <p className="muted">
-              Sale al pie de las páginas, en los términos y en los correos. Se cambia en el sistema,
-              junto con los términos.
-            </p>
-            <p>
-              <b>{operator.name}</b>
-              <br />
-              Cédula jurídica {operator.legalId}
-              <br />
-              {operator.email}
-              <br />
-              WhatsApp {operator.whatsapp}
-            </p>
-          </section>
-          <section className="part stack">
-            <h2>Súper administradores</h2>
-            <p className="muted">Entran a todas las cuentas. Se nombran solo desde el servidor.</p>
-            <ul className="list">
-              {data.administrators.map(({ name, email }) => (
-                <li className="line" key={email}>
-                  <span className="grow">
-                    <b>{name}</b>
-                    <small className="address">{email}</small>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        </>
-      ) : (
-        <Waiting error={error} onRetry={reload} />
-      )}
-      <button className="pill gray" onClick={onSignOut}>
-        Cerrar sesión
-      </button>
+      <Banner title="Configuración" drawing="controls">
+        De toda la plataforma
+      </Banner>
+      <div className={`settings ${section ? 'inside' : ''}`}>
+        <div className="topics">
+          <nav aria-label="Configuración">
+            {topics.map(({ key, name, icon }) => (
+              <Link
+                key={key}
+                className="line"
+                to={`/configuracion/${key}`}
+                aria-current={key === shown ? 'page' : undefined}
+              >
+                <Icon name={icon} />
+                <span className="grow">
+                  <b>{name}</b>
+                  <small>{summaries[key]}</small>
+                </span>
+                <span className="next">
+                  <Icon name="back" size={20} />
+                </span>
+              </Link>
+            ))}
+          </nav>
+          <button className="pill gray" onClick={onSignOut}>
+            Cerrar sesión
+          </button>
+        </div>
+        <div className="topic">
+          <div className="phone-only">
+            <Back to="/configuracion" />
+          </div>
+          {data ? contents[shown](data) : <Waiting error={error} onRetry={reload} />}
+        </div>
+      </div>
     </>
   );
 }

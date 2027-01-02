@@ -266,6 +266,41 @@ small {
   font-weight: 700;
 }
 
+/* Who runs the platform. */
+.menu .brand > b {
+  margin-left: 8px;
+  color: var(--gray);
+  font-size: 15px;
+}
+
+/* Only the first line says what each number is. */
+.tier + .tier label > span {
+  position: absolute;
+  clip-path: inset(50%);
+}
+
+/* A phone: the name and its sign, and below how it is and what can be done. */
+.devices .line {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  padding: 12px 0;
+}
+
+.devices .line > svg,
+.devices .line > .quiet {
+  justify-self: end;
+}
+
+.devices .summary {
+  display: block !important;
+  font-size: 15px;
+}
+
+.devices .asking {
+  grid-column: 1 / -1;
+}
+
 /* Without signal, and nobody has to do anything. */
 .quiet {
   flex: none;
@@ -3528,6 +3563,32 @@ fieldset legend {
 
   .table .cover {
     white-space: nowrap;
+  }
+
+  .devices ul {
+    grid-template-columns:
+      fit-content(360px) repeat(var(--columns), minmax(min-content, 1fr))
+      max-content max-content;
+  }
+
+  .devices .line {
+    align-items: center;
+    padding: 8px 0;
+  }
+
+  .devices .cell {
+    white-space: nowrap;
+  }
+
+  .topic form > .pill {
+    justify-self: start;
+    width: auto;
+    padding: 8px 34px;
+  }
+
+  .devices .asking {
+    max-width: 560px;
+    padding-bottom: 16px;
   }
 
   .table .cell {
