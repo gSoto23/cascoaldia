@@ -242,7 +242,8 @@ interface TaskProps {
 const shapes = { stop: 'cross', do: 'document', warn: 'exclamation' } as const;
 
 /** With nothing left to do, it goes away. */
-function Task({ tone, count, to, current, children }: TaskProps) {
+/** Something that waits, and where it is solved. */
+export function Task({ tone, count, to, current, children }: TaskProps) {
   if (count === 0) return null;
   return (
     <Link className="task" to={to} replace={to.startsWith('/hoy')} aria-current={current}>

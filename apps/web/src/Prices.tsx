@@ -124,7 +124,7 @@ function PriceFields({ draft, onChange }: { draft: Draft; onChange: (draft: Draf
         {tiers.map(({ key, upTo, price }, i) => (
           <div className="tier" key={key}>
             <label>
-              Hasta (usuarios)
+              <span>Hasta (usuarios)</span>
               <input
                 type="number"
                 inputMode="numeric"
@@ -138,7 +138,7 @@ function PriceFields({ draft, onChange }: { draft: Draft; onChange: (draft: Draf
               />
             </label>
             <label>
-              Precio ({symbol})
+              <span>Precio ({symbol})</span>
               {amount(price, (value) => {
                 setTier(key, { price: value });
               })}
@@ -327,41 +327,43 @@ export function AgreementForm({ account, suggested }: AgreementProps) {
           }}
           required
         />
-        <small>Todavía no existen: dejalo en 0 hasta que se instalen.</small>
+        <small>Las que tiene instaladas. Se cobra cada una.</small>
       </label>
-      <label>
-        Cada cuánto se cobra
-        <select
-          value={every}
-          onChange={(event) => {
-            setEvery(event.target.value === 'year' ? 'year' : 'month');
-            // Its first month would leave out the ones since then, or charge them twice.
-            setStartsOn(thisMonth);
-          }}
-        >
-          <option value="month">Cada mes</option>
-          <option value="year">Cada año</option>
-        </select>
-      </label>
-      <label>
-        Primer mes que se cobra
-        <select
-          value={startsOn}
-          onChange={(event) => {
-            setStartsOn(event.target.value);
-          }}
-        >
-          {months.map((month) => (
-            <option key={month} value={month}>
-              {monthName(month)}
-            </option>
-          ))}
-        </select>
-        <small>
-          El cobro sale el primer día del mes siguiente
-          {every === 'year' && ', por los 12 meses y con los usuarios de ese primer mes'}.
-        </small>
-      </label>
+      <div className="pair">
+        <label>
+          Cada cuánto se cobra
+          <select
+            value={every}
+            onChange={(event) => {
+              setEvery(event.target.value === 'year' ? 'year' : 'month');
+              // Its first month would leave out the ones since then, or charge them twice.
+              setStartsOn(thisMonth);
+            }}
+          >
+            <option value="month">Cada mes</option>
+            <option value="year">Cada año</option>
+          </select>
+        </label>
+        <label>
+          Primer mes que se cobra
+          <select
+            value={startsOn}
+            onChange={(event) => {
+              setStartsOn(event.target.value);
+            }}
+          >
+            {months.map((month) => (
+              <option key={month} value={month}>
+                {monthName(month)}
+              </option>
+            ))}
+          </select>
+          <small>
+            El cobro sale el primer día del mes siguiente
+            {every === 'year' && ', por los 12 meses y con los usuarios de ese primer mes'}.
+          </small>
+        </label>
+      </div>
       <label>
         Correo para los avisos de cobro
         <input

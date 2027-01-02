@@ -46,32 +46,26 @@ test('el administrador de RadarEPP ve cómo está cada estación y desconecta un
   await enrol(page, administrator.password);
   const problems = watch(page);
   await page.getByRole('link', { name: 'Estaciones', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Estaciones y celulares' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Estaciones', exact: true })).toBeVisible();
 
+  const names = page.locator('.devices .grow b');
   const north = line(page, 'Portería norte');
-  await expect(north.getByRole('img', { name: 'No responde' })).toBeVisible();
-  await expect(north.getByText('No responde, y a esta hora se usa.')).toBeVisible();
-  await expect(north.getByText('versión anterior')).toBeVisible();
-  await expect(line(page, 'Portería sur').getByText('La cámara no abre.')).toBeVisible();
-  await expect(line(page, 'Bodega').getByText('Tiene 3 ingresos sin enviar.')).toBeVisible();
+  await expect(north.getByText('No responde')).toBeVisible();
+  await expect(line(page, 'Portería sur').getByText('La cámara no abre')).toBeVisible();
+  await expect(line(page, 'Bodega').getByText('3 ingresos sin enviar')).toBeVisible();
   const phone = line(page, 'Celular de Karla');
-  await expect(phone.getByRole('img', { name: 'Sin señal' })).toBeVisible();
+  await expect(phone.getByText('Sin señal')).toBeVisible();
   // What needs someone goes first.
-  await expect(page.locator('.list b')).toHaveText([
-    'Portería norte',
-    'Portería sur',
-    'Bodega',
-    'Celular de Karla',
-  ]);
+  await expect(names).toHaveText(['Portería norte', 'Portería sur', 'Bodega', 'Celular de Karla']);
   await expectNoOverflow(page);
 
   await page.getByRole('button', { name: 'Con problemas 2' }).click();
-  await expect(page.locator('.list b')).toHaveCount(2);
+  await expect(names).toHaveCount(2);
   await page.getByRole('button', { name: 'Celulares 1' }).click();
-  await expect(page.locator('.list b')).toHaveText(['Celular de Karla']);
+  await expect(names).toHaveText(['Celular de Karla']);
   await page.getByRole('button', { name: 'Todos 4' }).click();
   await page.getByRole('searchbox', { name: 'Buscar' }).fill('sur');
-  await expect(page.locator('.list b')).toHaveText(['Portería sur']);
+  await expect(names).toHaveText(['Portería sur']);
 
   await page.getByRole('button', { name: /^Desconectar Portería sur/ }).click();
   await expect(page.getByText(/se pierde lo que no haya enviado/)).toBeVisible();

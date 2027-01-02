@@ -76,7 +76,7 @@ test('el administrador de RadarEPP marca una foto, descarta otra y las descarga'
   const problems = watch(page);
   const opened = page.waitForResponse(/administration\/training\/.+\/.+/);
   await page.getByRole('link', { name: 'Fotos', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Fotos de la estación' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Fotos', exact: true })).toBeVisible();
   expect((await opened).headers()['cache-control']).toContain('no-store');
   await expect(page.getByText('2 por marcar')).toBeVisible();
   await expect(page.getByText('El modelo dudó')).toBeVisible();

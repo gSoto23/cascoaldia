@@ -67,7 +67,7 @@ Cada estación y cada celular de portería dice cada minuto cómo está. El súp
 - Sin señal por 15 minutos, una estación cuenta como detenida si a esa hora se usa. Eso sale de sus propios ingresos: los de ese día de la semana y esa hora, en las últimas 4 semanas. En su primera semana cuenta esa hora de cualquier día.
 - Una estación que nunca se ha usado a esa hora no manda aviso, solo sale sin señal en la pantalla. Un celular tampoco: es normal que esté guardado.
 - El aviso es un correo para cada súper administrador, una vez cada vez que una estación se detiene. La revisión corre cada 5 minutos. Si un correo falla queda en los registros y no se repite.
-- «Versión anterior» quiere decir que esa página está abierta desde antes de la última publicación. Se pone al día al volver a abrirla.
+- Versión «Anterior» quiere decir que esa página está abierta desde antes de la última publicación. Se pone al día al volver a abrirla.
 - Desconectar desde ahí hace lo mismo que desde Ajustes de la cuenta. La lista se borra cuando el aparato tiene señal.
 
 ## Modelos

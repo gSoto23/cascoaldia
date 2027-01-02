@@ -62,7 +62,12 @@ test('el administrador activa una cuenta, invita a su administrador y la apaga',
   await page.getByRole('button', { name: 'Anotar el pago' }).click();
   await expect(page.locator('main').getByText('Pagado', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Configuración' }).click();
+  // A phone shows the list, and then one topic.
+  const topics = page.getByRole('navigation', { name: 'Configuración' });
+  await topics.getByRole('link', { name: /Precios sugeridos/ }).click();
   await expect(page.getByRole('heading', { name: 'Precios sugeridos' })).toBeVisible();
+  await expectNoOverflow(page);
+  await page.goto('/configuracion/administradores');
   await expect(page.getByText(administrator.email)).toBeVisible();
   await expectNoOverflow(page);
   await page.getByRole('link', { name: 'Cuentas', exact: true }).click();

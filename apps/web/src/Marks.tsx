@@ -1,6 +1,7 @@
 import { type Mark, MARKED, type QueuedPicture, trainingQueueSchema } from '@radarepp/schema';
 import { type PointerEvent, useState } from 'react';
 import { ApiError, explainError, send, useData } from './api.js';
+import { Banner } from './Banner.js';
 import { Confirm } from './Confirm.js';
 import { moment } from './dates.js';
 import { Waiting } from './Shell.js';
@@ -55,17 +56,20 @@ export function Marks() {
 
   return (
     <>
-      <div className="row spread">
-        <h1>Fotos de la estación</h1>
-        {marked > 0 && (
-          <a className="pill gray small" href={`/api${path}/file`}>
-            Descargar para entrenar
-          </a>
-        )}
-      </div>
-      <p className="muted">
-        {data.waiting - done - gone.length} por marcar, {marked} {marked === 1 ? 'lista' : 'listas'}
-      </p>
+      <Banner
+        title="Fotos"
+        drawing="people"
+        action={
+          marked > 0 && (
+            <a className="pill small" href={`/api${path}/file`}>
+              Descargar para entrenar
+            </a>
+          )
+        }
+      >
+        De las estaciones: {data.waiting - done - gone.length} por marcar, {marked}{' '}
+        {marked === 1 ? 'lista' : 'listas'}
+      </Banner>
       {picture ? (
         <OnePicture
           key={picture.id}
