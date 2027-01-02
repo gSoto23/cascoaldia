@@ -32,6 +32,8 @@ import {
   StationSettingsController,
   TrainingPermissionsController,
 } from './gate/gate.controller.js';
+import { DevicesController } from './gate/devices.controller.js';
+import { DevicesService } from './gate/devices.service.js';
 import { FacesService } from './gate/faces.service.js';
 import { GateAccessController, GateConnectController } from './gate/gate-access.controller.js';
 import { GateGuard } from './gate/gate.guard.js';
@@ -113,6 +115,7 @@ class AppModule {
         OwnRequestsController,
         AdministrationController,
         MarksController,
+        DevicesController,
         BillingController,
         ManagersController,
         CopiesController,
@@ -144,6 +147,7 @@ class AppModule {
         FacesService,
         TrainingService,
         MarksService,
+        DevicesService,
         ReviewsService,
         NoticesService,
         GateService,

@@ -7,7 +7,8 @@ import { Station } from './Station.js';
 import { savePin, tryPin } from './pin.js';
 import { Camera } from './Scanner.js';
 import { entries, recall } from './store.js';
-import { connect, Refused, sync } from './sync.js';
+import { readModel } from './recognizer.js';
+import { connect, Refused, report, sync } from './sync.js';
 import { base } from '../base.js';
 
 /** Without being touched for this long, it asks for the PIN again. */
@@ -45,6 +46,7 @@ export function Gate({ station = false }: { station?: boolean }) {
   const touched = useRef(0);
   /** The entry on the screen, which may still change. */
   const held = useRef<string>(undefined);
+  const camera = useRef<boolean>(null);
 
   const hold = useCallback((id: string | undefined) => {
     held.current = id;
@@ -75,13 +77,22 @@ export function Gate({ station = false }: { station?: boolean }) {
   const connected = Boolean(kept?.connection);
   useEffect(() => {
     if (!connected) return;
-    const run = () => void refresh();
+    const run = async () => {
+      await refresh();
+      await report(
+        station
+          ? { kind: 'station', camera: camera.current, model: await readModel() }
+          : { kind: 'phone', camera: null, model: null },
+      ).catch((error: unknown) => {
+        console.warn('The server does not know how this is doing', error);
+      });
+    };
     const back = () => void refresh(true);
     const lost = () => {
       setOnline(false);
     };
-    run();
-    const timer = setInterval(run, SYNC_EVERY);
+    void run();
+    const timer = setInterval(() => void run(), SYNC_EVERY);
     addEventListener('online', back);
     addEventListener('offline', lost);
     return () => {
@@ -89,7 +100,7 @@ export function Gate({ station = false }: { station?: boolean }) {
       removeEventListener('online', back);
       removeEventListener('offline', lost);
     };
-  }, [connected, refresh]);
+  }, [connected, refresh, station]);
 
   useEffect(() => {
     if (!open) return;
@@ -156,7 +167,16 @@ export function Gate({ station = false }: { station?: boolean }) {
     onChange: refresh,
   };
   // After a power cut it goes on by itself: nobody has to be there.
-  if (station) return <Station {...shared} />;
+  if (station) {
+    return (
+      <Station
+        {...shared}
+        onCamera={(works) => {
+          camera.current = works;
+        }}
+      />
+    );
+  }
   if (!open) {
     return (
       <Locked

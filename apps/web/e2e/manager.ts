@@ -204,6 +204,45 @@ export async function newCompany(name: string) {
       );
       return id;
     },
+    /** A phone or a station that connected, and what it said the last time. */
+    async device(
+      name: string,
+      { kind = 'station', camera = true, model = 'modelo-inventado', waiting = 0, silent = 0 } = {},
+    ) {
+      const id = randomUUID();
+      await owner.query(
+        `insert into gate_phones
+           (company_id, id, name, token_hash, expires_at, connected_at, created_by, kind, version,
+            camera, model, waiting, last_seen_at)
+         values ($1, $2::uuid, $3, $2::text, now(), now(), 'Karla Méndez', $4, 'otra', $5, $6, $7,
+           now() - $8 * interval '1 minute')`,
+        [
+          companyId,
+          id,
+          name,
+          kind,
+          kind === 'station' ? camera : null,
+          kind === 'station' ? model : null,
+          waiting,
+          silent,
+        ],
+      );
+      // Someone scanned there yesterday at this hour.
+      await owner.query(
+        `insert into gate_entries
+           (id, company_id, phone_id, passed, reasons, scanned_at, list_made_at)
+         values (gen_random_uuid(), $1, $2, true, '[]', now() - interval '1 day', now())`,
+        [companyId, id],
+      );
+    },
+    async lastDevice() {
+      const { rows } = await owner.query<Record<string, unknown>>(
+        `select name, kind, model, waiting from gate_phones
+         where company_id = $1 order by created_at desc limit 1`,
+        [companyId],
+      );
+      return rows[0];
+    },
     /** What the server saved from the gate. */
     async entries() {
       const { rows } = await owner.query<{ id: string }>(

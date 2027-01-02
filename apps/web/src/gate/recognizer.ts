@@ -27,6 +27,16 @@ export async function look(picture: Blob): Promise<Answer> {
   return answerSchema.parse(await response.json());
 }
 
+/** The model of the station. Without an answer, the station cannot see the equipment. */
+export async function readModel(): Promise<string | null> {
+  try {
+    const response = await fetch('/station/state', { signal: AbortSignal.timeout(5000) });
+    return z.object({ model: z.string() }).parse(await response.json()).model;
+  } catch {
+    return null;
+  }
+}
+
 /** What the camera shows right now. */
 export async function takePicture(video: HTMLVideoElement): Promise<Blob | undefined> {
   if (video.readyState < video.HAVE_CURRENT_DATA) return undefined;

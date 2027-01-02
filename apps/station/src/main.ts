@@ -3,6 +3,7 @@ import { request as secureRequest } from 'node:https';
 import { readFile } from 'node:fs/promises';
 import { EquipmentModel } from './equipment.ts';
 import { open } from './image.ts';
+import { MODEL } from './models.ts';
 
 /** Only this computer can talk to it. */
 const PORT = 8090;
@@ -61,6 +62,12 @@ async function answer(incoming: IncomingMessage, outgoing: ServerResponse) {
   if (pathname === '/station/test' && incoming.method === 'GET') {
     const page = await readFile(new URL('./test.html', import.meta.url));
     outgoing.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(page);
+    return;
+  }
+  if (pathname === '/station/state' && incoming.method === 'GET') {
+    outgoing
+      .writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' })
+      .end(JSON.stringify({ model: MODEL }));
     return;
   }
   if (pathname !== '/station/look' || incoming.method !== 'POST') {

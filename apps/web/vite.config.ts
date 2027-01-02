@@ -1,6 +1,6 @@
 import react from '@vitejs/plugin-react';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
 
 /** Writes `sw.js` with what the gate needs, so it opens without signal. */
@@ -42,7 +42,22 @@ function serviceWorker(): Plugin {
   };
 }
 
+/** Changes when the code does, so a page that stays open can be told from the published one. */
+function versionOf(): string {
+  const hash = createHash('sha256');
+  for (const folder of ['src', '../../packages/schema/src', '../../packages/rules/src']) {
+    const root = new URL(`${folder}/`, import.meta.url);
+    const files = readdirSync(root, { recursive: true, withFileTypes: true })
+      .filter((file) => file.isFile())
+      .map((file) => `${file.parentPath}/${file.name}`)
+      .sort();
+    for (const file of files) hash.update(readFileSync(file));
+  }
+  return hash.digest('hex').slice(0, 12);
+}
+
 export default defineConfig({
+  define: { VERSION: JSON.stringify(versionOf()) },
   plugins: [react(), serviceWorker()],
   // Inlined files would need `data:` in the security policy.
   build: { assetsInlineLimit: 0 },

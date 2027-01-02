@@ -30,16 +30,17 @@ export function useChosenInSight(state: string | undefined, loaded: boolean) {
 interface SearchProps {
   value: string;
   onChange: (text: string) => void;
+  placeholder?: string;
 }
 
-export function Search({ value, onChange }: SearchProps) {
+export function Search({ value, onChange, placeholder = 'Nombre, puesto o cédula' }: SearchProps) {
   return (
     <label className="search">
       <Icon name="search" size={20} />
       <input
         type="search"
         aria-label="Buscar"
-        placeholder="Nombre, puesto o cédula"
+        placeholder={placeholder}
         autoComplete="off"
         value={value}
         onChange={(event) => {

@@ -44,10 +44,22 @@ async function open(page: Page, onLook: (route: Route) => Promise<void>) {
   ).newPage();
   const problems = watch(station);
   await station.route('**/station/look*', onLook);
+  await station.route('**/station/state', (route) =>
+    route.fulfill({ json: { model: 'modelo-inventado' } }),
+  );
   await station.goto(company.at(`/estacion#${token}`));
   await station.getByRole('button', { name: 'Conectar' }).click();
   await expect(heading(station, 'Escaneá tu carné')).toBeVisible();
   await expect(station.getByText('Estación norte')).toBeVisible();
+  // It says how it is without anyone asking.
+  await expect
+    .poll(() => company.lastDevice())
+    .toMatchObject({
+      name: 'Estación norte',
+      kind: 'station',
+      model: 'modelo-inventado',
+      waiting: 0,
+    });
   return { browser, station, problems };
 }
 

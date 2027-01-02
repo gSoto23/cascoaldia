@@ -29,6 +29,7 @@ interface Props {
   list: List | undefined;
   onHold: (id: string | undefined) => void;
   onChange: (now?: boolean) => Promise<void>;
+  onCamera: (works: boolean) => void;
 }
 
 /** Seconds to step back and be seen, and then to show what is missing. */
@@ -91,7 +92,7 @@ function itemsOf(person: GatePerson, list: List): Item[] {
 export const isLooked = (target: Target) => target === 'face' || isSeen(target);
 
 /** Scans a badge, looks at the person, and says if they pass. */
-export function Station({ connection, list, onHold, onChange }: Props) {
+export function Station({ connection, list, onHold, onChange, onCamera }: Props) {
   const [step, setStep] = useState<Step>({ at: 'ready' });
   const video = useRef<HTMLVideoElement>(null);
   const seen = useRef({ code: '', until: 0 });
@@ -242,6 +243,7 @@ export function Station({ connection, list, onHold, onChange }: Props) {
       <div className="view">
         <Camera
           picture={video}
+          onState={onCamera}
           onCode={(code) => {
             if (!list || step.at !== 'ready') return;
             if (code === seen.current.code && Date.now() < seen.current.until) return;

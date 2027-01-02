@@ -15,6 +15,8 @@ import {
 } from '@nestjs/common';
 import {
   type Connection,
+  type DeviceReport,
+  deviceReportSchema,
   type EntriesInput,
   entriesInputSchema,
   type FaceAnswer,
@@ -59,7 +61,17 @@ export class GateAccessController {
     @Inject(FacesService) private readonly faces: FacesService,
     @Inject(TrainingService) private readonly training: TrainingService,
     @Inject(ReviewsService) private readonly reviews: ReviewsService,
+    @Inject(PhonesService) private readonly phones: PhonesService,
   ) {}
+
+  @Post('status')
+  @HttpCode(204)
+  status(
+    @CurrentPhone() phone: Phone,
+    @Body(new Validate(deviceReportSchema)) report: DeviceReport,
+  ): Promise<void> {
+    return this.phones.report(phone, report);
+  }
 
   @Get('list')
   list(@CurrentPhone() { companyId }: Phone): Promise<GateList> {

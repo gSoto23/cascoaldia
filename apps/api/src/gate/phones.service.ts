@@ -1,5 +1,11 @@
 import { Inject, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
-import { type Connection, PAIRING_MINUTES, type Pairing, type Phones } from '@radarepp/schema';
+import {
+  type Connection,
+  type DeviceReport,
+  PAIRING_MINUTES,
+  type Pairing,
+  type Phones,
+} from '@radarepp/schema';
 import { and, desc, eq, gt, isNotNull, isNull, or } from 'drizzle-orm';
 import { AccessService, type Manager } from '../access/access.service.js';
 import { Database } from '../db/database.js';
@@ -108,5 +114,12 @@ export class PhonesService {
     );
     if (!phone) throw new UnauthorizedException();
     return { companyId, phoneId: phone.id };
+  }
+
+  /** The guard already wrote when it was here. */
+  async report({ companyId, phoneId }: Phone, report: DeviceReport): Promise<void> {
+    await this.database.withCompany(companyId, (tx) =>
+      tx.update(gatePhones).set(report).where(eq(gatePhones.id, phoneId)),
+    );
   }
 }

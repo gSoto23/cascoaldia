@@ -98,6 +98,7 @@ read -rs SEED_PASSWORD && export SEED_PASSWORD && compose run --rm -e SEED_PASSW
 | El sistema responde, visto desde afuera | 20 minutos, aproximados | Correo de GitHub                                    |
 | Errores y disco lleno                   | 15 minutos              | Correo a `ALERT_EMAIL`, con la cantidad y sin datos |
 | Falló la copia de respaldo              | Cada noche              | Correo a `ALERT_EMAIL`                              |
+| Una estación dejó de responder          | 5 minutos               | Correo a cada súper administrador                   |
 
 La primera se puede arrancar a mano: `gh workflow run uptime.yml`. GitHub puede atrasarla, y la apaga si el repositorio pasa 60 días sin actividad.
 
