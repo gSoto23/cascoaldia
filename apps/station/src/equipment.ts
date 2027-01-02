@@ -1,6 +1,6 @@
 import type { InferenceSession } from 'onnxruntime-node';
 import { type Box, cropSquare, type Picture, stretch, toPlanes } from './image.ts';
-import { loadModel, run } from './models.ts';
+import { loadModel, MODEL, run } from './models.ts';
 
 // The steps and the limits are the ones its authors publish with the model:
 // https://huggingface.co/infra-intelligence/ppe-rfdetr-small
@@ -91,10 +91,7 @@ export class EquipmentModel {
   }
 
   static async load(): Promise<EquipmentModel> {
-    return new EquipmentModel(
-      await loadModel('ppe_rfdetr_small_v1.onnx'),
-      await loadModel('ppe_head_cls_v1.onnx'),
-    );
+    return new EquipmentModel(await loadModel(MODEL), await loadModel('ppe_head_cls_v1.onnx'));
   }
 
   /** What the person in front is wearing, and how it was decided. */

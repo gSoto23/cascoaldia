@@ -8,6 +8,9 @@ const FILES = {
   'ppe_head_cls_v1.onnx': 'a741e51e698a02d1611cd86bf7cbc0badc1784e0ac607791f124c5d203048c38',
 };
 
+/** What this station says it is using. */
+export const MODEL: keyof typeof FILES = 'ppe_rfdetr_small_v1.onnx';
+
 export async function loadModel(name: keyof typeof FILES): Promise<InferenceSession> {
   const file = await readFile(new URL(`../models/${name}`, import.meta.url));
   if (createHash('sha256').update(file).digest('hex') !== FILES[name]) {

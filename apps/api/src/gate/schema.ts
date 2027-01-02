@@ -1,4 +1,11 @@
-import type { EntryReason, Mark, Seen, StationSettings, TrainingPicture } from '@radarepp/schema';
+import type {
+  DeviceReport,
+  EntryReason,
+  Mark,
+  Seen,
+  StationSettings,
+  TrainingPicture,
+} from '@radarepp/schema';
 import {
   boolean,
   date,
@@ -30,6 +37,14 @@ export const gatePhones = pgTable(
     connectedAt: time('connected_at'),
     lastSeenAt: time('last_seen_at'),
     disconnectedAt: time('disconnected_at'),
+    /** What it said about itself the last time. Empty until the first one. */
+    kind: text().$type<DeviceReport['kind']>(),
+    version: text(),
+    camera: boolean(),
+    model: text(),
+    waiting: integer().notNull().default(0),
+    /** When who runs the platform was told that it stopped. */
+    stoppedNoticeAt: time('stopped_notice_at'),
     createdBy: text('created_by').notNull(),
     createdAt: createdAt(),
   },

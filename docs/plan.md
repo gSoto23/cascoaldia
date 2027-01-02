@@ -127,7 +127,7 @@ Todas las empresas comparten una base, y la propia base impide que una vea datos
 | Equipo | Catálogo, matriz por puesto, entrega, firma, vencimiento, pedido |
 | Portería | Escaneo, resultado, motivos, celular y hora |
 | Módulos | Ficha médica en tablas separadas; resultado de la cámara, sin la foto |
-| Bitácora | **Sin construir.** Quién vio o cambió qué y cuándo, también las entradas del súper administrador. Hoy cada entrega, aprobación y corrección guarda solo el nombre de quien la hizo |
+| Bitácora | **No se hace.** Decisión de Gerardo, del 1 de enero de 2027. Hubiera guardado quién vio o cambió qué y cuándo, también las entradas del súper administrador. Hoy cada entrega, aprobación y corrección guarda solo el nombre de quien la hizo |
 | Contratistas | Empresa, requisitos exigidos, documentos con vencimiento y aprobación, personas asignadas por fechas |
 
 Las entregas y los exámenes no se modifican. Si hay un error, se registra una corrección y queda el original.
@@ -641,6 +641,7 @@ Cambia la sección «Cámara: el plus de venta». Los detalles están en `docs/e
 | Términos | Dicen que la imagen puede ir a Amazon. Decidido por Gerardo. El permiso de la cara sigue aparte, para que sea opcional | Aceptar los términos es obligatorio para abrir el perfil |
 | Sin conexión en el lugar | Wifi de un celular que comparta datos | Idea de Gerardo. La lista se renueva sola cuando hay señal |
 | Programa de la estación | `apps/station`, un programa que corre solo en esa computadora y no se publica en el servidor | El navegador muestra las pantallas; el reconocimiento va más rápido fuera de él |
+| Seguimiento | Cada estación y celular dice cada minuto cómo está. El súper administrador los ve todos en Estaciones y recibe un correo si una estación se detiene en horas de uso | Las horas salen de los ingresos de esa estación, así nadie tiene que configurarlas |
 
 Dependencias nuevas: `onnxruntime-node` corre los modelos en el procesador de la estación, y `@aws-sdk/client-rekognition` le pregunta a Amazon desde el servidor.
 

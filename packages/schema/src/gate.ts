@@ -26,6 +26,40 @@ export const phonesSchema = z.object({
 });
 export type Phones = z.infer<typeof phonesSchema>;
 
+/** What a phone or a station says about itself, every minute. */
+export const deviceReportSchema = z.object({
+  kind: z.enum(['phone', 'station']),
+  /** Of the page it is running, which may be open since before the last change. */
+  version: z.string().max(40),
+  /** Of a station: if its camera works. Empty until it tries to open it. */
+  camera: z.boolean().nullable(),
+  /** Of a station: the model it uses. Empty when its program does not answer. */
+  model: z.string().max(80).nullable(),
+  /** Entries the server does not have yet. */
+  waiting: z.int().min(0).max(1_000_000),
+});
+export type DeviceReport = z.infer<typeof deviceReportSchema>;
+
+/** For who runs the platform: every phone and station, without anything about the people. */
+export const devicesSchema = z.object({
+  devices: z.array(
+    deviceReportSchema.extend({
+      /** Empty until it says it for the first time. */
+      kind: deviceReportSchema.shape.kind.nullable(),
+      version: z.string().nullable(),
+      id: z.uuid(),
+      companyId: z.uuid(),
+      company: z.string(),
+      name: z.string(),
+      lastSeenAt: z.iso.datetime(),
+      /** `quiet` is a phone that is put away, or a station outside of the hours it is used. */
+      status: z.enum(['stopped', 'failing', 'working', 'quiet']),
+    }),
+  ),
+});
+export type Devices = z.infer<typeof devicesSchema>;
+export type Device = Devices['devices'][number];
+
 export const connectionSchema = z.object({
   token: z.string(),
   plant: z.string(),

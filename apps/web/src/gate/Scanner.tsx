@@ -9,10 +9,12 @@ interface CameraProps {
   onCode: (code: string) => void;
   /** For who also needs the whole picture. */
   picture?: RefObject<HTMLVideoElement | null>;
+  /** If it could be opened, and when it stops. */
+  onState?: (works: boolean) => void;
 }
 
 /** Reads the QR codes the camera sees, from the center of the picture. */
-export function Camera({ onCode, picture }: CameraProps) {
+export function Camera({ onCode, picture, onState }: CameraProps) {
   const own = useRef<HTMLVideoElement>(null);
   const video = picture ?? own;
   /** From two meters, a face needs every point the camera has. */
@@ -20,6 +22,10 @@ export function Camera({ onCode, picture }: CameraProps) {
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const found = useEffectEvent(onCode);
+  const tell = useEffectEvent((works: boolean) => {
+    setFailed(!works);
+    onState?.(works);
+  });
 
   useEffect(() => {
     const screen = video.current;
@@ -53,15 +59,16 @@ export function Camera({ onCode, picture }: CameraProps) {
         stream = opened;
         // Another app took the camera, or the phone turned it off.
         opened.getVideoTracks()[0]?.addEventListener('ended', () => {
-          setFailed(true);
+          tell(false);
         });
         if (screen) {
           screen.srcObject = opened;
           await screen.play();
         }
+        tell(true);
         look();
       } catch {
-        if (!closed) setFailed(true);
+        if (!closed) tell(false);
       }
     }
     void start();

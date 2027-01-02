@@ -59,6 +59,17 @@ Si la planta lo enciende, se guarda la foto cuando el modelo dudó o se equivoc�
 
 La estación trabaja con la última lista, igual que un celular de portería, y revisa el equipo sin internet. La cara sí lo necesita. Donde no hay conexión, se usa el wifi de un celular que comparta datos. Con una lista de más de 24 horas, nadie pasa por la estación.
 
+## Seguimiento
+
+Cada estación y cada celular de portería dice cada minuto cómo está. El súper administrador los ve todos, por cuenta, en **Estaciones**. Las plantas no entran ahí.
+
+- Se guarda solo lo último: si es estación o celular, la versión de la página, el modelo, si la cámara abre y cuántos ingresos le faltan por enviar. No se manda nada de las personas.
+- Sin señal por 15 minutos, una estación cuenta como detenida si a esa hora se usa. Eso sale de sus propios ingresos: los de ese día de la semana y esa hora, en las últimas 4 semanas. En su primera semana cuenta esa hora de cualquier día.
+- Una estación que nunca se ha usado a esa hora no manda aviso, solo sale sin señal en la pantalla. Un celular tampoco: es normal que esté guardado.
+- El aviso es un correo para cada súper administrador, una vez cada vez que una estación se detiene. La revisión corre cada 5 minutos. Si un correo falla queda en los registros y no se repite.
+- «Versión anterior» quiere decir que esa página está abierta desde antes de la última publicación. Se pone al día al volver a abrirla.
+- Desconectar desde ahí hace lo mismo que desde Ajustes de la cuenta. La lista se borra cuando el aparato tiene señal.
+
 ## Modelos
 
 No están en el repositorio. Cómo les fue, y cómo se va a entrenar el propio, está en [modelo-equipo.md](modelo-equipo.md).

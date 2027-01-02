@@ -1,6 +1,7 @@
 import {
   type Connection,
   connectionSchema,
+  type DeviceReport,
   faceAnswerSchema,
   type GateList,
   gateListSchema,
@@ -123,6 +124,14 @@ async function bringPhotos(token: string, list: GateList): Promise<void> {
       }
     }),
   );
+}
+
+/** How this phone or station is doing, after trying to send what waits. */
+export async function report(state: Omit<DeviceReport, 'version' | 'waiting'>): Promise<void> {
+  const connection = await recall('connection');
+  if (!connection) return;
+  const waiting = (await entries()).length;
+  await ask('/gate-access/status', connection.token, { ...state, version: VERSION, waiting });
 }
 
 let running: Promise<unknown> = Promise.resolve();
